@@ -18,6 +18,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
@@ -25,7 +26,6 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
     private static final int ITEM_ICON_SIZE = 16;
     private static final int TEXT_OFFSET_Y = 5;
     private static final int DURABILITY_BAR_OFFSET_Y = 8;
-    private static final int DURABILITY_BAR_MAX_WIDTH = 13;
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
@@ -128,7 +128,7 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
                         RenderPipelines.GUI,
                         barX,
                         barY,
-                        barX + DURABILITY_BAR_MAX_WIDTH,
+                        barX + Item.MAX_BAR_WIDTH,
                         barY + 2,
                         CommonColors.BLACK);
                 drawContext.fill(
