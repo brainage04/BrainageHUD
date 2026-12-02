@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -9,17 +10,22 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class ToggleSprintHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Toggle Sprint HUD", true, 5, -5, ElementAnchor.BOTTOM_LEFT);
+            new CoreSettings(
+                    "Toggle Sprint HUD",
+                    true,
+                    ConfigDefaults.TOGGLE_SPRINT_HUD_DEFAULT_X,
+                    ConfigDefaults.TOGGLE_SPRINT_HUD_DEFAULT_Y,
+                    ElementAnchor.BOTTOM_LEFT);
 
     @ConfigEntry.Gui.Tooltip public boolean showInternalValues = false;
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

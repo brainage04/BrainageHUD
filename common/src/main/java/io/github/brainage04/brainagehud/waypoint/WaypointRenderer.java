@@ -5,9 +5,11 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
+import io.github.brainage04.brainagehud.util.MathUtils;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,6 +17,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
@@ -43,28 +46,86 @@ public final class WaypointRenderer {
     private static final int PULSE_SEGMENTS = 48;
     private static final double PULSE_DISTANCE = 48.0D;
 
+    private static final double MIN_PROJECTION_DISTANCE = 32.0D;
+    private static final double BEAM_WIDEN_DISTANCE = 64.0D;
+    private static final double BEAM_MIN_HORIZONTAL_DISTANCE = 1.5D;
+    private static final float BEAM_CORNER_OFFSET = -0.5F;
+    private static final float BEAM_ANIMATION_PERIOD = 40.0F;
+    private static final float BEAM_SOLID_RADIUS = 0.09F;
+    private static final float BEAM_GLOW_RADIUS = 0.15F;
+
+    private static final int RGB_MASK = 0xFFFFFF;
+    private static final int WHITE_RGB = 0xFFFFFF;
+    private static final int DISTANCE_TEXT_RGB = 0xE0E0E0;
+
+    private static final double STANDING_MIN_OFFSET_Y = -2.5D;
+    private static final double STANDING_MAX_OFFSET_Y = 0.5D;
+
+    private static final float BOB_AMPLITUDE = 0.12F;
+    private static final float BOB_SPEED = 0.08F;
+    private static final float GEM_HALF_HEIGHT_RATIO = 0.36F;
+    private static final float GEM_BASE_HEIGHT = 0.1F;
+    private static final float GEM_HOVER_HEIGHT = 1.3F;
+    private static final double LABEL_GAP = 0.3D;
+
+    private static final int GEM_CORNERS = 4;
+    private static final float GEM_RADIUS_RATIO = 0.7F;
+    private static final float GEM_SPIN_DEGREES_PER_TICK = 2.5F;
+    private static final int GEM_ALPHA = 235;
+    private static final float GEM_UPPER_LIGHT_BLEND = 0.45F;
+    private static final float GEM_UPPER_DARK_BLEND = 0.15F;
+    private static final float GEM_LOWER_LIGHT_SCALE = 0.75F;
+    private static final float GEM_LOWER_DARK_SCALE = 0.5F;
+
+    private static final float PULSE_PERIOD = 50.0F;
+    private static final float PULSE_RING_PHASE = 0.5F;
+    private static final float PULSE_START_RADIUS = 0.3F;
+    private static final float PULSE_GROWTH = 1.5F;
+    private static final float PULSE_RING_WIDTH = 0.06F;
+    private static final float PULSE_RING_THINNING = 0.1F;
+    private static final float PULSE_HEIGHT = 0.02F;
+    private static final int PULSE_MAX_ALPHA = 200;
+    private static final float PULSE_WHITE_BLEND = 0.3F;
+
+    private static final int NAME_ROW_OFFSET = -2;
+    private static final int SEE_THROUGH_TEXT_ALPHA = 110;
+    private static final int SEE_THROUGH_BACKGROUND_ALPHA = 96;
+
+    private static final long METRES_PER_KILOMETRE = 1000L;
+
     private WaypointRenderer() {}
 
-    public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Camera camera) {
-        WaypointConfig config = getConfig().waypointConfig;
-        if (!config.showInWorld) return;
+    public static void submit(
+            final PoseStack poseStack, final SubmitNodeCollector collector, final Camera camera) {
+        final WaypointConfig config = getConfig().waypointConfig;
+        if (!config.showInWorld) {
+            return;
+        }
 
-        Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
-        if (level == null) return;
+        final Minecraft minecraft = Minecraft.getInstance();
+        final ClientLevel level = minecraft.level;
+        if (level == null) {
+            return;
+        }
 
-        String dimension = level.dimension().identifier().toString();
-        Optional<List<Waypoint>> waypoints = WaypointStore.current();
-        boolean anyWaypoints = waypoints.isPresent() && !waypoints.get().isEmpty();
-        if (!anyWaypoints && !config.showWorldCentre) return;
+        final String dimension = level.dimension().identifier().toString();
+        final Optional<List<Waypoint>> waypoints = WaypointStore.current();
+        final boolean anyWaypoints = waypoints.isPresent() && !waypoints.get().isEmpty();
+        if (!anyWaypoints && !config.showWorldCentre) {
+            return;
+        }
 
-        float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        float time = Math.floorMod(level.getGameTime(), 24_000L) + partialTick;
-        double projectionDistance =
+        final float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        final float time =
+                Math.floorMod(level.getGameTime(), (long) SharedConstants.TICKS_PER_GAME_DAY)
+                        + partialTick;
+        final double projectionDistance =
                 Math.max(
-                        32.0D,
-                        minecraft.options.getEffectiveRenderDistance() * 16.0D * PROJECTION_SHARE);
-        Frame frame =
+                        MIN_PROJECTION_DISTANCE,
+                        minecraft.options.getEffectiveRenderDistance()
+                                * (double) SectionPos.SECTION_SIZE
+                                * PROJECTION_SHARE);
+        final Frame frame =
                 new Frame(
                         camera,
                         minecraft.font,
@@ -96,39 +157,48 @@ public final class WaypointRenderer {
             int beamTop) {}
 
     private static void submitWaypoint(
-            PoseStack poseStack, SubmitNodeCollector collector, Frame frame, Waypoint waypoint) {
-        Vec3 base = waypoint.standingPosition();
-        Vec3 offset = base.subtract(frame.camera.position());
-        double distance = offset.length();
-        double horizontalDistance = offset.horizontalDistance();
-        int rgb = waypoint.colour & 0xFFFFFF;
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final Frame frame,
+            final Waypoint waypoint) {
+        final Vec3 base = waypoint.standingPosition();
+        final Vec3 offset = base.subtract(frame.camera.position());
+        final double distance = offset.length();
+        final double horizontalDistance = offset.horizontalDistance();
+        final int rgb = waypoint.colour & RGB_MASK;
         // standing on the waypoint: its gem and label would sit in the player's face
-        boolean standingOnIt = horizontalDistance < 1.0D && offset.y > -2.5D && offset.y < 0.5D;
+        final boolean standingOnIt =
+                horizontalDistance < 1.0D
+                        && offset.y > STANDING_MIN_OFFSET_Y
+                        && offset.y < STANDING_MAX_OFFSET_Y;
 
-        float markerSize = (float) Math.max(1.0D, distance / MARKER_GROWTH_START);
-        float bob = 0.12F * Mth.sin(frame.time * 0.08F);
-        float gemHalfHeight = 0.36F * markerSize;
-        float gemCentre = 0.1F + (1.3F + bob) * markerSize;
+        final float markerSize = (float) Math.max(1.0D, distance / MARKER_GROWTH_START);
+        final float bob = BOB_AMPLITUDE * Mth.sin(frame.time * BOB_SPEED);
+        final float gemHalfHeight = GEM_HALF_HEIGHT_RATIO * markerSize;
+        final float gemCentre = GEM_BASE_HEIGHT + (GEM_HOVER_HEIGHT + bob) * markerSize;
 
         poseStack.pushPose();
-        float projection =
+        final float projection =
                 distance > frame.projectionDistance
                         ? (float) (frame.projectionDistance / distance)
                         : 1.0F;
         poseStack.scale(projection, projection, projection);
         poseStack.translate(offset.x, offset.y, offset.z);
 
-        if (frame.config.showBeams && horizontalDistance > 1.5D) {
+        if (frame.config.showBeams && horizontalDistance > BEAM_MIN_HORIZONTAL_DISTANCE) {
             submitBeam(poseStack, collector, frame, waypoint.y, rgb, horizontalDistance);
         }
         if (frame.config.showMarkers) {
-            if (distance < PULSE_DISTANCE) submitPulse(poseStack, collector, frame.time, rgb);
-            if (!standingOnIt)
+            if (distance < PULSE_DISTANCE) {
+                submitPulse(poseStack, collector, frame.time, rgb);
+            }
+            if (!standingOnIt) {
                 submitGem(poseStack, collector, frame.time, rgb, gemCentre, gemHalfHeight);
+            }
         }
         if (frame.config.showLabels && !standingOnIt) {
-            Vec3 labelPosition =
-                    base.add(0.0D, gemCentre + gemHalfHeight + 0.3D * markerSize, 0.0D);
+            final Vec3 labelPosition =
+                    base.add(0.0D, gemCentre + gemHalfHeight + LABEL_GAP * markerSize, 0.0D);
             submitLabel(
                     poseStack,
                     collector,
@@ -144,61 +214,61 @@ public final class WaypointRenderer {
     }
 
     private static void submitBeam(
-            PoseStack poseStack,
-            SubmitNodeCollector collector,
-            Frame frame,
-            int waypointY,
-            int rgb,
-            double horizontalDistance) {
-        float widen = (float) Math.max(1.0D, horizontalDistance / 64.0D);
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final Frame frame,
+            final int waypointY,
+            final int rgb,
+            final double horizontalDistance) {
+        final float widen = (float) Math.max(1.0D, horizontalDistance / BEAM_WIDEN_DISTANCE);
         poseStack.pushPose();
         // the beam is built from the block corner, like vanilla's block entity renderer
-        poseStack.translate(-0.5F, 0.0F, -0.5F);
+        poseStack.translate(BEAM_CORNER_OFFSET, 0.0F, BEAM_CORNER_OFFSET);
         BeaconRenderer.submitBeaconBeam(
                 poseStack,
                 collector,
                 BeaconRenderer.BEAM_LOCATION,
                 1.0F,
-                frame.time % 40.0F,
+                frame.time % BEAM_ANIMATION_PERIOD,
                 frame.beamBottom - waypointY,
                 frame.beamTop - frame.beamBottom,
                 ARGB.opaque(rgb),
-                0.09F * widen,
-                0.15F * widen);
+                BEAM_SOLID_RADIUS * widen,
+                BEAM_GLOW_RADIUS * widen);
         poseStack.popPose();
     }
 
     private static void submitGem(
-            PoseStack poseStack,
-            SubmitNodeCollector collector,
-            float time,
-            int rgb,
-            float centre,
-            float halfHeight) {
-        float radius = halfHeight * 0.7F;
-        float spin = time * 2.5F * Mth.DEG_TO_RAD;
-        int[] shades = {
-            ARGB.color(235, ARGB.srgbLerp(0.45F, rgb, 0xFFFFFF)),
-            ARGB.color(235, ARGB.srgbLerp(0.15F, rgb, 0xFFFFFF)),
-            ARGB.color(235, ARGB.scaleRGB(rgb, 0.75F)),
-            ARGB.color(235, ARGB.scaleRGB(rgb, 0.5F)),
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final float time,
+            final int rgb,
+            final float centre,
+            final float halfHeight) {
+        final float radius = halfHeight * GEM_RADIUS_RATIO;
+        final float spin = time * GEM_SPIN_DEGREES_PER_TICK * Mth.DEG_TO_RAD;
+        final int[] shades = {
+            ARGB.color(GEM_ALPHA, ARGB.srgbLerp(GEM_UPPER_LIGHT_BLEND, rgb, WHITE_RGB)),
+            ARGB.color(GEM_ALPHA, ARGB.srgbLerp(GEM_UPPER_DARK_BLEND, rgb, WHITE_RGB)),
+            ARGB.color(GEM_ALPHA, ARGB.scaleRGB(rgb, GEM_LOWER_LIGHT_SCALE)),
+            ARGB.color(GEM_ALPHA, ARGB.scaleRGB(rgb, GEM_LOWER_DARK_SCALE)),
         };
 
         collector.submitCustomGeometry(
                 poseStack,
                 RenderTypes.debugQuads(),
                 (pose, consumer) -> {
-                    Matrix4f matrix = pose.pose();
-                    float[] xs = new float[4];
-                    float[] zs = new float[4];
-                    for (int corner = 0; corner < 4; corner++) {
-                        float angle = spin + corner * Mth.HALF_PI;
+                    final Matrix4f matrix = pose.pose();
+                    final float[] xs = new float[GEM_CORNERS];
+                    final float[] zs = new float[GEM_CORNERS];
+                    for (int corner = 0; corner < GEM_CORNERS; corner++) {
+                        final float angle = spin + corner * Mth.HALF_PI;
                         xs[corner] = Mth.cos(angle) * radius;
                         zs[corner] = Mth.sin(angle) * radius;
                     }
-                    for (int corner = 0; corner < 4; corner++) {
-                        int next = (corner + 1) % 4;
-                        int alternate = corner % 2;
+                    for (int corner = 0; corner < GEM_CORNERS; corner++) {
+                        final int next = (corner + 1) % GEM_CORNERS;
+                        final int alternate = corner % 2;
                         triangle(
                                 consumer,
                                 matrix,
@@ -230,25 +300,32 @@ public final class WaypointRenderer {
     }
 
     private static void submitPulse(
-            PoseStack poseStack, SubmitNodeCollector collector, float time, int rgb) {
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final float time,
+            final int rgb) {
         collector.submitCustomGeometry(
                 poseStack,
                 RenderTypes.debugQuads(),
                 (pose, consumer) -> {
-                    Matrix4f matrix = pose.pose();
+                    final Matrix4f matrix = pose.pose();
                     for (int ring = 0; ring < 2; ring++) {
-                        float progress = Mth.frac(time / 50.0F + ring * 0.5F);
-                        float outer = 0.3F + 1.5F * progress;
-                        float inner = Math.max(0.0F, outer - 0.06F - 0.1F * progress);
-                        float fade = 1.0F - progress;
-                        int colour =
+                        final float progress =
+                                Mth.frac(time / PULSE_PERIOD + ring * PULSE_RING_PHASE);
+                        final float outer = PULSE_START_RADIUS + PULSE_GROWTH * progress;
+                        final float inner =
+                                Math.max(
+                                        0.0F,
+                                        outer - PULSE_RING_WIDTH - PULSE_RING_THINNING * progress);
+                        final float fade = 1.0F - progress;
+                        final int colour =
                                 ARGB.color(
-                                        (int) (200 * fade * fade),
-                                        ARGB.srgbLerp(0.3F, rgb, 0xFFFFFF));
+                                        (int) (PULSE_MAX_ALPHA * fade * fade),
+                                        ARGB.srgbLerp(PULSE_WHITE_BLEND, rgb, WHITE_RGB));
                         for (int segment = 0; segment < PULSE_SEGMENTS; segment++) {
-                            float from = segment * Mth.TWO_PI / PULSE_SEGMENTS;
-                            float to = (segment + 1) * Mth.TWO_PI / PULSE_SEGMENTS;
-                            float y = 0.02F;
+                            final float from = segment * Mth.TWO_PI / PULSE_SEGMENTS;
+                            final float to = (segment + 1) * Mth.TWO_PI / PULSE_SEGMENTS;
+                            final float y = PULSE_HEIGHT;
                             consumer.addVertex(
                                             matrix, Mth.cos(from) * inner, y, Mth.sin(from) * inner)
                                     .setColor(colour);
@@ -265,39 +342,45 @@ public final class WaypointRenderer {
     }
 
     private static void submitLabel(
-            PoseStack poseStack,
-            SubmitNodeCollector collector,
-            Frame frame,
-            Waypoint waypoint,
-            int rgb,
-            double distance,
-            Vec3 labelPosition,
-            float height) {
-        boolean showName =
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final Frame frame,
+            final Waypoint waypoint,
+            final int rgb,
+            final double distance,
+            final Vec3 labelPosition,
+            final float height) {
+        final boolean showName =
                 frame.config.alwaysShowNames
                         || distance < NAME_DISTANCE
                         || isFocused(frame.camera, labelPosition);
-        float scale =
+        final float scale =
                 TEXT_SCALE
                         * (float) Math.max(1.0D, distance / LABEL_GROWTH_START)
                         * frame.config.labelScalePercent
-                        / 100.0F;
+                        / MathUtils.PERCENT_SCALE;
 
         poseStack.pushPose();
         poseStack.translate(0.0F, height, 0.0F);
         poseStack.rotate(frame.camera.rotation());
         poseStack.scale(scale, -scale, scale);
 
-        Component distanceText = Component.literal(formatDistance(distance));
+        final Component distanceText = Component.literal(formatDistance(distance));
         if (showName) {
             text(
                     poseStack,
                     collector,
                     frame.font,
                     Component.literal(waypoint.name),
-                    -2 * frame.font.lineHeight - 1,
+                    NAME_ROW_OFFSET * frame.font.lineHeight - 1,
                     rgb);
-            text(poseStack, collector, frame.font, distanceText, -frame.font.lineHeight, 0xE0E0E0);
+            text(
+                    poseStack,
+                    collector,
+                    frame.font,
+                    distanceText,
+                    -frame.font.lineHeight,
+                    DISTANCE_TEXT_RGB);
         } else {
             text(poseStack, collector, frame.font, distanceText, -frame.font.lineHeight, rgb);
         }
@@ -306,13 +389,13 @@ public final class WaypointRenderer {
     }
 
     private static void text(
-            PoseStack poseStack,
-            SubmitNodeCollector collector,
-            Font font,
-            Component text,
-            int y,
-            int rgb) {
-        float x = -font.width(text) / 2.0F;
+            final PoseStack poseStack,
+            final SubmitNodeCollector collector,
+            final Font font,
+            final Component text,
+            final int y,
+            final int rgb) {
+        final float x = -font.width(text) / 2.0F;
         collector.submitText(
                 poseStack,
                 x,
@@ -321,8 +404,8 @@ public final class WaypointRenderer {
                 false,
                 Font.DisplayMode.SEE_THROUGH,
                 LightCoordsUtil.FULL_BRIGHT,
-                ARGB.color(110, rgb),
-                ARGB.color(96, 0),
+                ARGB.color(SEE_THROUGH_TEXT_ALPHA, rgb),
+                ARGB.color(SEE_THROUGH_BACKGROUND_ALPHA, 0),
                 0);
         collector.submitText(
                 poseStack,
@@ -337,33 +420,35 @@ public final class WaypointRenderer {
                 0);
     }
 
-    private static boolean isFocused(Camera camera, Vec3 target) {
-        Vec3 direction = target.subtract(camera.position()).normalize();
-        Vector3fc forward = camera.forwardVector();
-        double cosine =
+    private static boolean isFocused(final Camera camera, final Vec3 target) {
+        final Vec3 direction = target.subtract(camera.position()).normalize();
+        final Vector3fc forward = camera.forwardVector();
+        final double cosine =
                 direction.x * forward.x() + direction.y * forward.y() + direction.z * forward.z();
         return cosine > Math.cos(FOCUS_ANGLE * Mth.DEG_TO_RAD);
     }
 
-    static String formatDistance(double distance) {
-        long metres = Math.round(distance);
-        if (metres < 1000L) return metres + " m";
-        return String.format(Locale.ROOT, "%.1f km", distance / 1000.0D);
+    static String formatDistance(final double distance) {
+        final long metres = Math.round(distance);
+        if (metres < METRES_PER_KILOMETRE) {
+            return metres + " m";
+        }
+        return String.format(Locale.ROOT, "%.1f km", distance / (double) METRES_PER_KILOMETRE);
     }
 
     private static void triangle(
-            VertexConsumer consumer,
-            Matrix4f matrix,
-            int colour,
-            float x0,
-            float y0,
-            float z0,
-            float x1,
-            float y1,
-            float z1,
-            float x2,
-            float y2,
-            float z2) {
+            final VertexConsumer consumer,
+            final Matrix4f matrix,
+            final int colour,
+            final float x0,
+            final float y0,
+            final float z0,
+            final float x1,
+            final float y1,
+            final float z1,
+            final float x2,
+            final float y2,
+            final float z2) {
         // the quad pipeline draws a triangle as a quad with its last corner repeated
         consumer.addVertex(matrix, x0, y0, z0).setColor(colour);
         consumer.addVertex(matrix, x1, y1, z1).setColor(colour);

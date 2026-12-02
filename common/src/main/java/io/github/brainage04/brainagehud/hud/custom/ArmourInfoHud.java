@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.hud.custom;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
-import io.github.brainage04.brainagehud.config.hud.custom.armour_info.DurabilityFormat;
+import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.hud.core.CoreHudElement;
@@ -18,10 +18,17 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
-    public static String generateItemInfo(ItemStack itemStack, ArmourInfoHudConfig settings) {
+    private static final int MAX_DISPLAYED_ITEMS = 6;
+    private static final int ITEM_ICON_SIZE = 16;
+    private static final int TEXT_OFFSET_Y = 5;
+    private static final int DURABILITY_BAR_OFFSET_Y = 8;
+
+    public static String generateItemInfo(
+            final ItemStack itemStack, final ArmourInfoHudConfig settings) {
         String itemString = "";
 
         if (settings.showItemNames) {
@@ -29,11 +36,11 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
         }
 
         if (itemStack.getMaxDamage() > 0) {
-            if (settings.showItemNames && settings.durabilityFormat != DurabilityFormat.NONE) {
+            if (settings.showItemNames && settings.durabilityFormat != EnumDurabilityFormat.NONE) {
                 itemString += ": ";
             }
 
-            int currentDurability = itemStack.getMaxDamage() - itemStack.getDamageValue();
+            final int currentDurability = itemStack.getMaxDamage() - itemStack.getDamageValue();
 
             itemString +=
                     switch (settings.durabilityFormat) {
@@ -47,7 +54,7 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
                                                 MathUtils.roundDecimalPlaces(
                                                         (double) currentDurability
                                                                 / itemStack.getMaxDamage()
-                                                                * 100,
+                                                                * MathUtils.PERCENT_SCALE,
                                                         settings.durabilityDecimalPlaces));
                     };
         }
@@ -56,13 +63,16 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor drawContext, DeltaTracker renderTickCounter) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return;
+    public void render(
+            final GuiGraphicsExtractor drawContext, final DeltaTracker renderTickCounter) {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
 
-        Font renderer = Minecraft.getInstance().font;
-        ArmourInfoHudConfig config = getElementConfig();
-        List<ItemInfo> items = new ArrayList<>(6);
+        final Font renderer = Minecraft.getInstance().font;
+        final ArmourInfoHudConfig config = this.getElementConfig();
+        final List<ItemInfo> items = new ArrayList<>(MAX_DISPLAYED_ITEMS);
 
         if (config.showOffHand) {
             addItem(items, player.getOffhandItem(), config, renderer);
@@ -76,43 +86,51 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
             addItem(items, player.getItemBySlot(EquipmentSlot.LEGS), config, renderer);
             addItem(items, player.getItemBySlot(EquipmentSlot.FEET), config, renderer);
         }
-        if (items.isEmpty()) return;
+        if (items.isEmpty()) {
+            return;
+        }
 
-        int elementPadding = HudRendererLib.getPadding(config.coreSettings);
+        final int elementPadding = HudRendererLib.getPadding(config.coreSettings);
         int maxLineWidth = 0;
         for (ItemInfo item : items) {
             maxLineWidth = Math.max(maxLineWidth, item.textWidth());
         }
 
-        int itemTextOffset = 16 + elementPadding * 2;
-        int elementWidth = itemTextOffset + maxLineWidth;
-        int elementHeight = 16 * items.size() + elementPadding * (items.size() - 1);
-        CustomHudLayout.Origin origin =
+        final int itemTextOffset = ITEM_ICON_SIZE + elementPadding * 2;
+        final int elementWidth = itemTextOffset + maxLineWidth;
+        final int elementHeight =
+                ITEM_ICON_SIZE * items.size() + elementPadding * (items.size() - 1);
+        final CustomHudLayout.Origin origin =
                 CustomHudLayout.place(
                         drawContext, config.coreSettings, elementWidth, elementHeight);
-        int posX = origin.x();
-        int posY = origin.y();
+        final int posX = origin.x();
+        final int posY = origin.y();
 
         for (int i = 0; i < items.size(); i++) {
-            ItemInfo item = items.get(i);
-            int contentWidth = itemTextOffset + item.textWidth();
-            int linePosX =
+            final ItemInfo item = items.get(i);
+            final int contentWidth = itemTextOffset + item.textWidth();
+            final int linePosX =
                     HudRenderer.alignContentX(
                             config.coreSettings, posX, elementWidth, contentWidth);
-            int itemPosY = posY + i * (16 + elementPadding);
-            int linePosY = itemPosY + 5;
+            final int itemPosY = posY + i * (ITEM_ICON_SIZE + elementPadding);
+            final int linePosY = itemPosY + TEXT_OFFSET_Y;
 
             drawContext.item(item.stack(), linePosX, itemPosY);
 
             if (config.showDurabilityBar
                     && item.stack().getMaxDamage() > 0
                     && item.stack().getDamageValue() > 0) {
-                int barWidth = item.stack().getBarWidth();
-                int barColour = item.stack().getBarColor();
-                int barX = linePosX + 2;
-                int barY = linePosY + 8;
+                final int barWidth = item.stack().getBarWidth();
+                final int barColour = item.stack().getBarColor();
+                final int barX = linePosX + 2;
+                final int barY = linePosY + DURABILITY_BAR_OFFSET_Y;
                 drawContext.fill(
-                        RenderPipelines.GUI, barX, barY, barX + 13, barY + 2, CommonColors.BLACK);
+                        RenderPipelines.GUI,
+                        barX,
+                        barY,
+                        barX + Item.MAX_BAR_WIDTH,
+                        barY + 2,
+                        CommonColors.BLACK);
                 drawContext.fill(
                         RenderPipelines.GUI,
                         barX,
@@ -133,10 +151,15 @@ public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
     }
 
     private static void addItem(
-            List<ItemInfo> items, ItemStack stack, ArmourInfoHudConfig config, Font renderer) {
-        if (stack.isEmpty()) return;
+            final List<ItemInfo> items,
+            final ItemStack stack,
+            final ArmourInfoHudConfig config,
+            final Font renderer) {
+        if (stack.isEmpty()) {
+            return;
+        }
 
-        String text = generateItemInfo(stack, config);
+        final String text = generateItemInfo(stack, config);
         items.add(new ItemInfo(stack, text, renderer.width(text)));
     }
 

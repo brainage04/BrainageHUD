@@ -10,7 +10,7 @@
     "MixinDebugScreenEntryList",
     "MixinKeyMapping",
     "MixinLightmapRenderStateExtractor",
-    "MixinMinecraft",
+    "MinecraftMixin",
     "MixinPingMeasurer"
   ]
 }

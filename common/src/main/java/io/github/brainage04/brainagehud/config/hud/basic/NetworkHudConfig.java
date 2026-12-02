@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
@@ -10,33 +11,44 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class NetworkHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Network HUD", true, 5, 116, ElementAnchor.TOP_LEFT);
+            new CoreSettings(
+                    "Network HUD",
+                    true,
+                    ConfigDefaults.NETWORK_HUD_DEFAULT_X,
+                    ConfigDefaults.NETWORK_HUD_DEFAULT_Y,
+                    ElementAnchor.TOP_LEFT);
 
     public boolean showPing = true;
 
-    @ConfigEntry.BoundedDiscrete(min = 1, max = 20)
-    public int updatePingTickInterval = 10;
+    @ConfigEntry.BoundedDiscrete(
+            min = ConfigDefaults.NETWORK_HUD_MIN_PING_TICK_INTERVAL,
+            max = ConfigDefaults.NETWORK_HUD_MAX_PING_TICK_INTERVAL)
+    public int updatePingTickInterval = ConfigDefaults.NETWORK_HUD_DEFAULT_PING_TICK_INTERVAL;
 
-    @ConfigEntry.BoundedDiscrete(min = 1, max = 30)
-    public int pingIntervalsTracked = 3;
+    @ConfigEntry.BoundedDiscrete(
+            min = ConfigDefaults.NETWORK_HUD_MIN_PING_INTERVALS_TRACKED,
+            max = ConfigDefaults.NETWORK_HUD_MAX_PING_INTERVALS_TRACKED)
+    public int pingIntervalsTracked = ConfigDefaults.NETWORK_HUD_DEFAULT_PING_INTERVALS_TRACKED;
 
     public boolean showTps = true;
     @ConfigEntry.Gui.Tooltip public boolean colourValues = true;
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = 1, max = 30)
-    public int tpsIntervalsTracked = 3;
+    @ConfigEntry.BoundedDiscrete(
+            min = ConfigDefaults.NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED,
+            max = ConfigDefaults.NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED)
+    public int tpsIntervalsTracked = ConfigDefaults.NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED;
 
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
     public int tpsDecimalPlaces = 1;
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

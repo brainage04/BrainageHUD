@@ -1,0 +1,67 @@
+package io.github.brainage04.brainagehud.config;
+
+public final class ConfigDefaults {
+    public static final int DATE_TIME_HUD_DEFAULT_X = -77;
+    public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
+
+    public static final int ENTITY_HUD_DEFAULT_X = -5;
+    public static final int ENTITY_HUD_DEFAULT_Y = 125;
+
+    public static final int FISHING_HUD_DEFAULT_X = 0;
+    public static final int FISHING_HUD_DEFAULT_Y = 60;
+
+    public static final int FOOD_HUD_DEFAULT_X = -5;
+    public static final int FOOD_HUD_DEFAULT_Y = -70;
+
+    public static final int MOTION_HUD_DEFAULT_X = -5;
+    public static final int MOTION_HUD_DEFAULT_Y = 200;
+
+    public static final int NETWORK_HUD_DEFAULT_X = 5;
+    public static final int NETWORK_HUD_DEFAULT_Y = 116;
+    public static final int NETWORK_HUD_MIN_PING_TICK_INTERVAL = 1;
+    public static final int NETWORK_HUD_MAX_PING_TICK_INTERVAL = 20;
+    public static final int NETWORK_HUD_DEFAULT_PING_TICK_INTERVAL = 10;
+    public static final int NETWORK_HUD_MIN_PING_INTERVALS_TRACKED = 1;
+    public static final int NETWORK_HUD_MAX_PING_INTERVALS_TRACKED = 30;
+    public static final int NETWORK_HUD_DEFAULT_PING_INTERVALS_TRACKED = 3;
+    public static final int NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED = 1;
+    public static final int NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED = 30;
+    public static final int NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
+
+    public static final int PERFORMANCE_HUD_DEFAULT_X = 5;
+    public static final int PERFORMANCE_HUD_DEFAULT_Y = 99;
+
+    public static final int POSITION_HUD_DEFAULT_X = 5;
+    public static final int POSITION_HUD_DEFAULT_Y = 5;
+
+    public static final int PROJECTILE_HUD_DEFAULT_X = -5;
+    public static final int PROJECTILE_HUD_DEFAULT_Y = -5;
+
+    public static final int REACH_HUD_DEFAULT_X = 0;
+    public static final int REACH_HUD_DEFAULT_Y = 30;
+
+    public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
+    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 144;
+
+    public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
+    public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
+
+    public static final int ARMOUR_INFO_HUD_DEFAULT_X = -150;
+    public static final int ARMOUR_INFO_HUD_DEFAULT_Y = -5;
+
+    public static final int ENCHANT_INFO_HUD_DEFAULT_X = 150;
+    public static final int ENCHANT_INFO_HUD_DEFAULT_Y = 5;
+
+    public static final int KEYSTROKES_HUD_DEFAULT_X = -5;
+    public static final int KEYSTROKES_HUD_DEFAULT_Y = 5;
+    public static final int KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY = 0;
+    public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
+    public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 100;
+
+    public static final int WAYPOINT_DEFAULT_WORLD_CENTRE_COLOUR = 0xFFFFFF;
+    public static final int WAYPOINT_MIN_LABEL_SCALE_PERCENT = 50;
+    public static final int WAYPOINT_MAX_LABEL_SCALE_PERCENT = 200;
+    public static final int WAYPOINT_DEFAULT_LABEL_SCALE_PERCENT = 100;
+
+    private ConfigDefaults() {}
+}

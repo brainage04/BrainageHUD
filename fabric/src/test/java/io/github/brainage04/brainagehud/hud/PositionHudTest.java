@@ -46,7 +46,7 @@ class PositionHudTest {
         assertFalse(PositionHud.isFarmingToolName("Shovel"));
     }
 
-    private static void assertLabels(Map<Float, String> expectedLabels) {
+    private static void assertLabels(final Map<Float, String> expectedLabels) {
         assertAll(
                 expectedLabels.entrySet().stream()
                         .map(

@@ -37,6 +37,13 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
      */
     static final int COMPACT_LINE_LENGTH = 70;
 
+    private static final int CONFIG_FLAG_SHOW_ITEM_NAME = 1;
+    private static final int CONFIG_FLAG_SHOW_ENCHANTMENTS = 2;
+    private static final int CONFIG_FLAG_SHOW_MAX_LEVELS = 4;
+    private static final int CONFIG_FLAG_SHOW_MISSING_ENCHANTMENTS = 8;
+    private static final int CONFIG_FLAG_SHOW_MISSING_HEADER = 16;
+    private static final int CONFIG_FLAG_COMPACT_MODE = 32;
+
     // the lines only change with their inputs, so they are rebuilt only when an input changes
     // rather than walking the enchantment registry every frame
     private TextList cachedLines;
@@ -47,58 +54,64 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
 
     @Override
     public TextList getLines() {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        ClientLevel level = minecraft.level;
+        final Minecraft minecraft = Minecraft.getInstance();
+        final LocalPlayer player = minecraft.player;
+        final ClientLevel level = minecraft.level;
 
-        if (player == null || level == null) return new TextList();
-
-        HolderLookup.RegistryLookup<Enchantment> registry =
-                level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        ItemStack stack = player.getMainHandItem();
-        EnchantInfoHudConfig config = getElementConfig();
-        int configFlags = configFlags(config);
-        List<String> blacklist = getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
-
-        if (cachedLines == null
-                || registry != cachedRegistry
-                || configFlags != cachedConfigFlags
-                || !ItemStack.matches(stack, cachedStack)
-                || !blacklist.equals(cachedBlacklist)) {
-            cachedLines = getLines(registry, stack, config, blacklist);
-            cachedRegistry = registry;
-            cachedStack = stack.copy();
-            cachedConfigFlags = configFlags;
-            cachedBlacklist = List.copyOf(blacklist);
+        if (player == null || level == null) {
+            return new TextList();
         }
 
-        return cachedLines;
+        final HolderLookup.RegistryLookup<Enchantment> registry =
+                level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        final ItemStack stack = player.getMainHandItem();
+        final EnchantInfoHudConfig config = this.getElementConfig();
+        final int configFlags = configFlags(config);
+        final List<String> blacklist = getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
+
+        if (this.cachedLines == null
+                || registry != this.cachedRegistry
+                || configFlags != this.cachedConfigFlags
+                || !ItemStack.matches(stack, this.cachedStack)
+                || !blacklist.equals(this.cachedBlacklist)) {
+            this.cachedLines = getLines(registry, stack, config, blacklist);
+            this.cachedRegistry = registry;
+            this.cachedStack = stack.copy();
+            this.cachedConfigFlags = configFlags;
+            this.cachedBlacklist = List.copyOf(blacklist);
+        }
+
+        return this.cachedLines;
     }
 
-    private static int configFlags(EnchantInfoHudConfig config) {
-        return (config.showItemName ? 1 : 0)
-                | (config.showEnchantments ? 2 : 0)
-                | (config.showMaxLevels ? 4 : 0)
-                | (config.showMissingEnchantments ? 8 : 0)
-                | (config.showMissingHeader ? 16 : 0)
-                | (config.compactMode ? 32 : 0);
+    private static int configFlags(final EnchantInfoHudConfig config) {
+        return (config.showItemName ? CONFIG_FLAG_SHOW_ITEM_NAME : 0)
+                | (config.showEnchantments ? CONFIG_FLAG_SHOW_ENCHANTMENTS : 0)
+                | (config.showMaxLevels ? CONFIG_FLAG_SHOW_MAX_LEVELS : 0)
+                | (config.showMissingEnchantments ? CONFIG_FLAG_SHOW_MISSING_ENCHANTMENTS : 0)
+                | (config.showMissingHeader ? CONFIG_FLAG_SHOW_MISSING_HEADER : 0)
+                | (config.compactMode ? CONFIG_FLAG_COMPACT_MODE : 0);
     }
 
     public static TextList getLines(
-            HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
-            ItemStack itemStack,
-            EnchantInfoHudConfig config,
-            Collection<String> blacklistedEnchantmentIds) {
-        TextList lines = new TextList();
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final ItemStack itemStack,
+            final EnchantInfoHudConfig config,
+            final Collection<String> blacklistedEnchantmentIds) {
+        final TextList lines = new TextList();
 
-        if (!itemStack.isEnchantable() && !itemStack.isEnchanted()) return lines;
+        if (!itemStack.isEnchantable() && !itemStack.isEnchanted()) {
+            return lines;
+        }
 
-        ItemEnchantments enchantments = itemStack.getEnchantments();
+        final ItemEnchantments enchantments = itemStack.getEnchantments();
 
-        if (config.showItemName) lines.addHeader(itemStack.getHoverName());
+        if (config.showItemName) {
+            lines.addHeader(itemStack.getHoverName());
+        }
 
         if (config.showEnchantments) {
-            List<Component> presentEnchantments = new ArrayList<>();
+            final List<Component> presentEnchantments = new ArrayList<>();
 
             // registry order keeps the line order stable instead of following the enchantment
             // component's hash order
@@ -106,9 +119,11 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
                     .listElements()
                     .forEach(
                             enchantmentHolder -> {
-                                int level = enchantments.getLevel(enchantmentHolder);
+                                final int level = enchantments.getLevel(enchantmentHolder);
 
-                                if (level <= 0) return;
+                                if (level <= 0) {
+                                    return;
+                                }
 
                                 presentEnchantments.add(
                                         formatPresentEnchantment(enchantmentHolder, level, config));
@@ -124,23 +139,25 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
         }
 
         if (config.showMissingEnchantments) {
-            List<Holder.Reference<Enchantment>> missingEnchantments =
+            final List<Holder.Reference<Enchantment>> missingEnchantments =
                     EnchantmentUtils.getMissingEnchantments(
                             enchantmentRegistry,
                             itemStack,
                             enchantments,
                             blacklistedEnchantmentIds);
 
-            List<List<Holder.Reference<Enchantment>>> conflictGroups =
+            final List<List<Holder.Reference<Enchantment>>> conflictGroups =
                     EnchantmentUtils.groupConflictingEnchantments(missingEnchantments);
 
-            if (missingEnchantments.isEmpty()) return lines;
+            if (missingEnchantments.isEmpty()) {
+                return lines;
+            }
 
             if (config.compactMode) {
-                List<Component> groupLines = new ArrayList<>();
+                final List<Component> groupLines = new ArrayList<>();
 
                 for (List<Holder.Reference<Enchantment>> conflictGroup : conflictGroups) {
-                    List<Component> names = new ArrayList<>();
+                    final List<Component> names = new ArrayList<>();
 
                     for (Holder.Reference<Enchantment> enchantmentHolder : conflictGroup) {
                         names.add(formatCompactEnchantmentName(enchantmentHolder));
@@ -149,7 +166,7 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
                     groupLines.add(join(" / ", names));
                 }
 
-                Component prefix =
+                final Component prefix =
                         config.showMissingHeader
                                 ? Component.literal("Missing: ").withStyle(ChatFormatting.BOLD)
                                 : Component.empty();
@@ -171,9 +188,11 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
     }
 
     private static Component formatPresentEnchantment(
-            Holder<Enchantment> enchantmentHolder, int level, EnchantInfoHudConfig config) {
-        MutableComponent text = Enchantment.getFullname(enchantmentHolder, level).copy();
-        int maxLevel = enchantmentHolder.value().getMaxLevel();
+            final Holder<Enchantment> enchantmentHolder,
+            final int level,
+            final EnchantInfoHudConfig config) {
+        final MutableComponent text = Enchantment.getFullname(enchantmentHolder, level).copy();
+        final int maxLevel = enchantmentHolder.value().getMaxLevel();
 
         // an enchantment shown without a maximum level is already at that maximum; compact mode
         // never shows it, so that every enchantment fits on one line
@@ -185,13 +204,15 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
     }
 
     private static Component formatMissingEnchantments(
-            List<Holder.Reference<Enchantment>> enchantments) {
-        MutableComponent text = Component.empty();
+            final List<Holder.Reference<Enchantment>> enchantments) {
+        final MutableComponent text = Component.empty();
 
         for (int i = 0; i < enchantments.size(); i++) {
-            if (i > 0) text.append(" / ");
+            if (i > 0) {
+                text.append(" / ");
+            }
 
-            Holder<Enchantment> enchantmentHolder = enchantments.get(i);
+            final Holder<Enchantment> enchantmentHolder = enchantments.get(i);
 
             text.append(
                     Enchantment.getFullname(
@@ -206,13 +227,14 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
      * between parts once the line reaches {@link #COMPACT_LINE_LENGTH} characters. A wrapped part
      * is never split, so conflict groups stay together.
      */
-    private static void addCompactLine(TextList lines, Component prefix, List<Component> parts) {
+    private static void addCompactLine(
+            final TextList lines, final Component prefix, final List<Component> parts) {
         MutableComponent line = Component.empty().append(prefix);
         int lineLength = prefix.getString().length();
         boolean lineHasPart = false;
 
         for (Component part : parts) {
-            int partLength = part.getString().length();
+            final int partLength = part.getString().length();
 
             if (lineHasPart && lineLength + 2 + partLength > COMPACT_LINE_LENGTH) {
                 lines.add(line);
@@ -235,11 +257,13 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
     }
 
     /** Joins the parts onto one line, separated by {@code separator}. */
-    private static MutableComponent join(String separator, List<Component> parts) {
-        MutableComponent text = Component.empty();
+    private static MutableComponent join(final String separator, final List<Component> parts) {
+        final MutableComponent text = Component.empty();
 
         for (int i = 0; i < parts.size(); i++) {
-            if (i > 0) text.append(separator);
+            if (i > 0) {
+                text.append(separator);
+            }
 
             text.append(parts.get(i));
         }
@@ -251,8 +275,9 @@ public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig>
      * An enchantment's name in the colour {@link Enchantment#getFullname} gives it, without the
      * level that would make the compact missing line long.
      */
-    private static Component formatCompactEnchantmentName(Holder<Enchantment> enchantmentHolder) {
-        ChatFormatting colour =
+    private static Component formatCompactEnchantmentName(
+            final Holder<Enchantment> enchantmentHolder) {
+        final ChatFormatting colour =
                 enchantmentHolder.is(EnchantmentTags.CURSE)
                         ? ChatFormatting.RED
                         : ChatFormatting.GRAY;

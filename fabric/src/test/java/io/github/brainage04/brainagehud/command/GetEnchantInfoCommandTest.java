@@ -28,7 +28,7 @@ class GetEnchantInfoCommandTest {
         assertEquals(List.of(), matches("protection"));
     }
 
-    private static List<Holder.Reference<Enchantment>> matches(String query) {
+    private static List<Holder.Reference<Enchantment>> matches(final String query) {
         return GetEnchantInfoCommand.findMatches(TestEnchantments.registry(), query);
     }
 }

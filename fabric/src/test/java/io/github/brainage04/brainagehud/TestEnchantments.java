@@ -26,12 +26,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
- * Vanilla enchantment data is loaded from datapack tags, which a headless test cannot bind
- * without a full resource reload; this registry therefore defines its own enchantments. The
- * mechanisms under test (supported items, exclusivity, maximum levels) are the same ones vanilla
- * data uses.
+ * Vanilla enchantment data is loaded from datapack tags, which a headless test cannot bind without
+ * a full resource reload; this registry therefore defines its own enchantments. The mechanisms
+ * under test (supported items, exclusivity, maximum levels) are the same ones vanilla data uses.
  */
-@SuppressWarnings("deprecation")
 public final class TestEnchantments {
     public static final String NAMESPACE = "brainagehud_test";
 
@@ -40,15 +38,17 @@ public final class TestEnchantments {
     private TestEnchantments() {}
 
     public static synchronized MappedRegistry<Enchantment> registry() {
-        if (registry == null) registry = createRegistry();
+        if (registry == null) {
+            registry = createRegistry();
+        }
         return registry;
     }
 
-    public static Holder.Reference<Enchantment> enchantment(String path) {
+    public static Holder.Reference<Enchantment> enchantment(final String path) {
         return registry().getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, identifier(path)));
     }
 
-    public static Identifier identifier(String path) {
+    public static Identifier identifier(final String path) {
         return Identifier.fromNamespaceAndPath(NAMESPACE, path);
     }
 
@@ -57,17 +57,18 @@ public final class TestEnchantments {
         Bootstrap.bootStrap();
         bindItemComponents();
 
-        MappedRegistry<Enchantment> enchantments =
+        final MappedRegistry<Enchantment> enchantments =
                 new MappedRegistry<>(Registries.ENCHANTMENT, Lifecycle.stable());
 
-        TagKey<Enchantment> damageExclusive = enchantmentTag("damage_exclusive");
-        TagKey<Enchantment> maceExclusive = enchantmentTag("mace_exclusive");
-        HolderSet<Enchantment> damageExclusiveSet =
-                HolderSet.emptyNamed(enchantments, damageExclusive);
-        HolderSet<Enchantment> maceExclusiveSet = HolderSet.emptyNamed(enchantments, maceExclusive);
-        HolderSet<Enchantment> noExclusivity = HolderSet.empty();
+        final TagKey<Enchantment> damageExclusive = enchantmentTag("damage_exclusive");
+        final TagKey<Enchantment> maceExclusive = enchantmentTag("mace_exclusive");
+        final HolderSet<Enchantment> damageExclusiveSet =
+                enchantments.createRegistrationLookup().getOrThrow(damageExclusive);
+        final HolderSet<Enchantment> maceExclusiveSet =
+                enchantments.createRegistrationLookup().getOrThrow(maceExclusive);
+        final HolderSet<Enchantment> noExclusivity = HolderSet.empty();
 
-        Holder.Reference<Enchantment> sharpness =
+        final Holder.Reference<Enchantment> sharpness =
                 register(
                         enchantments,
                         "sharpness",
@@ -76,10 +77,10 @@ public final class TestEnchantments {
                         damageExclusiveSet,
                         Items.DIAMOND_SWORD,
                         Items.DIAMOND_AXE);
-        Holder.Reference<Enchantment> smite =
+        final Holder.Reference<Enchantment> smite =
                 register(
                         enchantments, "smite", "Smite", 5, damageExclusiveSet, Items.DIAMOND_SWORD);
-        Holder.Reference<Enchantment> baneOfArthropods =
+        final Holder.Reference<Enchantment> baneOfArthropods =
                 register(
                         enchantments,
                         "bane_of_arthropods",
@@ -87,9 +88,9 @@ public final class TestEnchantments {
                         5,
                         damageExclusiveSet,
                         Items.DIAMOND_SWORD);
-        Holder.Reference<Enchantment> breach =
+        final Holder.Reference<Enchantment> breach =
                 register(enchantments, "breach", "Breach", 4, maceExclusiveSet, Items.MACE);
-        Holder.Reference<Enchantment> density =
+        final Holder.Reference<Enchantment> density =
                 register(enchantments, "density", "Density", 5, maceExclusiveSet, Items.MACE);
         register(enchantments, "wind_burst", "Wind Burst", 3, noExclusivity, Items.MACE);
         register(
@@ -125,7 +126,7 @@ public final class TestEnchantments {
         // vanilla binds item components while loading a world, so a headless test applies them
         // itself in order for ItemStack construction - and therefore isEnchantable/isEnchanted -
         // to behave as it does in game
-        HolderLookup.Provider vanillaRegistries = VanillaRegistries.createWorldLookup();
+        final HolderLookup.Provider vanillaRegistries = VanillaRegistries.createWorldLookup();
 
         for (DataComponentInitializers.PendingComponents<?> pendingComponents :
                 BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(vanillaRegistries)) {
@@ -134,13 +135,13 @@ public final class TestEnchantments {
     }
 
     private static Holder.Reference<Enchantment> register(
-            MappedRegistry<Enchantment> enchantments,
-            String path,
-            String name,
-            int maxLevel,
-            HolderSet<Enchantment> exclusiveSet,
-            Item... supportedItems) {
-        Enchantment enchantment =
+            final MappedRegistry<Enchantment> enchantments,
+            final String path,
+            final String name,
+            final int maxLevel,
+            final HolderSet<Enchantment> exclusiveSet,
+            final Item... supportedItems) {
+        final Enchantment enchantment =
                 new Enchantment(
                         Component.literal(name),
                         Enchantment.definition(
@@ -163,7 +164,7 @@ public final class TestEnchantments {
                 RegistrationInfo.BUILT_IN);
     }
 
-    private static TagKey<Enchantment> enchantmentTag(String path) {
+    private static TagKey<Enchantment> enchantmentTag(final String path) {
         return TagKey.create(Registries.ENCHANTMENT, identifier(path));
     }
 }

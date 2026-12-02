@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagehud.config.core;
 
 import io.github.brainage04.brainagehud.BrainageHUD;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.basic.DateTimeHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
@@ -80,31 +81,49 @@ public class ModConfig implements ConfigData {
 
     @Override
     public void validatePostLoad() {
-        qualityOfLifeConfig.fullbright = Math.clamp(qualityOfLifeConfig.fullbright, -1.0F, 1.0F);
+        this.qualityOfLifeConfig.fullbright =
+                Math.clamp(this.qualityOfLifeConfig.fullbright, -1.0F, 1.0F);
 
-        networkHudConfig.updatePingTickInterval =
-                Math.clamp(networkHudConfig.updatePingTickInterval, 1, 20);
-        networkHudConfig.pingIntervalsTracked =
-                Math.clamp(networkHudConfig.pingIntervalsTracked, 1, 30);
-        networkHudConfig.tpsIntervalsTracked =
-                Math.clamp(networkHudConfig.tpsIntervalsTracked, 1, 30);
-        networkHudConfig.tpsDecimalPlaces = clampDecimalPlaces(networkHudConfig.tpsDecimalPlaces);
+        this.networkHudConfig.updatePingTickInterval =
+                Math.clamp(
+                        this.networkHudConfig.updatePingTickInterval,
+                        ConfigDefaults.NETWORK_HUD_MIN_PING_TICK_INTERVAL,
+                        ConfigDefaults.NETWORK_HUD_MAX_PING_TICK_INTERVAL);
+        this.networkHudConfig.pingIntervalsTracked =
+                Math.clamp(
+                        this.networkHudConfig.pingIntervalsTracked,
+                        ConfigDefaults.NETWORK_HUD_MIN_PING_INTERVALS_TRACKED,
+                        ConfigDefaults.NETWORK_HUD_MAX_PING_INTERVALS_TRACKED);
+        this.networkHudConfig.tpsIntervalsTracked =
+                Math.clamp(
+                        this.networkHudConfig.tpsIntervalsTracked,
+                        ConfigDefaults.NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED,
+                        ConfigDefaults.NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED);
+        this.networkHudConfig.tpsDecimalPlaces =
+                clampDecimalPlaces(this.networkHudConfig.tpsDecimalPlaces);
 
-        positionHudConfig.positionDecimalPlaces =
-                clampDecimalPlaces(positionHudConfig.positionDecimalPlaces);
-        positionHudConfig.rotationDecimalPlaces =
-                clampDecimalPlaces(positionHudConfig.rotationDecimalPlaces);
-        reachHudConfig.decimalPlaces = clampDecimalPlaces(reachHudConfig.decimalPlaces);
-        motionHudConfig.decimalPlaces = clampDecimalPlaces(motionHudConfig.decimalPlaces);
-        armourInfoHudConfig.durabilityDecimalPlaces =
-                clampDecimalPlaces(armourInfoHudConfig.durabilityDecimalPlaces);
+        this.positionHudConfig.positionDecimalPlaces =
+                clampDecimalPlaces(this.positionHudConfig.positionDecimalPlaces);
+        this.positionHudConfig.rotationDecimalPlaces =
+                clampDecimalPlaces(this.positionHudConfig.rotationDecimalPlaces);
+        this.reachHudConfig.decimalPlaces = clampDecimalPlaces(this.reachHudConfig.decimalPlaces);
+        this.motionHudConfig.decimalPlaces = clampDecimalPlaces(this.motionHudConfig.decimalPlaces);
+        this.armourInfoHudConfig.durabilityDecimalPlaces =
+                clampDecimalPlaces(this.armourInfoHudConfig.durabilityDecimalPlaces);
 
-        waypointConfig.labelScalePercent = Math.clamp(waypointConfig.labelScalePercent, 50, 200);
-        keystrokesHudConfig.keyBackdropOpacity =
-                Math.clamp(keystrokesHudConfig.keyBackdropOpacity, 0, 255);
+        this.waypointConfig.labelScalePercent =
+                Math.clamp(
+                        this.waypointConfig.labelScalePercent,
+                        ConfigDefaults.WAYPOINT_MIN_LABEL_SCALE_PERCENT,
+                        ConfigDefaults.WAYPOINT_MAX_LABEL_SCALE_PERCENT);
+        this.keystrokesHudConfig.keyBackdropOpacity =
+                Math.clamp(
+                        this.keystrokesHudConfig.keyBackdropOpacity,
+                        ConfigDefaults.KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY,
+                        ConfigDefaults.KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY);
     }
 
-    private static int clampDecimalPlaces(int decimalPlaces) {
+    private static int clampDecimalPlaces(final int decimalPlaces) {
         return Math.clamp(decimalPlaces, 0, MathUtils.MAX_DECIMAL_PLACES);
     }
 }

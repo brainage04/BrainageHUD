@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(KeyMapping.class)
 public class MixinKeyMapping {
     @Inject(method = "click", at = @At("HEAD"))
-    private static void recordClick(InputConstants.Key key, CallbackInfo ci) {
+    private static void click$recordClick(final InputConstants.Key key, final CallbackInfo ci) {
         ModClickEvents.onKeyClicked(key);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
@@ -10,7 +11,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class ReachHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Reach HUD", true, 0, 30, ElementAnchor.CENTER);
+            new CoreSettings(
+                    "Reach HUD",
+                    true,
+                    ConfigDefaults.REACH_HUD_DEFAULT_X,
+                    ConfigDefaults.REACH_HUD_DEFAULT_Y,
+                    ElementAnchor.CENTER);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
@@ -22,11 +28,11 @@ public class ReachHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

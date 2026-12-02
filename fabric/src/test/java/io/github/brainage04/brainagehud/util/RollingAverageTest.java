@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class RollingAverageTest {
     @Test
     void averagesOnlyTheMostRecentSamples() {
-        RollingAverage average = new RollingAverage();
+        final RollingAverage average = new RollingAverage();
 
         average.add(100L, 2);
         average.add(20L, 2);
@@ -18,7 +18,7 @@ class RollingAverageTest {
 
     @Test
     void shrinksImmediatelyWhenTheWindowIsLowered() {
-        RollingAverage average = new RollingAverage();
+        final RollingAverage average = new RollingAverage();
         for (int sample = 0; sample < 30; sample++) {
             average.add(500L, 30);
         }
@@ -30,7 +30,7 @@ class RollingAverageTest {
 
     @Test
     void isZeroWithoutSamples() {
-        RollingAverage average = new RollingAverage();
+        final RollingAverage average = new RollingAverage();
         average.add(50L, 3);
 
         average.clear();

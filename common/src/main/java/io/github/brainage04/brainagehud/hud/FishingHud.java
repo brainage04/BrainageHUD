@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
+import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
@@ -40,8 +41,11 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
     private static final int TREASURE_QUALITY = 2;
     private static final int JUNK_WEIGHT = 10;
     private static final int JUNK_QUALITY = -2;
+    // The client's unsynced result cannot be used, and FishingHook.calculateOpenWater's bounds
+    // are private (26.3 FishingHook.java:381-385).
+    private static final int OPEN_WATER_RADIUS = 2;
 
-    private enum Layer {
+    private enum EnumLayer {
         ABOVE_WATER,
         INSIDE_WATER,
         INVALID
@@ -49,24 +53,26 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
 
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
+        final TextList lines = new TextList();
 
-        LocalPlayer player = Minecraft.getInstance().player;
-        FishingHook hook = player == null ? null : player.fishing;
-        if (hook == null) return lines;
+        final LocalPlayer player = Minecraft.getInstance().player;
+        final FishingHook hook = player == null ? null : player.fishing;
+        if (hook == null) {
+            return lines;
+        }
 
-        BlockPos hookPos = hook.blockPosition();
+        final BlockPos hookPos = hook.blockPosition();
         if (!hook.level().getFluidState(hookPos).is(FluidTags.WATER)) {
             lines.add(NOT_IN_WATER);
             return lines;
         }
 
-        boolean openWater = isOpenWater(hook.level(), hookPos);
+        final boolean openWater = isOpenWater(hook.level(), hookPos);
         lines.add(openWater ? OPEN_WATER : NOT_OPEN_WATER);
         // vanilla's fishing loot table only rolls treasure for a hook in open water
         lines.add(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
 
-        int[] chances = getChances(openWater, getLuck(player));
+        final int[] chances = getChances(openWater, getLuck(player));
         lines.add(
                 "Chances: Fish %d%%, Treasure %d%%, Junk %d%%"
                         .formatted(chances[0], chances[1], chances[2]));
@@ -77,13 +83,13 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
      * The luck the server rolls the catch with: the rod's Luck of the Sea level plus the player's
      * luck attribute.
      */
-    private static float getLuck(LocalPlayer player) {
+    private static float getLuck(final LocalPlayer player) {
         // the rod that cast the bobber, in the hand vanilla checks first
-        ItemStack rod =
+        final ItemStack rod =
                 player.getMainHandItem().is(Items.FISHING_ROD)
                         ? player.getMainHandItem()
                         : player.getOffhandItem();
-        int luckOfTheSea =
+        final int luckOfTheSea =
                 player.registryAccess()
                         .lookupOrThrow(Registries.ENCHANTMENT)
                         .get(Enchantments.LUCK_OF_THE_SEA)
@@ -98,20 +104,22 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
      * pool each entry weighs {@code floor(weight + quality * luck)}, at least 0, and treasure only
      * counts in open water.
      */
-    public static int[] getChances(boolean openWater, float luck) {
-        int[] weights = {
+    public static int[] getChances(final boolean openWater, final float luck) {
+        final int[] weights = {
             getWeight(FISH_WEIGHT, FISH_QUALITY, luck),
             openWater ? getWeight(TREASURE_WEIGHT, TREASURE_QUALITY, luck) : 0,
             getWeight(JUNK_WEIGHT, JUNK_QUALITY, luck)
         };
-        int totalWeight = weights[0] + weights[1] + weights[2];
-        int[] chances = new int[weights.length];
-        if (totalWeight == 0) return chances;
+        final int totalWeight = weights[0] + weights[1] + weights[2];
+        final int[] chances = new int[weights.length];
+        if (totalWeight == 0) {
+            return chances;
+        }
 
-        long[] remainders = new long[weights.length];
-        int leftover = 100;
+        final long[] remainders = new long[weights.length];
+        int leftover = MathUtils.PERCENT_SCALE;
         for (int i = 0; i < weights.length; i++) {
-            long scaled = weights[i] * 100L;
+            final long scaled = weights[i] * (long) MathUtils.PERCENT_SCALE;
             chances[i] = (int) (scaled / totalWeight);
             remainders[i] = scaled % totalWeight;
             leftover -= chances[i];
@@ -119,7 +127,9 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
         for (; leftover > 0; leftover--) {
             int largest = 0;
             for (int i = 1; i < remainders.length; i++) {
-                if (remainders[i] > remainders[largest]) largest = i;
+                if (remainders[i] > remainders[largest]) {
+                    largest = i;
+                }
             }
             chances[largest]++;
             remainders[largest] = -1;
@@ -127,7 +137,7 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
         return chances;
     }
 
-    private static int getWeight(int weight, int quality, float luck) {
+    private static int getWeight(final int weight, final int quality, final float luck) {
         return Math.max(Mth.floor(weight + quality * luck), 0);
     }
 
@@ -136,20 +146,24 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
      * from one block below the bobber to two blocks above it must each be entirely water or
      * entirely clear, water must not sit above a clear layer, and the lowest layer must be water.
      */
-    public static boolean isOpenWater(BlockGetter level, BlockPos hookPos) {
-        Layer below = Layer.INVALID;
+    public static boolean isOpenWater(final BlockGetter level, final BlockPos hookPos) {
+        EnumLayer below = EnumLayer.INVALID;
 
         for (int dy = -1; dy <= 2; dy++) {
-            Layer layer = getLayer(level, hookPos.offset(0, dy, 0));
+            final EnumLayer layer = getLayer(level, hookPos.offset(0, dy, 0));
             switch (layer) {
                 case INVALID -> {
                     return false;
                 }
                 case ABOVE_WATER -> {
-                    if (below == Layer.INVALID) return false;
+                    if (below == EnumLayer.INVALID) {
+                        return false;
+                    }
                 }
                 case INSIDE_WATER -> {
-                    if (below == Layer.ABOVE_WATER) return false;
+                    if (below == EnumLayer.ABOVE_WATER) {
+                        return false;
+                    }
                 }
             }
             below = layer;
@@ -158,18 +172,18 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
         return true;
     }
 
-    private static Layer getLayer(BlockGetter level, BlockPos centre) {
-        Layer layer = null;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    private static EnumLayer getLayer(final BlockGetter level, final BlockPos centre) {
+        EnumLayer layer = null;
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
+        for (int dx = -OPEN_WATER_RADIUS; dx <= OPEN_WATER_RADIUS; dx++) {
+            for (int dz = -OPEN_WATER_RADIUS; dz <= OPEN_WATER_RADIUS; dz++) {
                 pos.setWithOffset(centre, dx, 0, dz);
-                Layer block = getBlockLayer(level, pos);
+                final EnumLayer block = getBlockLayer(level, pos);
                 if (layer == null) {
                     layer = block;
                 } else if (layer != block) {
-                    return Layer.INVALID;
+                    return EnumLayer.INVALID;
                 }
             }
         }
@@ -177,18 +191,20 @@ public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
         return layer;
     }
 
-    private static Layer getBlockLayer(BlockGetter level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        if (state.isAir() || state.is(Blocks.LILY_PAD)) return Layer.ABOVE_WATER;
+    private static EnumLayer getBlockLayer(final BlockGetter level, final BlockPos pos) {
+        final BlockState state = level.getBlockState(pos);
+        if (state.isAir() || state.is(Blocks.LILY_PAD)) {
+            return EnumLayer.ABOVE_WATER;
+        }
 
-        FluidState fluid = state.getFluidState();
+        final FluidState fluid = state.getFluidState();
         if (fluid.is(FluidTags.WATER)
                 && fluid.isSource()
                 && state.getCollisionShape(level, pos).isEmpty()) {
-            return Layer.INSIDE_WATER;
+            return EnumLayer.INSIDE_WATER;
         }
 
-        return Layer.INVALID;
+        return EnumLayer.INVALID;
     }
 
     @Override

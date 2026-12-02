@@ -14,12 +14,14 @@ import net.minecraft.world.item.ItemStack;
 public class FoodHud implements BasicCoreHudElement<FoodHudConfig> {
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return lines;
+        final TextList lines = new TextList();
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return lines;
+        }
 
-        boolean showSlots = getElementConfig().showSlotCounts;
-        TextList rows = new TextList();
+        final boolean showSlots = this.getElementConfig().showSlotCounts;
+        final TextList rows = new TextList();
         InventoryCounter.countBy(
                         InventoryCounter.slots(player),
                         stack -> stack.has(DataComponents.FOOD),

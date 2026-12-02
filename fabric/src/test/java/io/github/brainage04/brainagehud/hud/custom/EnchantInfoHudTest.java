@@ -27,14 +27,14 @@ class EnchantInfoHudTest {
 
     @Test
     void diamondSwordListsPresentLevelsThenMissingEnchantments() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(enchantment("sharpness"), 3);
         sword.enchant(enchantment("unbreaking"), 3);
 
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
 
-        TextList lines =
+        final TextList lines =
                 EnchantInfoHud.getLines(
                         enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
@@ -53,12 +53,12 @@ class EnchantInfoHudTest {
 
     @Test
     void maceGroupsMutuallyExclusiveEnchantmentsOntoOneLine() {
-        ItemStack mace = new ItemStack(Items.MACE);
+        final ItemStack mace = new ItemStack(Items.MACE);
 
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
 
-        TextList lines = EnchantInfoHud.getLines(enchantments, mace, config, List.of());
+        final TextList lines = EnchantInfoHud.getLines(enchantments, mace, config, List.of());
 
         printLines("mace: no enchantments", lines);
 
@@ -69,16 +69,16 @@ class EnchantInfoHudTest {
 
     @Test
     void maxedItemReportsNoMissingEnchantments() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(enchantment("sharpness"), 5);
         sword.enchant(enchantment("unbreaking"), 3);
         sword.enchant(enchantment("mending"), 1);
         sword.enchant(enchantment("looting"), 3);
 
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
 
-        TextList lines =
+        final TextList lines =
                 EnchantInfoHud.getLines(
                         enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
@@ -94,7 +94,7 @@ class EnchantInfoHudTest {
 
     @Test
     void rendersNothingWhenNothingIsHeldOrTheItemIsNotApplicable() {
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
 
         assertTrue(
                 EnchantInfoHud.getLines(enchantments, ItemStack.EMPTY, config, List.of())
@@ -106,9 +106,9 @@ class EnchantInfoHudTest {
 
     @Test
     void disabledSectionsDoNotLeaveHeadersOrLevelSuffixes() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(enchantment("sharpness"), 3);
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
         config.showItemName = false;
         config.showMaxLevels = false;
@@ -124,7 +124,7 @@ class EnchantInfoHudTest {
 
     @Test
     void missingCandidatesRemainVisibleWithoutTheirHeader() {
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
         config.showItemName = false;
         config.showEnchantments = false;
@@ -139,14 +139,14 @@ class EnchantInfoHudTest {
 
     @Test
     void compactModeUsesOneLinePerSectionWithoutMaximumLevels() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(enchantment("sharpness"), 3);
         sword.enchant(enchantment("unbreaking"), 3);
 
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
 
-        TextList lines =
+        final TextList lines =
                 EnchantInfoHud.getLines(
                         enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
@@ -166,10 +166,10 @@ class EnchantInfoHudTest {
 
     @Test
     void compactModeKeepsEachConflictGroupTogetherOnTheMissingLine() {
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
 
-        TextList lines =
+        final TextList lines =
                 EnchantInfoHud.getLines(enchantments, new ItemStack(Items.MACE), config, List.of());
 
         printLines("compact: mace: no enchantments", lines);
@@ -182,12 +182,12 @@ class EnchantInfoHudTest {
 
     @Test
     void compactModeOffKeepsTheFullFormat() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(enchantment("sharpness"), 2);
 
-        EnchantInfoHudConfig compact = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig compact = new EnchantInfoHudConfig();
         compact.compactMode = true;
-        EnchantInfoHudConfig full = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig full = new EnchantInfoHudConfig();
         full.compactMode = false;
 
         assertEquals(
@@ -211,7 +211,7 @@ class EnchantInfoHudTest {
 
     @Test
     void compactModeWithoutTheMissingHeaderStillShowsTheMissingEnchantments() {
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
         config.showItemName = false;
         config.showEnchantments = false;
@@ -226,11 +226,11 @@ class EnchantInfoHudTest {
 
     @Test
     void compactModeWrapsALongMissingLineBetweenConflictGroups() {
-        EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
         config.showItemName = false;
 
-        TextList lines =
+        final TextList lines =
                 EnchantInfoHud.getLines(
                         enchantments, new ItemStack(Items.DIAMOND_SWORD), config, List.of());
 
@@ -244,11 +244,11 @@ class EnchantInfoHudTest {
                 rendered(lines));
     }
 
-    private static List<String> rendered(TextList lines) {
+    private static List<String> rendered(final TextList lines) {
         return lines.stream().map(Component::getString).toList();
     }
 
-    private static void printLines(String label, TextList lines) {
+    private static void printLines(final String label, final TextList lines) {
         System.out.println(label);
         for (Component line : lines) {
             System.out.println("  " + line.getString());

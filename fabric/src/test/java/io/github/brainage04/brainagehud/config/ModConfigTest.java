@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class ModConfigTest {
     @Test
     void handEditedValuesCannotCreateZeroDivisorsOrInvalidRenderingRanges() {
-        ModConfig config = new ModConfig();
+        final ModConfig config = new ModConfig();
         config.networkHudConfig.updatePingTickInterval = 0;
         config.networkHudConfig.pingIntervalsTracked = -5;
         config.networkHudConfig.tpsIntervalsTracked = -1;
@@ -30,7 +30,7 @@ class ModConfigTest {
 
     @Test
     void validCustomSettingsSurvivePostLoadValidation() {
-        ModConfig config = new ModConfig();
+        final ModConfig config = new ModConfig();
         config.networkHudConfig.updatePingTickInterval = 7;
         config.networkHudConfig.tpsIntervalsTracked = 9;
         config.motionHudConfig.decimalPlaces = 3;

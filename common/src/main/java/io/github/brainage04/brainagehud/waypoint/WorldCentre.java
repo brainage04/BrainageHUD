@@ -11,14 +11,14 @@ public final class WorldCentre {
 
     private WorldCentre() {}
 
-    public static Waypoint in(String dimension) {
-        Waypoint waypoint =
+    public static Waypoint in(final String dimension) {
+        final Waypoint waypoint =
                 new Waypoint(NAME, POS, dimension, getConfig().waypointConfig.worldCentreColour);
         waypoint.visible = getConfig().waypointConfig.showWorldCentre;
         return waypoint;
     }
 
-    public static void setVisible(boolean visible) {
+    public static void setVisible(final boolean visible) {
         getConfig().waypointConfig.showWorldCentre = visible;
         ConfigUtils.saveConfig();
     }

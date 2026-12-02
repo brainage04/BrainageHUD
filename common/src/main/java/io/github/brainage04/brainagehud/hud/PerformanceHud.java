@@ -12,31 +12,39 @@ import java.util.OptionalLong;
 import net.minecraft.client.Minecraft;
 
 public class PerformanceHud implements BasicCoreHudElement<PerformanceHudConfig> {
+    private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
+    private static final int USAGE_UPDATE_INTERVAL_MILLIS = 500;
+
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
+        final TextList lines = new TextList();
 
-        if (getElementConfig().showFps) {
+        if (this.getElementConfig().showFps) {
             lines.add("%d FPS".formatted(Minecraft.getInstance().getFps()));
         }
 
-        if (getElementConfig().showRamUsage) {
-            long l = Runtime.getRuntime().maxMemory();
-            long m = Runtime.getRuntime().totalMemory();
-            long n = Runtime.getRuntime().freeMemory();
-            long o = m - n;
+        if (this.getElementConfig().showRamUsage) {
+            final long l = Runtime.getRuntime().maxMemory();
+            final long m = Runtime.getRuntime().totalMemory();
+            final long n = Runtime.getRuntime().freeMemory();
+            final long o = m - n;
 
             lines.add(
-                    "RAM: %d%% (%d/%dMB)".formatted(o * 100L / l, o / 1_048_576L, l / 1_048_576L));
+                    "RAM: %d%% (%d/%dMB)"
+                            .formatted(
+                                    o * MathUtils.PERCENT_SCALE / l,
+                                    o / BYTES_PER_MEBIBYTE,
+                                    l / BYTES_PER_MEBIBYTE));
         }
 
-        if (getElementConfig().showGpuUsage) {
-            OptionalLong usage = TimerUtils.getGpuUsage(500);
+        if (this.getElementConfig().showGpuUsage) {
+            final OptionalLong usage = TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS);
             lines.add(usage.isPresent() ? "GPU: %d%%".formatted(usage.getAsLong()) : "GPU: -");
         }
 
-        if (getElementConfig().showGpuFrameTime) {
-            OptionalDouble frameTime = TimerUtils.getGpuFrameTimeMillis(500);
+        if (this.getElementConfig().showGpuFrameTime) {
+            final OptionalDouble frameTime =
+                    TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
             lines.add(
                     frameTime.isPresent()
                             ? "GPU Time: %s ms"
@@ -46,15 +54,15 @@ public class PerformanceHud implements BasicCoreHudElement<PerformanceHudConfig>
                             : "GPU Time: -");
         }
 
-        if (getElementConfig().showCpuUsage) {
-            lines.add("CPU: %d%%".formatted(TimerUtils.getCpuUsage(500)));
+        if (this.getElementConfig().showCpuUsage) {
+            lines.add("CPU: %d%%".formatted(TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)));
         }
 
         return lines;
     }
 
     public static boolean isGpuProfilingEnabled() {
-        PerformanceHudConfig config = getConfig().performanceHudConfig;
+        final PerformanceHudConfig config = getConfig().performanceHudConfig;
         return config.coreSettings.enabled && (config.showGpuUsage || config.showGpuFrameTime);
     }
 

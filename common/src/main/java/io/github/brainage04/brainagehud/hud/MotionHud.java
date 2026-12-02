@@ -18,14 +18,16 @@ public class MotionHud implements BasicCoreHudElement<MotionHudConfig> {
 
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
-        Entity entity = Minecraft.getInstance().getCameraEntity();
-        if (entity == null) return lines;
+        final TextList lines = new TextList();
+        final Entity entity = Minecraft.getInstance().getCameraEntity();
+        if (entity == null) {
+            return lines;
+        }
 
-        MotionHudConfig config = getElementConfig();
-        double dx = entity.getX() - entity.xo;
-        double dy = entity.getY() - entity.yo;
-        double dz = entity.getZ() - entity.zo;
+        final MotionHudConfig config = this.getElementConfig();
+        final double dx = entity.getX() - entity.xo;
+        final double dy = entity.getY() - entity.yo;
+        final double dz = entity.getZ() - entity.zo;
 
         if (config.showAxes) {
             lines.add(speed("Motion X", dx, config));
@@ -39,17 +41,19 @@ public class MotionHud implements BasicCoreHudElement<MotionHudConfig> {
         return lines;
     }
 
-    static String speed(String label, double blocksPerTick, MotionHudConfig config) {
+    static String speed(
+            final String label, final double blocksPerTick, final MotionHudConfig config) {
         String line =
                 "%s: %s m/s"
                         .formatted(
                                 label,
                                 roundDecimalPlaces(
                                         blocksPerTick * TICKS_PER_SECOND, config.decimalPlaces));
-        if (config.showBlocksPerTick)
+        if (config.showBlocksPerTick) {
             line +=
                     " (%s m/tick)"
                             .formatted(roundDecimalPlaces(blocksPerTick, config.decimalPlaces));
+        }
         return line;
     }
 

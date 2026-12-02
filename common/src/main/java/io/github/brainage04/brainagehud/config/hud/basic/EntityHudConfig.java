@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -9,7 +10,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class EntityHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Entity HUD", false, -5, 125, ElementAnchor.TOP_RIGHT);
+            new CoreSettings(
+                    "Entity HUD",
+                    false,
+                    ConfigDefaults.ENTITY_HUD_DEFAULT_X,
+                    ConfigDefaults.ENTITY_HUD_DEFAULT_Y,
+                    ElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showCreatures = true;
     @ConfigEntry.Gui.Tooltip public boolean showWaterCreatures = true;
@@ -19,11 +25,11 @@ public class EntityHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

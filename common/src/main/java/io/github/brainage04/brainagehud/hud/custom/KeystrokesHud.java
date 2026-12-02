@@ -2,7 +2,7 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
-import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.ClicksPerSecondFormat;
+import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksPerSecondFormat;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
@@ -19,6 +19,10 @@ import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 
 public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
+    private static final int KEY_SIZE = 20;
+    private static final int SPACE_BAR_KEY_COUNT = 3;
+    private static final double MOUSE_BUTTON_WIDTH_IN_KEYS = 1.5;
+
     private static final long KEY_TRANSITION_DURATION_NANOS = 100_000_000L;
 
     /**
@@ -36,7 +40,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
         private long lastUpdateNanos;
         private long lastSeenFrame;
 
-        private KeyTransition(boolean down, long nowNanos, long frame) {
+        private KeyTransition(final boolean down, final long nowNanos, final long frame) {
             this.progress = down ? 1.0F : 0.0F;
             this.down = down;
             this.lastUpdateNanos = nowNanos;
@@ -48,15 +52,15 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
             new IdentityHashMap<>();
     private long renderFrame;
 
-    private static List<KeyStrokesItem> getKeyStrokesItems(KeystrokesHudConfig settings) {
-        int keySize = 20;
+    private static List<KeyStrokesItem> getKeyStrokesItems(final KeystrokesHudConfig settings) {
+        final int keySize = KEY_SIZE;
 
-        int x1 = 0;
+        final int x1 = 0;
         int y1 = 0;
 
-        List<KeyStrokesItem> keystrokesList = new ArrayList<>(List.of());
+        final List<KeyStrokesItem> keystrokesList = new ArrayList<>(List.of());
 
-        int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
+        final int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
 
         if (settings.showWasd) {
             keystrokesList.add(
@@ -105,7 +109,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                             "_____",
                             x1,
                             y1,
-                            keySize * 3 + elementPadding * 2,
+                            keySize * SPACE_BAR_KEY_COUNT + elementPadding * 2,
                             keySize));
 
             y1 += keySize + elementPadding;
@@ -118,24 +122,30 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                             "LMB",
                             x1,
                             y1,
-                            (int) (keySize * 1.5 + (double) elementPadding / 2),
+                            (int)
+                                    (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
+                                            + (double) elementPadding / 2),
                             keySize));
             keystrokesList.add(
                     new KeyStrokesItem(
                             Minecraft.getInstance().options.keyUse,
                             "RMB",
                             x1
-                                    + (int) (keySize * 1.5 + (double) elementPadding / 2)
+                                    + (int)
+                                            (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
+                                                    + (double) elementPadding / 2)
                                     + elementPadding,
                             y1,
-                            (int) (keySize * 1.5 + (double) elementPadding / 2),
+                            (int)
+                                    (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
+                                            + (double) elementPadding / 2),
                             keySize));
 
             y1 += keySize + elementPadding;
         }
 
-        if (settings.clicksPerSecondFormat != ClicksPerSecondFormat.NONE) {
-            String cpsString =
+        if (settings.clicksPerSecondFormat != EnumClicksPerSecondFormat.NONE) {
+            final String cpsString =
                     switch (settings.clicksPerSecondFormat) {
                         case LEFT_CLICK ->
                                 "%d CPS".formatted(ModClickEvents.getAttackClicksPerSecond());
@@ -151,15 +161,21 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
             keystrokesList.add(
                     new KeyStrokesItem(
-                            null, cpsString, x1, y1, keySize * 3 + elementPadding * 2, keySize));
+                            null,
+                            cpsString,
+                            x1,
+                            y1,
+                            keySize * SPACE_BAR_KEY_COUNT + elementPadding * 2,
+                            keySize));
         }
 
         return keystrokesList;
     }
 
-    private static float advanceTransition(KeyTransition transition, boolean down, long nowNanos) {
-        long elapsedNanos = Math.max(0L, nowNanos - transition.lastUpdateNanos);
-        float amount = Math.min(1.0F, (float) elapsedNanos / KEY_TRANSITION_DURATION_NANOS);
+    private static float advanceTransition(
+            final KeyTransition transition, final boolean down, final long nowNanos) {
+        final long elapsedNanos = Math.max(0L, nowNanos - transition.lastUpdateNanos);
+        final float amount = Math.min(1.0F, (float) elapsedNanos / KEY_TRANSITION_DURATION_NANOS);
         if (transition.down) {
             transition.progress = Math.min(1.0F, transition.progress + amount);
         } else {
@@ -171,41 +187,43 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor drawContext, DeltaTracker tickCounter) {
-        KeystrokesHudConfig settings = getElementConfig();
-        Minecraft minecraft = Minecraft.getInstance();
-        List<KeyStrokesItem> keystrokesList = getKeyStrokesItems(settings);
-        if (keystrokesList.isEmpty()) return;
-        int elementWidth = keystrokesList.getLast().x + keystrokesList.getLast().width;
-        int elementHeight = keystrokesList.getLast().y + keystrokesList.getLast().height;
-        CustomHudLayout.Origin origin =
+    public void render(final GuiGraphicsExtractor drawContext, final DeltaTracker tickCounter) {
+        final KeystrokesHudConfig settings = this.getElementConfig();
+        final Minecraft minecraft = Minecraft.getInstance();
+        final List<KeyStrokesItem> keystrokesList = getKeyStrokesItems(settings);
+        if (keystrokesList.isEmpty()) {
+            return;
+        }
+        final int elementWidth = keystrokesList.getLast().x + keystrokesList.getLast().width;
+        final int elementHeight = keystrokesList.getLast().y + keystrokesList.getLast().height;
+        final CustomHudLayout.Origin origin =
                 CustomHudLayout.place(
                         drawContext, settings.coreSettings, elementWidth, elementHeight);
-        int posX = origin.x();
-        int posY = origin.y();
+        final int posX = origin.x();
+        final int posY = origin.y();
 
-        long frame = ++renderFrame;
-        long nowNanos = System.nanoTime();
-        int configuredTextColour = HudRendererLib.getTextColour(settings.coreSettings);
-        int keyBackdropAlpha = settings.keyBackdropOpacity;
-        Font renderer = minecraft.font;
-        boolean textShadows = HudRendererLib.getTextShadows(settings.coreSettings);
+        final long frame = ++this.renderFrame;
+        final long nowNanos = System.nanoTime();
+        final int configuredTextColour = HudRendererLib.getTextColour(settings.coreSettings);
+        final int keyBackdropAlpha = settings.keyBackdropOpacity;
+        final Font renderer = minecraft.font;
+        final boolean textShadows = HudRendererLib.getTextShadows(settings.coreSettings);
         for (KeyStrokesItem keyStrokesItem : keystrokesList) {
             int backdropColour = ARGB.color(keyBackdropAlpha, 0, 0, 0);
             int textColour = configuredTextColour;
             boolean textShadow = textShadows;
             if (keyStrokesItem.key != null) {
-                boolean down = keyStrokesItem.key.isDown();
-                KeyTransition transition = keyTransitions.get(keyStrokesItem.key);
+                final boolean down = keyStrokesItem.key.isDown();
+                KeyTransition transition = this.keyTransitions.get(keyStrokesItem.key);
                 if (transition == null) {
                     transition = new KeyTransition(down, nowNanos, frame);
-                    keyTransitions.put(keyStrokesItem.key, transition);
+                    this.keyTransitions.put(keyStrokesItem.key, transition);
                 } else {
                     advanceTransition(transition, down, nowNanos);
                     transition.lastSeenFrame = frame;
                 }
 
-                int pressedBackdropColour =
+                final int pressedBackdropColour =
                         ARGB.color(
                                 keyBackdropAlpha,
                                 ARGB.red(configuredTextColour),
@@ -238,7 +256,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                     textColour,
                     textShadow);
         }
-        keyTransitions.entrySet().removeIf(entry -> entry.getValue().lastSeenFrame != frame);
+        this.keyTransitions.entrySet().removeIf(entry -> entry.getValue().lastSeenFrame != frame);
     }
 
     @Override

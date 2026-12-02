@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(DebugScreenEntryList.class)
 public class MixinDebugScreenEntryList {
     @Inject(method = "isCurrentlyEnabled", at = @At("RETURN"), cancellable = true)
-    private void enableGpuProfilerForPerformanceHud(
-            Identifier entry, CallbackInfoReturnable<Boolean> cir) {
+    private void isCurrentlyEnabled$enableGpuProfilerForPerformanceHud(
+            final Identifier entry, final CallbackInfoReturnable<Boolean> cir) {
         if (entry.equals(DebugScreenEntries.GPU_UTILIZATION)
                 && PerformanceHud.isGpuProfilingEnabled()) {
             cir.setReturnValue(true);

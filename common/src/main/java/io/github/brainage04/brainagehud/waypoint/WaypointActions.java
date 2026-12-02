@@ -17,24 +17,26 @@ public final class WaypointActions {
 
     private WaypointActions() {}
 
-    public static Optional<Waypoint> createAtPlayer(String name) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return Optional.empty();
+    public static Optional<Waypoint> createAtPlayer(final String name) {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return Optional.empty();
+        }
 
         return create(name, player.blockPosition());
     }
 
-    public static Optional<Waypoint> create(String name, BlockPos pos) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Optional<List<Waypoint>> waypoints = WaypointStore.current();
+    public static Optional<Waypoint> create(final String name, final BlockPos pos) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final Optional<List<Waypoint>> waypoints = WaypointStore.current();
         if (waypoints.isEmpty() || minecraft.level == null) {
             ChatFeedback.error("Waypoints can only be created in a world.");
             return Optional.empty();
         }
 
-        List<Waypoint> list = waypoints.get();
-        String waypointName = name == null ? WaypointStore.nextQuickName(list) : name.strip();
-        Optional<String> problem = validateName(waypointName);
+        final List<Waypoint> list = waypoints.get();
+        final String waypointName = name == null ? WaypointStore.nextQuickName(list) : name.strip();
+        final Optional<String> problem = validateName(waypointName);
         if (problem.isPresent()) {
             ChatFeedback.error(problem.get());
             return Optional.empty();
@@ -44,7 +46,7 @@ public final class WaypointActions {
             return Optional.empty();
         }
 
-        Waypoint waypoint =
+        final Waypoint waypoint =
                 new Waypoint(
                         waypointName,
                         pos,
@@ -53,7 +55,7 @@ public final class WaypointActions {
         list.add(waypoint);
         WaypointStore.save();
 
-        MutableComponent message =
+        final MutableComponent message =
                 Component.literal("Created waypoint ")
                         .append(name(waypoint))
                         .append(" at %s.".formatted(pos.toShortString()));
@@ -67,9 +69,10 @@ public final class WaypointActions {
         return Optional.of(waypoint);
     }
 
-    public static boolean remove(String name) {
-        Optional<List<Waypoint>> waypoints = WaypointStore.current();
-        Optional<Waypoint> waypoint = waypoints.flatMap(list -> WaypointStore.find(list, name));
+    public static boolean remove(final String name) {
+        final Optional<List<Waypoint>> waypoints = WaypointStore.current();
+        final Optional<Waypoint> waypoint =
+                waypoints.flatMap(list -> WaypointStore.find(list, name));
         if (waypoint.isEmpty()) {
             ChatFeedback.error("There is no waypoint called \"%s\".".formatted(name));
             return false;
@@ -82,11 +85,14 @@ public final class WaypointActions {
         return true;
     }
 
-    public static Optional<String> validateName(String name) {
-        if (name.isEmpty()) return Optional.of("A waypoint needs a name.");
-        if (name.length() > MAX_NAME_LENGTH)
+    public static Optional<String> validateName(final String name) {
+        if (name.isEmpty()) {
+            return Optional.of("A waypoint needs a name.");
+        }
+        if (name.length() > MAX_NAME_LENGTH) {
             return Optional.of(
                     "Waypoint names can be at most %d characters long.".formatted(MAX_NAME_LENGTH));
+        }
         if (name.chars()
                 .anyMatch(
                         character ->
@@ -98,7 +104,7 @@ public final class WaypointActions {
         return Optional.empty();
     }
 
-    public static String dimensionName(String dimension) {
+    public static String dimensionName(final String dimension) {
         return switch (dimension) {
             case "minecraft:overworld" -> "Overworld";
             case "minecraft:the_nether" -> "Nether";
@@ -107,7 +113,7 @@ public final class WaypointActions {
         };
     }
 
-    public static MutableComponent name(Waypoint waypoint) {
+    public static MutableComponent name(final Waypoint waypoint) {
         return Component.literal(waypoint.name)
                 .withStyle(style -> style.withColor(TextColor.fromRgb(waypoint.colour)));
     }

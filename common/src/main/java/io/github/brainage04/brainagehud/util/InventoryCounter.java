@@ -19,33 +19,37 @@ public final class InventoryCounter {
     public record Count(int total, List<Integer> perSlot) {
         static final Count NONE = new Count(0, List.of());
 
-        Count plus(int amount) {
-            List<Integer> slots = new ArrayList<>(perSlot);
+        Count plus(final int amount) {
+            final List<Integer> slots = new ArrayList<>(this.perSlot);
             slots.add(amount);
-            return new Count(total + amount, slots);
+            return new Count(this.total + amount, slots);
         }
     }
 
-    public static List<ItemStack> slots(LocalPlayer player) {
-        Inventory inventory = player.getInventory();
-        List<ItemStack> slots = new ArrayList<>(Inventory.SLOT_OFFHAND + 1);
+    public static List<ItemStack> slots(final LocalPlayer player) {
+        final Inventory inventory = player.getInventory();
+        final List<ItemStack> slots = new ArrayList<>(Inventory.SLOT_OFFHAND + 1);
         for (int slot = 0; slot <= Inventory.SLOT_OFFHAND; slot++) {
             slots.add(inventory.getItem(slot));
         }
         return slots;
     }
 
-    public static Count count(List<ItemStack> slots, Predicate<ItemStack> matches) {
+    public static Count count(final List<ItemStack> slots, final Predicate<ItemStack> matches) {
         Count count = Count.NONE;
         for (ItemStack stack : slots) {
-            if (!stack.isEmpty() && matches.test(stack)) count = count.plus(stack.getCount());
+            if (!stack.isEmpty() && matches.test(stack)) {
+                count = count.plus(stack.getCount());
+            }
         }
         return count;
     }
 
     public static <K> Map<K, Count> countBy(
-            List<ItemStack> slots, Predicate<ItemStack> matches, Function<ItemStack, K> key) {
-        Map<K, Count> counts = new LinkedHashMap<>();
+            final List<ItemStack> slots,
+            final Predicate<ItemStack> matches,
+            final Function<ItemStack, K> key) {
+        final Map<K, Count> counts = new LinkedHashMap<>();
         for (ItemStack stack : slots) {
             if (!stack.isEmpty() && matches.test(stack)) {
                 counts.merge(
@@ -57,16 +61,20 @@ public final class InventoryCounter {
         return counts;
     }
 
-    public static Component header(String title, boolean none) {
-        MutableComponent header =
+    public static Component header(final String title, final boolean none) {
+        final MutableComponent header =
                 Component.empty().append(Component.literal(title).withStyle(ChatFormatting.BOLD));
-        if (none) header.append(Component.literal(" N/A").withStyle(ChatFormatting.RED));
+        if (none) {
+            header.append(Component.literal(" N/A").withStyle(ChatFormatting.RED));
+        }
         return header;
     }
 
-    public static String format(String label, Count count, boolean showSlots) {
+    public static String format(final String label, final Count count, final boolean showSlots) {
         String line = "%s: %d".formatted(label, count.total());
-        if (showSlots && count.perSlot().size() > 1) line += " " + count.perSlot();
+        if (showSlots && count.perSlot().size() > 1) {
+            line += " " + count.perSlot();
+        }
         return line;
     }
 }

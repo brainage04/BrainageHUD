@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class WaypointStoreTest {
     @Test
     void quickNamesFillTheFirstGapIgnoringCase() {
-        List<Waypoint> waypoints =
+        final List<Waypoint> waypoints =
                 List.of(waypoint("Waypoint 1"), waypoint("waypoint 3"), waypoint("Base"));
 
         assertEquals("Waypoint 2", WaypointStore.nextQuickName(waypoints));
@@ -30,23 +30,23 @@ class WaypointStoreTest {
     void aWaypointWithoutVisibleLoadsVisible() {
         // The mod writes visible for every waypoint, so only a hand-edited or partial file leaves
         // it out; such a waypoint must still load visible, not hidden.
-        String saved =
+        final String saved =
                 """
-                {
-                  "server/example.org": [
-                    {
-                      "name": "Base",
-                      "x": 10,
-                      "y": 64,
-                      "z": -20,
-                      "dimension": "minecraft:overworld",
-                      "colour": 16777215
-                    }
-                  ]
-                }
-                """;
+                        {
+                          "server/example.org": [
+                            {
+                              "name": "Base",
+                              "x": 10,
+                              "y": 64,
+                              "z": -20,
+                              "dimension": "minecraft:overworld",
+                              "colour": 16777215
+                            }
+                          ]
+                        }
+                        """;
 
-        List<Waypoint> loaded =
+        final List<Waypoint> loaded =
                 WaypointStore.read(new StringReader(saved)).get("server/example.org");
 
         assertNotNull(loaded);
@@ -57,38 +57,38 @@ class WaypointStoreTest {
     void readDropsEntriesWithoutANameOrDimension() {
         // find() compares names and the renderer compares dimensions, so a hand-edited entry
         // without either would throw instead of being skipped.
-        String saved =
+        final String saved =
                 """
-                {
-                  "server/example.org": [
-                    {
-                      "name": "Base",
-                      "x": 1,
-                      "y": 64,
-                      "z": 2,
-                      "dimension": "minecraft:overworld",
-                      "colour": 16777215,
-                      "visible": true
-                    },
-                    {
-                      "x": 1,
-                      "y": 64,
-                      "z": 2,
-                      "dimension": "minecraft:overworld",
-                      "colour": 16777215
-                    },
-                    {
-                      "name": "No dimension",
-                      "x": 1,
-                      "y": 64,
-                      "z": 2,
-                      "colour": 16777215
-                    }
-                  ]
-                }
-                """;
+                        {
+                          "server/example.org": [
+                            {
+                              "name": "Base",
+                              "x": 1,
+                              "y": 64,
+                              "z": 2,
+                              "dimension": "minecraft:overworld",
+                              "colour": 16777215,
+                              "visible": true
+                            },
+                            {
+                              "x": 1,
+                              "y": 64,
+                              "z": 2,
+                              "dimension": "minecraft:overworld",
+                              "colour": 16777215
+                            },
+                            {
+                              "name": "No dimension",
+                              "x": 1,
+                              "y": 64,
+                              "z": 2,
+                              "colour": 16777215
+                            }
+                          ]
+                        }
+                        """;
 
-        List<String> names =
+        final List<String> names =
                 WaypointStore.read(new StringReader(saved)).get("server/example.org").stream()
                         .map(waypoint -> waypoint.name)
                         .toList();
@@ -100,30 +100,30 @@ class WaypointStoreTest {
     void readSkipsAWorldWhoseListIsNull() {
         // A hand-edited file can map a world to null; load() then sets worlds to a fresh map, so a
         // throw here would erase the file on the next save.
-        String saved =
+        final String saved =
                 """
-                {
-                  "server/example.org": null,
-                  "server/other.org": [
-                    {
-                      "name": "Base",
-                      "x": 1,
-                      "y": 64,
-                      "z": 2,
-                      "dimension": "minecraft:overworld",
-                      "colour": 16777215
-                    }
-                  ]
-                }
-                """;
+                        {
+                          "server/example.org": null,
+                          "server/other.org": [
+                            {
+                              "name": "Base",
+                              "x": 1,
+                              "y": 64,
+                              "z": 2,
+                              "dimension": "minecraft:overworld",
+                              "colour": 16777215
+                            }
+                          ]
+                        }
+                        """;
 
-        Map<String, List<Waypoint>> worlds = WaypointStore.read(new StringReader(saved));
+        final Map<String, List<Waypoint>> worlds = WaypointStore.read(new StringReader(saved));
 
         assertEquals(1, worlds.size());
         assertNotNull(worlds.get("server/other.org"));
     }
 
-    private static Waypoint waypoint(String name) {
+    private static Waypoint waypoint(final String name) {
         return new Waypoint(name, BlockPos.ZERO, "minecraft:overworld", 0xFFFFFF);
     }
 }

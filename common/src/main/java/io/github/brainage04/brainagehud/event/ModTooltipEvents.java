@@ -14,30 +14,38 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 public class ModTooltipEvents {
-    public static void onItemTooltip(ItemStack itemStack, List<Component> lines) {
-        if (!getConfig().enchantInfoConfig.highlightMaxLevelEnchants) return;
+    public static void onItemTooltip(final ItemStack itemStack, final List<Component> lines) {
+        if (!getConfig().enchantInfoConfig.highlightMaxLevelEnchants) {
+            return;
+        }
 
         ItemEnchantments enchantments =
                 itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (enchantments.isEmpty()) enchantments = itemStack.getEnchantments();
-        if (enchantments.isEmpty()) return;
+        if (enchantments.isEmpty()) {
+            enchantments = itemStack.getEnchantments();
+        }
+        if (enchantments.isEmpty()) {
+            return;
+        }
 
-        Set<String> maxedEnchantmentLines = new HashSet<>();
+        final Set<String> maxedEnchantmentLines = new HashSet<>();
         for (var entry : enchantments.entrySet()) {
-            Holder<Enchantment> enchantment = entry.getKey();
-            int level = entry.getIntValue();
+            final Holder<Enchantment> enchantment = entry.getKey();
+            final int level = entry.getIntValue();
 
             if (level == enchantment.value().getMaxLevel()) {
                 maxedEnchantmentLines.add(Enchantment.getFullname(enchantment, level).getString());
             }
         }
-        if (maxedEnchantmentLines.isEmpty()) return;
+        if (maxedEnchantmentLines.isEmpty()) {
+            return;
+        }
 
         // vanilla renders each enchantment as a line of exactly its full name, so exact matching
         // leaves lore and other mods' lines that merely start with an enchantment name untouched;
         // the first line is the item's name, which may itself read like an enchantment
         for (int i = 1; i < lines.size(); i++) {
-            Component line = lines.get(i);
+            final Component line = lines.get(i);
 
             if (maxedEnchantmentLines.contains(line.getString())) {
                 lines.set(i, line.copy().withStyle(ChatFormatting.BOLD));

@@ -9,13 +9,15 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class MixinClientPlayNetworkHandler {
-    private static final String ENSURE_RUNNING_ON_SAME_THREAD =
+    @Unique
+    private static final String brainagehud$ensureRunningOnSameThread =
             "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V";
 
     /**
@@ -28,7 +30,7 @@ public class MixinClientPlayNetworkHandler {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/client/gui/components/DebugScreenOverlay;showNetworkCharts()Z"))
-    private boolean sendPingForNetworkHud(boolean showNetworkCharts) {
+    private boolean tick$sendPingForNetworkHud(final boolean showNetworkCharts) {
         return showNetworkCharts
                 || (getConfig().networkHudConfig.showPing
                         && ModTickEvents.getTicks()
@@ -43,9 +45,10 @@ public class MixinClientPlayNetworkHandler {
             at =
                     @At(
                             value = "INVOKE",
-                            target = ENSURE_RUNNING_ON_SAME_THREAD,
+                            target = brainagehud$ensureRunningOnSameThread,
                             shift = At.Shift.AFTER))
-    private void resetNetworkStatistics(ClientboundLoginPacket packet, CallbackInfo ci) {
+    private void handleLogin$resetNetworkStatistics(
+            final ClientboundLoginPacket packet, final CallbackInfo ci) {
         ModPacketEvents.onLogin();
     }
 
@@ -54,9 +57,10 @@ public class MixinClientPlayNetworkHandler {
             at =
                     @At(
                             value = "INVOKE",
-                            target = ENSURE_RUNNING_ON_SAME_THREAD,
+                            target = brainagehud$ensureRunningOnSameThread,
                             shift = At.Shift.AFTER))
-    private void recordServerGameTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
+    private void handleSetTime$recordServerGameTime(
+            final ClientboundSetTimePacket packet, final CallbackInfo ci) {
         ModPacketEvents.onServerGameTime(packet.gameTime());
     }
 }

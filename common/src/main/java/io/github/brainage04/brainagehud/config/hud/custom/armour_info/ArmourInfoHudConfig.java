@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.armour_info;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
@@ -10,7 +11,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class ArmourInfoHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Armour Info HUD", true, -150, -5, ElementAnchor.BOTTOM_RIGHT);
+            new CoreSettings(
+                    "Armour Info HUD",
+                    true,
+                    ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
+                    ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,
+                    ElementAnchor.BOTTOM_RIGHT);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;
@@ -19,7 +25,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.Tooltip public boolean showDurabilityBar = true;
 
     @ConfigEntry.Gui.Tooltip
-    public DurabilityFormat durabilityFormat = DurabilityFormat.FIRST_NUMBER;
+    public EnumDurabilityFormat durabilityFormat = EnumDurabilityFormat.FIRST_NUMBER;
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
@@ -27,11 +33,11 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

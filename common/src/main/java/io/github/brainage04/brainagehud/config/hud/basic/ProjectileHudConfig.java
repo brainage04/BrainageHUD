@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -9,7 +10,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 public class ProjectileHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Projectile HUD", true, -5, -5, ElementAnchor.BOTTOM_RIGHT);
+            new CoreSettings(
+                    "Projectile HUD",
+                    true,
+                    ConfigDefaults.PROJECTILE_HUD_DEFAULT_X,
+                    ConfigDefaults.PROJECTILE_HUD_DEFAULT_Y,
+                    ElementAnchor.BOTTOM_RIGHT);
 
     public boolean showArrows = true;
     public boolean showSnowballs = true;
@@ -20,11 +26,11 @@ public class ProjectileHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

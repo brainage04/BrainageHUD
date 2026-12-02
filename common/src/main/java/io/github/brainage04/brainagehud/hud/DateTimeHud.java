@@ -18,10 +18,10 @@ public class DateTimeHud implements BasicCoreHudElement<DateTimeHudConfig> {
 
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
-        DateTimeHudConfig config = getElementConfig();
+        final TextList lines = new TextList();
+        final DateTimeHudConfig config = this.getElementConfig();
         // one timestamp for every line, so the date and time cannot straddle midnight
-        ZonedDateTime now = ZonedDateTime.now();
+        final ZonedDateTime now = ZonedDateTime.now();
 
         if (config.showDate) {
             lines.add(DATE.format(now));

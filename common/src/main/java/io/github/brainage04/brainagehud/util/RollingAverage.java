@@ -10,22 +10,22 @@ public final class RollingAverage {
     private final LongArrayFIFOQueue samples = new LongArrayFIFOQueue();
     private long sum;
 
-    public synchronized void add(long sample, int maxSamples) {
-        samples.enqueue(sample);
-        sum += sample;
+    public synchronized void add(final long sample, final int maxSamples) {
+        this.samples.enqueue(sample);
+        this.sum += sample;
 
-        int limit = Math.max(1, maxSamples);
-        while (samples.size() > limit) {
-            sum -= samples.dequeueLong();
+        final int limit = Math.max(1, maxSamples);
+        while (this.samples.size() > limit) {
+            this.sum -= this.samples.dequeueLong();
         }
     }
 
     public synchronized long mean() {
-        return samples.isEmpty() ? 0L : Math.round((double) sum / samples.size());
+        return this.samples.isEmpty() ? 0L : Math.round((double) this.sum / this.samples.size());
     }
 
     public synchronized void clear() {
-        samples.clear();
-        sum = 0L;
+        this.samples.clear();
+        this.sum = 0L;
     }
 }

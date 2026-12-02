@@ -20,6 +20,13 @@ public class WaypointEditScreen extends Screen {
     private static final int FIELD_WIDTH = 200;
     private static final int COORDINATE_WIDTH = 64;
     private static final int BUTTON_GAP = 4;
+    private static final int FIELD_HEIGHT = Button.DEFAULT_HEIGHT;
+    private static final int TITLE_Y = 20;
+    private static final int NAME_Y = 60;
+    private static final int COORDINATE_Y = 104;
+    private static final int LABEL_OFFSET = 11;
+    private static final int ERROR_Y = 140;
+    private static final int BOTTOM_MARGIN = 28;
 
     private final Screen parent;
     @Nullable private final Waypoint waypoint;
@@ -29,7 +36,7 @@ public class WaypointEditScreen extends Screen {
     private EditBox zBox;
     @Nullable private String error;
 
-    public WaypointEditScreen(Screen parent, @Nullable Waypoint waypoint) {
+    public WaypointEditScreen(final Screen parent, @Nullable final Waypoint waypoint) {
         super(Component.literal(waypoint == null ? "Create Waypoint" : "Edit Waypoint"));
         this.parent = parent;
         this.waypoint = waypoint;
@@ -37,136 +44,161 @@ public class WaypointEditScreen extends Screen {
 
     @Override
     protected void init() {
-        String name = nameBox == null ? null : nameBox.getValue();
-        String x = xBox == null ? null : xBox.getValue();
-        String y = yBox == null ? null : yBox.getValue();
-        String z = zBox == null ? null : zBox.getValue();
-        int left = (width - FIELD_WIDTH) / 2;
+        final String name = this.nameBox == null ? null : this.nameBox.getValue();
+        final String x = this.xBox == null ? null : this.xBox.getValue();
+        final String y = this.yBox == null ? null : this.yBox.getValue();
+        final String z = this.zBox == null ? null : this.zBox.getValue();
+        final int left = (this.width - FIELD_WIDTH) / 2;
 
-        nameBox =
-                addRenderableWidget(
-                        new EditBox(font, left, 60, FIELD_WIDTH, 20, Component.literal("Name")));
-        nameBox.setMaxLength(WaypointActions.MAX_NAME_LENGTH);
-        xBox =
-                addRenderableWidget(
-                        new EditBox(font, left, 104, COORDINATE_WIDTH, 20, Component.literal("X")));
-        yBox =
-                addRenderableWidget(
+        this.nameBox =
+                this.addRenderableWidget(
                         new EditBox(
-                                font,
+                                this.font,
+                                left,
+                                NAME_Y,
+                                FIELD_WIDTH,
+                                FIELD_HEIGHT,
+                                Component.literal("Name")));
+        this.nameBox.setMaxLength(WaypointActions.MAX_NAME_LENGTH);
+        this.xBox =
+                this.addRenderableWidget(
+                        new EditBox(
+                                this.font,
+                                left,
+                                COORDINATE_Y,
+                                COORDINATE_WIDTH,
+                                FIELD_HEIGHT,
+                                Component.literal("X")));
+        this.yBox =
+                this.addRenderableWidget(
+                        new EditBox(
+                                this.font,
                                 left + (FIELD_WIDTH - COORDINATE_WIDTH) / 2,
-                                104,
+                                COORDINATE_Y,
                                 COORDINATE_WIDTH,
-                                20,
+                                FIELD_HEIGHT,
                                 Component.literal("Y")));
-        zBox =
-                addRenderableWidget(
+        this.zBox =
+                this.addRenderableWidget(
                         new EditBox(
-                                font,
+                                this.font,
                                 left + FIELD_WIDTH - COORDINATE_WIDTH,
-                                104,
+                                COORDINATE_Y,
                                 COORDINATE_WIDTH,
-                                20,
+                                FIELD_HEIGHT,
                                 Component.literal("Z")));
 
         if (name == null) {
-            fillInitialValues();
+            this.fillInitialValues();
         } else {
-            nameBox.setValue(name);
-            xBox.setValue(x);
-            yBox.setValue(y);
-            zBox.setValue(z);
+            this.nameBox.setValue(name);
+            this.xBox.setValue(x);
+            this.yBox.setValue(y);
+            this.zBox.setValue(z);
         }
 
-        int buttonWidth = (FIELD_WIDTH - BUTTON_GAP) / 2;
-        addRenderableWidget(
-                Button.builder(Component.literal("Save"), button -> save())
-                        .bounds(left, height - 28, buttonWidth, Button.DEFAULT_HEIGHT)
+        final int buttonWidth = (FIELD_WIDTH - BUTTON_GAP) / 2;
+        this.addRenderableWidget(
+                Button.builder(Component.literal("Save"), button -> this.save())
+                        .bounds(
+                                left,
+                                this.height - BOTTOM_MARGIN,
+                                buttonWidth,
+                                Button.DEFAULT_HEIGHT)
                         .build());
-        addRenderableWidget(
-                Button.builder(Component.literal("Cancel"), button -> onClose())
+        this.addRenderableWidget(
+                Button.builder(Component.literal("Cancel"), button -> this.onClose())
                         .bounds(
                                 left + buttonWidth + BUTTON_GAP,
-                                height - 28,
+                                this.height - BOTTOM_MARGIN,
                                 buttonWidth,
                                 Button.DEFAULT_HEIGHT)
                         .build());
 
-        setInitialFocus(nameBox);
+        this.setInitialFocus(this.nameBox);
     }
 
     private void fillInitialValues() {
-        if (waypoint != null) {
-            nameBox.setValue(waypoint.name);
-            setPosition(waypoint.pos());
+        if (this.waypoint != null) {
+            this.nameBox.setValue(this.waypoint.name);
+            this.setPosition(this.waypoint.pos());
             return;
         }
 
-        nameBox.setValue(WaypointStore.nextQuickName(WaypointStore.current().orElse(List.of())));
-        if (minecraft.player != null) setPosition(minecraft.player.blockPosition());
+        this.nameBox.setValue(
+                WaypointStore.nextQuickName(WaypointStore.current().orElse(List.of())));
+        if (minecraft.player != null) {
+            this.setPosition(minecraft.player.blockPosition());
+        }
     }
 
-    private void setPosition(BlockPos pos) {
-        xBox.setValue(Integer.toString(pos.getX()));
-        yBox.setValue(Integer.toString(pos.getY()));
-        zBox.setValue(Integer.toString(pos.getZ()));
+    private void setPosition(final BlockPos pos) {
+        this.xBox.setValue(Integer.toString(pos.getX()));
+        this.yBox.setValue(Integer.toString(pos.getY()));
+        this.zBox.setValue(Integer.toString(pos.getZ()));
     }
 
     @Override
     public void extractRenderState(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            final GuiGraphicsExtractor graphics,
+            final int mouseX,
+            final int mouseY,
+            final float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, 20, WHITE);
-        graphics.text(font, "Name", nameBox.getX(), nameBox.getY() - 11, GREY);
-        graphics.text(font, "X", xBox.getX(), xBox.getY() - 11, GREY);
-        graphics.text(font, "Y", yBox.getX(), yBox.getY() - 11, GREY);
-        graphics.text(font, "Z", zBox.getX(), zBox.getY() - 11, GREY);
-        if (error != null) graphics.centeredText(font, error, width / 2, 140, RED);
+        graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, WHITE);
+        graphics.text(
+                this.font, "Name", this.nameBox.getX(), this.nameBox.getY() - LABEL_OFFSET, GREY);
+        graphics.text(this.font, "X", this.xBox.getX(), this.xBox.getY() - LABEL_OFFSET, GREY);
+        graphics.text(this.font, "Y", this.yBox.getX(), this.yBox.getY() - LABEL_OFFSET, GREY);
+        graphics.text(this.font, "Z", this.zBox.getX(), this.zBox.getY() - LABEL_OFFSET, GREY);
+        if (this.error != null) {
+            graphics.centeredText(this.font, this.error, this.width / 2, ERROR_Y, RED);
+        }
     }
 
     private void save() {
-        String name = nameBox.getValue().strip();
-        Optional<BlockPos> pos = parsePosition();
-        Optional<String> problem = WaypointActions.validateName(name);
+        final String name = this.nameBox.getValue().strip();
+        final Optional<BlockPos> pos = this.parsePosition();
+        final Optional<String> problem = WaypointActions.validateName(name);
         if (problem.isPresent()) {
-            error = problem.get();
+            this.error = problem.get();
             return;
         }
         if (pos.isEmpty()) {
-            error = "X, Y and Z must be whole numbers.";
+            this.error = "X, Y and Z must be whole numbers.";
             return;
         }
 
-        if (waypoint == null) {
+        if (this.waypoint == null) {
             if (WaypointActions.create(name, pos.get()).isEmpty()) {
-                error = "Could not create the waypoint; see chat.";
+                this.error = "Could not create the waypoint; see chat.";
                 return;
             }
         } else {
-            List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
-            Optional<Waypoint> sameName = WaypointStore.find(waypoints, name);
-            if (sameName.isPresent() && sameName.get() != waypoint) {
-                error = "Another waypoint is already called \"%s\".".formatted(name);
+            final List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
+            final Optional<Waypoint> sameName = WaypointStore.find(waypoints, name);
+            if (sameName.isPresent() && sameName.get() != this.waypoint) {
+                this.error = "Another waypoint is already called \"%s\".".formatted(name);
                 return;
             }
 
-            waypoint.name = name;
-            waypoint.x = pos.get().getX();
-            waypoint.y = pos.get().getY();
-            waypoint.z = pos.get().getZ();
+            this.waypoint.name = name;
+            this.waypoint.x = pos.get().getX();
+            this.waypoint.y = pos.get().getY();
+            this.waypoint.z = pos.get().getZ();
             WaypointStore.save();
         }
 
-        onClose();
+        this.onClose();
     }
 
     private Optional<BlockPos> parsePosition() {
         try {
             return Optional.of(
                     new BlockPos(
-                            Integer.parseInt(xBox.getValue().strip()),
-                            Integer.parseInt(yBox.getValue().strip()),
-                            Integer.parseInt(zBox.getValue().strip())));
+                            Integer.parseInt(this.xBox.getValue().strip()),
+                            Integer.parseInt(this.yBox.getValue().strip()),
+                            Integer.parseInt(this.zBox.getValue().strip())));
         } catch (NumberFormatException exception) {
             return Optional.empty();
         }
@@ -174,6 +206,6 @@ public class WaypointEditScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.gui.setScreen(this.parent);
     }
 }

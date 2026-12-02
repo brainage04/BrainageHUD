@@ -14,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -25,12 +26,12 @@ public final class ModKeys {
     private ModKeys() {}
 
     public static void initialize() {
-        KeyMapping.Category category = HudRendererLib.getKeyCategory(BrainageHUD.MOD_ID);
-        KeyMapping createWaypoint = key("createWaypoint", InputConstants.KEY_B, category);
-        KeyMapping manageWaypoints = key("manageWaypoints", InputConstants.KEY_U, category);
-        KeyMapping toggleEnchantInfoCompact =
+        final KeyMapping.Category category = HudRendererLib.getKeyCategory(BrainageHUD.MOD_ID);
+        final KeyMapping createWaypoint = key("createWaypoint", InputConstants.KEY_B, category);
+        final KeyMapping manageWaypoints = key("manageWaypoints", InputConstants.KEY_U, category);
+        final KeyMapping toggleEnchantInfoCompact =
                 key("toggleEnchantInfoCompact", InputConstants.KEY_K, category);
-        KeyMapping inventoryStats =
+        final KeyMapping inventoryStats =
                 key("inventoryStats", InputConstants.UNKNOWN.getValue(), category);
 
         HudRendererLib.platform()
@@ -53,7 +54,7 @@ public final class ModKeys {
 
     /** Switches the Enchant Info HUD between compact and full lines, and says which one is on. */
     private static void toggleEnchantInfoCompact() {
-        EnchantInfoHudConfig config = ConfigUtils.getConfig().enchantInfoHudConfig;
+        final EnchantInfoHudConfig config = ConfigUtils.getConfig().enchantInfoHudConfig;
         config.compactMode = !config.compactMode;
         ConfigUtils.saveConfig();
 
@@ -61,11 +62,13 @@ public final class ModKeys {
                 "Enchant Info compact mode %s.".formatted(config.compactMode ? "on" : "off"));
     }
 
-    private static void printInventoryStats(Minecraft minecraft) {
-        LocalPlayer player = minecraft.player;
-        if (player == null) return;
+    private static void printInventoryStats(final Minecraft minecraft) {
+        final LocalPlayer player = minecraft.player;
+        if (player == null) {
+            return;
+        }
 
-        List<ItemStack> slots = InventoryCounter.slots(player);
+        final List<ItemStack> slots = InventoryCounter.slots(player);
         if (slots.stream().allMatch(ItemStack::isEmpty)) {
             ChatFeedback.warning("Your inventory is empty.");
             return;
@@ -73,16 +76,18 @@ public final class ModKeys {
 
         ChatFeedback.info("Inventory stats:");
         for (int slot = 0; slot < slots.size(); slot++) {
-            ItemStack stack = slots.get(slot);
-            if (stack.isEmpty()) continue;
-            String where =
-                    switch (slot) {
-                        case 36 -> "Feet";
-                        case 37 -> "Legs";
-                        case 38 -> "Chest";
-                        case 39 -> "Head";
-                        case 40 -> "Off hand";
-                        default -> "Slot " + slot;
+            final ItemStack stack = slots.get(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final String where =
+                    switch (Inventory.EQUIPMENT_SLOT_MAPPING.get(slot)) {
+                        case FEET -> "Feet";
+                        case LEGS -> "Legs";
+                        case CHEST -> "Chest";
+                        case HEAD -> "Head";
+                        case OFFHAND -> "Off hand";
+                        case null, default -> "Slot " + slot;
                     };
             String line =
                     "%s: %d × %s"
@@ -90,13 +95,16 @@ public final class ModKeys {
                                     where,
                                     stack.getCount(),
                                     BuiltInRegistries.ITEM.getKey(stack.getItem()));
-            if (!stack.getComponentsPatch().isEmpty()) line += " " + stack.getComponentsPatch();
+            if (!stack.getComponentsPatch().isEmpty()) {
+                line += " " + stack.getComponentsPatch();
+            }
             ChatFeedback.detail(line);
         }
     }
 
-    private static KeyMapping key(String name, int keycode, KeyMapping.Category category) {
-        KeyMapping key =
+    private static KeyMapping key(
+            final String name, final int keycode, final KeyMapping.Category category) {
+        final KeyMapping key =
                 new KeyMapping(
                         "key.%s.%s".formatted(BrainageHUD.MOD_ID, name),
                         InputConstants.Type.KEYBOARD,
