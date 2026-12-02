@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
+import io.github.brainage04.brainagehud.util.MathUtils;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -86,13 +87,11 @@ public final class WaypointRenderer {
     private static final int PULSE_MAX_ALPHA = 200;
     private static final float PULSE_WHITE_BLEND = 0.3F;
 
-    private static final float PERCENT = 100.0F;
     private static final int NAME_ROW_OFFSET = -2;
     private static final int SEE_THROUGH_TEXT_ALPHA = 110;
     private static final int SEE_THROUGH_BACKGROUND_ALPHA = 96;
 
-    private static final long KILOMETRE_THRESHOLD = 1000L;
-    private static final double METRES_PER_KILOMETRE = 1000.0D;
+    private static final long METRES_PER_KILOMETRE = 1000L;
 
     private WaypointRenderer() {}
 
@@ -359,7 +358,7 @@ public final class WaypointRenderer {
                 TEXT_SCALE
                         * (float) Math.max(1.0D, distance / LABEL_GROWTH_START)
                         * frame.config.labelScalePercent
-                        / PERCENT;
+                        / MathUtils.PERCENT_SCALE;
 
         poseStack.pushPose();
         poseStack.translate(0.0F, height, 0.0F);
@@ -431,10 +430,10 @@ public final class WaypointRenderer {
 
     static String formatDistance(final double distance) {
         final long metres = Math.round(distance);
-        if (metres < KILOMETRE_THRESHOLD) {
+        if (metres < METRES_PER_KILOMETRE) {
             return metres + " m";
         }
-        return String.format(Locale.ROOT, "%.1f km", distance / METRES_PER_KILOMETRE);
+        return String.format(Locale.ROOT, "%.1f km", distance / (double) METRES_PER_KILOMETRE);
     }
 
     private static void triangle(
