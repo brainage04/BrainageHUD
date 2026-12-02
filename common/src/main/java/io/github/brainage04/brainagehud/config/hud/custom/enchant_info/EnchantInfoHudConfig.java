@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.enchant_info;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -7,13 +8,14 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class EnchantInfoHudConfig implements ICoreSettingsContainer {
-    private static final int DEFAULT_X = 150;
-    private static final int DEFAULT_Y = 5;
-
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Enchant Info HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_LEFT);
+                    "Enchant Info HUD",
+                    true,
+                    ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_X,
+                    ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_Y,
+                    ElementAnchor.TOP_LEFT);
 
     public boolean showItemName = true;
     @ConfigEntry.Gui.Tooltip public boolean compactMode = true;

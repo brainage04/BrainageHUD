@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.armour_info;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
@@ -8,13 +9,14 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class ArmourInfoHudConfig implements ICoreSettingsContainer {
-    private static final int DEFAULT_X = -150;
-    private static final int DEFAULT_Y = -5;
-
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Armour Info HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.BOTTOM_RIGHT);
+                    "Armour Info HUD",
+                    true,
+                    ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
+                    ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,
+                    ElementAnchor.BOTTOM_RIGHT);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;

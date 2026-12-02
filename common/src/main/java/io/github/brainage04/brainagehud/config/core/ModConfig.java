@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagehud.config.core;
 
 import io.github.brainage04.brainagehud.BrainageHUD;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.basic.DateTimeHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
@@ -86,18 +87,18 @@ public class ModConfig implements ConfigData {
         this.networkHudConfig.updatePingTickInterval =
                 Math.clamp(
                         this.networkHudConfig.updatePingTickInterval,
-                        NetworkHudConfig.MIN_PING_TICK_INTERVAL,
-                        NetworkHudConfig.MAX_PING_TICK_INTERVAL);
+                        ConfigDefaults.NETWORK_HUD_MIN_PING_TICK_INTERVAL,
+                        ConfigDefaults.NETWORK_HUD_MAX_PING_TICK_INTERVAL);
         this.networkHudConfig.pingIntervalsTracked =
                 Math.clamp(
                         this.networkHudConfig.pingIntervalsTracked,
-                        NetworkHudConfig.MIN_PING_INTERVALS_TRACKED,
-                        NetworkHudConfig.MAX_PING_INTERVALS_TRACKED);
+                        ConfigDefaults.NETWORK_HUD_MIN_PING_INTERVALS_TRACKED,
+                        ConfigDefaults.NETWORK_HUD_MAX_PING_INTERVALS_TRACKED);
         this.networkHudConfig.tpsIntervalsTracked =
                 Math.clamp(
                         this.networkHudConfig.tpsIntervalsTracked,
-                        NetworkHudConfig.MIN_TPS_INTERVALS_TRACKED,
-                        NetworkHudConfig.MAX_TPS_INTERVALS_TRACKED);
+                        ConfigDefaults.NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED,
+                        ConfigDefaults.NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED);
         this.networkHudConfig.tpsDecimalPlaces =
                 clampDecimalPlaces(this.networkHudConfig.tpsDecimalPlaces);
 
@@ -113,13 +114,13 @@ public class ModConfig implements ConfigData {
         this.waypointConfig.labelScalePercent =
                 Math.clamp(
                         this.waypointConfig.labelScalePercent,
-                        WaypointConfig.MIN_LABEL_SCALE_PERCENT,
-                        WaypointConfig.MAX_LABEL_SCALE_PERCENT);
+                        ConfigDefaults.WAYPOINT_MIN_LABEL_SCALE_PERCENT,
+                        ConfigDefaults.WAYPOINT_MAX_LABEL_SCALE_PERCENT);
         this.keystrokesHudConfig.keyBackdropOpacity =
                 Math.clamp(
                         this.keystrokesHudConfig.keyBackdropOpacity,
-                        KeystrokesHudConfig.MIN_KEY_BACKDROP_OPACITY,
-                        KeystrokesHudConfig.MAX_KEY_BACKDROP_OPACITY);
+                        ConfigDefaults.KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY,
+                        ConfigDefaults.KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY);
     }
 
     private static int clampDecimalPlaces(final int decimalPlaces) {

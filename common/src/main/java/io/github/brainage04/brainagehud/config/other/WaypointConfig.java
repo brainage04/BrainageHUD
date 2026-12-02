@@ -1,19 +1,16 @@
 package io.github.brainage04.brainagehud.config.other;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class WaypointConfig {
-    public static final int DEFAULT_WORLD_CENTRE_COLOUR = 0xFFFFFF;
-    public static final int MIN_LABEL_SCALE_PERCENT = 50;
-    public static final int MAX_LABEL_SCALE_PERCENT = 200;
-    public static final int DEFAULT_LABEL_SCALE_PERCENT = 100;
-
     @ConfigEntry.Gui.Tooltip public boolean showInWorld = true;
 
     @ConfigEntry.Gui.Tooltip public boolean showWorldCentre = true;
 
-    @ConfigEntry.ColorPicker public int worldCentreColour = DEFAULT_WORLD_CENTRE_COLOUR;
+    @ConfigEntry.ColorPicker
+    public int worldCentreColour = ConfigDefaults.WAYPOINT_DEFAULT_WORLD_CENTRE_COLOUR;
 
     @ConfigEntry.Gui.Tooltip public boolean showBeams = true;
 
@@ -24,6 +21,8 @@ public class WaypointConfig {
     @ConfigEntry.Gui.Tooltip public boolean alwaysShowNames = false;
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = MIN_LABEL_SCALE_PERCENT, max = MAX_LABEL_SCALE_PERCENT)
-    public int labelScalePercent = DEFAULT_LABEL_SCALE_PERCENT;
+    @ConfigEntry.BoundedDiscrete(
+            min = ConfigDefaults.WAYPOINT_MIN_LABEL_SCALE_PERCENT,
+            max = ConfigDefaults.WAYPOINT_MAX_LABEL_SCALE_PERCENT)
+    public int labelScalePercent = ConfigDefaults.WAYPOINT_DEFAULT_LABEL_SCALE_PERCENT;
 }

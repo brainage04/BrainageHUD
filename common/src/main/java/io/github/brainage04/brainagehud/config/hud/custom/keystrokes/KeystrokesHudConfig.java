@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.keystrokes;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -7,18 +8,19 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class KeystrokesHudConfig implements ICoreSettingsContainer {
-    private static final int DEFAULT_X = -5;
-    private static final int DEFAULT_Y = 5;
-    public static final int MIN_KEY_BACKDROP_OPACITY = 0;
-    public static final int MAX_KEY_BACKDROP_OPACITY = 255;
-    public static final int DEFAULT_KEY_BACKDROP_OPACITY = 100;
-
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Keystrokes HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_RIGHT);
+            new CoreSettings(
+                    "Keystrokes HUD",
+                    true,
+                    ConfigDefaults.KEYSTROKES_HUD_DEFAULT_X,
+                    ConfigDefaults.KEYSTROKES_HUD_DEFAULT_Y,
+                    ElementAnchor.TOP_RIGHT);
 
-    @ConfigEntry.BoundedDiscrete(min = MIN_KEY_BACKDROP_OPACITY, max = MAX_KEY_BACKDROP_OPACITY)
-    public int keyBackdropOpacity = DEFAULT_KEY_BACKDROP_OPACITY;
+    @ConfigEntry.BoundedDiscrete(
+            min = ConfigDefaults.KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY,
+            max = ConfigDefaults.KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY)
+    public int keyBackdropOpacity = ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY;
 
     public boolean showWasd = true;
     public boolean showSpace = true;

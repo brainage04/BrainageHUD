@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -7,12 +8,14 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class DateTimeHudConfig implements ICoreSettingsContainer {
-    private static final int DEFAULT_X = -77;
-    private static final int DEFAULT_Y = 5;
-
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Date/Time HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_RIGHT);
+            new CoreSettings(
+                    "Date/Time HUD",
+                    true,
+                    ConfigDefaults.DATE_TIME_HUD_DEFAULT_X,
+                    ConfigDefaults.DATE_TIME_HUD_DEFAULT_Y,
+                    ElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showDate = true;
     public boolean showTime = true;
