@@ -67,12 +67,12 @@ import org.lwjgl.sdl.SDLVideo;
 @SuppressWarnings("UnstableApiUsage")
 public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        Properties serverProperties = ClientGameTestServers.flatServerProperties();
+    public void runTest(final ClientGameTestContext context) {
+        final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         context.runOnClient(
                 client -> {
-                    boolean recording = ClientGameTestRecordingSession.isEnabled();
-                    Window window = client.getWindow();
+                    final boolean recording = ClientGameTestRecordingSession.isEnabled();
+                    final Window window = client.getWindow();
                     window.setWindowed(recording ? 1920 : 854, recording ? 1080 : 480);
                     SDLVideo.SDL_SetWindowPosition(window.handle(), 0, 0);
                     client.options.fullscreen().set(false);
@@ -167,7 +167,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 List.of()));
                         server.runOnServer(
                                 minecraftServer -> {
-                                    ServerPlayer player =
+                                    final ServerPlayer player =
                                             minecraftServer.getPlayerList().getPlayers().getFirst();
                                     // just under 84 seconds, so it reads 1:23 for the next 19 ticks
                                     player.addEffect(
@@ -342,7 +342,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 "chat-feedback",
                                 "Chat feedback",
                                 "Every message starts with a grey [BrainageHUD] prefix: the Create Waypoint key's confirmation is green, wrong /waypoints input gets a red usage error, and /waypoints list sends one white header followed by unprefixed lines.");
-                        Set<Component> chat = new LinkedHashSet<>();
+                        final Set<Component> chat = new LinkedHashSet<>();
                         // the filter sees every chat message, including those already shown,
                         // whenever the chat is laid out again
                         context.runOnClient(
@@ -407,7 +407,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Far Base", new BlockPos(100, -60, 300)));
                         server.runOnServer(
                                 minecraftServer -> {
-                                    ServerPlayer player =
+                                    final ServerPlayer player =
                                             minecraftServer.getPlayerList().getPlayers().getFirst();
                                     player.teleportTo(12.5D, -60.0D, -20.5D);
                                     player.setYRot(0.0F);
@@ -450,15 +450,16 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         exerciseFullbright(context, server);
                     } finally {
                         if (configSnapshot != null) {
-                            ShowcaseConfigSnapshot snapshotToRestore = configSnapshot;
+                            final ShowcaseConfigSnapshot snapshotToRestore = configSnapshot;
                             context.runOnClient(client -> snapshotToRestore.restore());
                         }
                     }
                 });
     }
 
-    private static Path takeLargeScreenshot(ClientGameTestContext context, String name) {
-        int[] original =
+    private static Path takeLargeScreenshot(
+            final ClientGameTestContext context, final String name) {
+        final int[] original =
                 context.computeOnClient(
                         client ->
                                 new int[] {
@@ -475,7 +476,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 client -> {
                     client.options.guiScale().set(4);
                     client.resizeGui();
-                    Window window = client.getWindow();
+                    final Window window = client.getWindow();
                     if (window.getGuiScale() != 4
                             || window.getGuiScaledWidth() != original[3]
                             || window.getGuiScaledHeight() != original[4]) {
@@ -499,15 +500,15 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void exerciseEnchantCommands(ClientGameTestContext context) {
+    private static void exerciseEnchantCommands(final ClientGameTestContext context) {
         context.runOnClient(client -> assertTooltipHighlighting(client));
         ClientGameTestRecorder.showStep(
                 context,
                 "enchant-commands",
                 "Enchantment commands",
                 "The held pickaxe and a named mace list their enchantments; lookup accepts IDs, names and partial names, and blacklist edits give success and duplicate warnings.");
-        Set<Component> chat = new LinkedHashSet<>();
-        List<String> original =
+        final Set<Component> chat = new LinkedHashSet<>();
+        final List<String> original =
                 context.computeOnClient(
                         client ->
                                 List.copyOf(
@@ -591,8 +592,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void commandAndCheck(
-            ClientGameTestContext context, Set<Component> chat, String command, String expected) {
-        String screenshotName = command.replaceAll("[^a-zA-Z0-9]+", "-");
+            final ClientGameTestContext context,
+            final Set<Component> chat,
+            final String command,
+            final String expected) {
+        final String screenshotName = command.replaceAll("[^a-zA-Z0-9]+", "-");
         ClientGameTestRecorder.showStep(
                 context,
                 "command-" + screenshotName,
@@ -626,15 +630,15 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void exerciseInventoryStats(ClientGameTestContext context) {
+    private static void exerciseInventoryStats(final ClientGameTestContext context) {
         ClientGameTestRecorder.showStep(
                 context,
                 "inventory-stats",
                 "Inventory Stats includes armour",
                 "The Inventory Stats key lists every occupied slot, including all four armour slots and the off hand.");
-        Set<Component> chat = new LinkedHashSet<>();
-        KeyMapping key = KeyMapping.get("key.brainagehud.inventoryStats");
-        String previousKey = context.computeOnClient(client -> key.saveString());
+        final Set<Component> chat = new LinkedHashSet<>();
+        final KeyMapping key = KeyMapping.get("key.brainagehud.inventoryStats");
+        final String previousKey = context.computeOnClient(client -> key.saveString());
         context.runOnClient(
                 client -> {
                     key.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_I));
@@ -683,16 +687,18 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void exerciseFullbright(
-            ClientGameTestContext context,
-            net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext server) {
+            final ClientGameTestContext context,
+            final net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext
+                    server) {
         context.getInput().pressKey(options -> options.keyUse);
         context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         context.waitTicks(5);
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = minecraftServer.getPlayerList().getPlayers().getFirst();
+                    final ServerPlayer player =
+                            minecraftServer.getPlayerList().getPlayers().getFirst();
                     for (BlockPos pos : BlockPos.betweenClosed(37, -53, -3, 43, -47, 3)) {
-                        boolean wall =
+                        final boolean wall =
                                 pos.getX() == 37
                                         || pos.getX() == 43
                                         || pos.getY() == -53
@@ -711,14 +717,14 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     player.setXRot(0);
                 });
         context.waitTicks(60);
-        float original =
+        final float original =
                 context.computeOnClient(
                         client -> ConfigUtils.getConfig().qualityOfLifeConfig.fullbright);
-        boolean[] overlays =
+        final boolean[] overlays =
                 context.computeOnClient(
                         client -> {
-                            ModConfig config = ConfigUtils.getConfig();
-                            boolean[] originalOverlays = {
+                            final ModConfig config = ConfigUtils.getConfig();
+                            final boolean[] originalOverlays = {
                                 config.reachHudConfig.coreSettings.enabled,
                                 config.waypointConfig.showInWorld
                             };
@@ -729,10 +735,10 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                             return originalOverlays;
                         });
         try {
-            double[] brightness = new double[3];
-            int[] amounts = {0, 1, -1};
+            final double[] brightness = new double[3];
+            final int[] amounts = {0, 1, -1};
             for (int index = 0; index < amounts.length; index++) {
-                int amount = amounts[index];
+                final int amount = amounts[index];
                 ClientGameTestRecorder.showStep(
                         context,
                         "fullbright-" + amount,
@@ -759,13 +765,13 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static double centreBrightness(Path screenshot) {
+    private static double centreBrightness(final Path screenshot) {
         try {
-            var image = ImageIO.read(screenshot.toFile());
+            final var image = ImageIO.read(screenshot.toFile());
             long total = 0;
             for (int y = image.getHeight() / 2 + 20; y < image.getHeight() / 2 + 70; y++) {
                 for (int x = image.getWidth() / 2 + 20; x < image.getWidth() / 2 + 70; x++) {
-                    int pixel = image.getRGB(x, y);
+                    final int pixel = image.getRGB(x, y);
                     total += ((pixel >> 16) & 255) + ((pixel >> 8) & 255) + (pixel & 255);
                 }
             }
@@ -775,15 +781,15 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertTooltipHighlighting(Minecraft client) {
-        var registry = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        var mending = registry.getOrThrow(enchantmentKey("minecraft:mending"));
-        var efficiency = registry.getOrThrow(enchantmentKey("minecraft:efficiency"));
-        var config = ConfigUtils.getConfig().enchantInfoConfig;
-        boolean original = config.highlightMaxLevelEnchants;
+    private static void assertTooltipHighlighting(final Minecraft client) {
+        final var registry = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        final var mending = registry.getOrThrow(enchantmentKey("minecraft:mending"));
+        final var efficiency = registry.getOrThrow(enchantmentKey("minecraft:efficiency"));
+        final var config = ConfigUtils.getConfig().enchantInfoConfig;
+        final boolean original = config.highlightMaxLevelEnchants;
         try {
-            ItemStack pickaxe = client.player.getMainHandItem();
-            List<Component> lines =
+            final ItemStack pickaxe = client.player.getMainHandItem();
+            final List<Component> lines =
                     new java.util.ArrayList<>(
                             List.of(
                                     pickaxe.getHoverName(),
@@ -792,8 +798,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                     Component.literal("Mending lore")));
             config.highlightMaxLevelEnchants = false;
             ModTooltipEvents.onItemTooltip(pickaxe, lines);
-            if (lines.get(2).getStyle().isBold())
+            if (lines.get(2).getStyle().isBold()) {
                 throw new AssertionError("Disabled tooltip highlighting still bolded Mending.");
+            }
             config.highlightMaxLevelEnchants = true;
             ModTooltipEvents.onItemTooltip(pickaxe, lines);
             if (!lines.get(2).getStyle().isBold()
@@ -802,22 +809,24 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     || lines.get(3).getStyle().isBold()) {
                 throw new AssertionError("Tooltip highlighting changed the wrong item lines.");
             }
-            ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-            ItemEnchantments.Mutable stored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+            final ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+            final ItemEnchantments.Mutable stored =
+                    new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
             stored.set(mending, 1);
             book.set(DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
-            List<Component> bookLines =
+            final List<Component> bookLines =
                     new java.util.ArrayList<>(
                             List.of(book.getHoverName(), Enchantment.getFullname(mending, 1)));
             ModTooltipEvents.onItemTooltip(book, bookLines);
-            if (!bookLines.get(1).getStyle().isBold())
+            if (!bookLines.get(1).getStyle().isBold()) {
                 throw new AssertionError("Stored enchantments in books were not highlighted.");
+            }
         } finally {
             config.highlightMaxLevelEnchants = original;
         }
     }
 
-    private static void exerciseWaypointCommands(ClientGameTestContext context) {
+    private static void exerciseWaypointCommands(final ClientGameTestContext context) {
         if (!ClientGameTestRecordingSession.isEnabled()) {
             assertWaypointEditSurvivesResize(context);
         }
@@ -826,7 +835,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 "waypoint-commands",
                 "Waypoint command persistence",
                 "A quoted name and explicit coordinates are saved, a case-insensitive duplicate is rejected, and removal updates the file.");
-        Set<Component> chat = new LinkedHashSet<>();
+        final Set<Component> chat = new LinkedHashSet<>();
         context.runOnClient(
                 client ->
                         client.gui
@@ -866,16 +875,18 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertSavedWaypoint(Minecraft client, String name, boolean present) {
-        Path file = client.gameDirectory.toPath().resolve("config/brainagehud/waypoints.json");
+    private static void assertSavedWaypoint(
+            final Minecraft client, final String name, final boolean present) {
+        final Path file =
+                client.gameDirectory.toPath().resolve("config/brainagehud/waypoints.json");
         try {
-            var saved =
+            final var saved =
                     com.google.gson.JsonParser.parseString(Files.readString(file))
                             .getAsJsonObject()
                             .getAsJsonArray(WaypointStore.currentWorldKey().orElseThrow());
             boolean found = false;
             for (var entry : saved) {
-                var waypoint = entry.getAsJsonObject();
+                final var waypoint = entry.getAsJsonObject();
                 if (waypoint.get("name").getAsString().equals(name)) {
                     found = true;
                     if (waypoint.get("x").getAsInt() != 1
@@ -886,39 +897,41 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     }
                 }
             }
-            if (found != present)
+            if (found != present) {
                 throw new AssertionError(
                         "Saved waypoint presence was " + found + ", expected " + present);
+            }
         } catch (IOException exception) {
             throw new AssertionError("Cannot read saved waypoints", exception);
         }
     }
 
-    private static void assertWaypointEditSurvivesResize(ClientGameTestContext context) {
-        int[] original =
+    private static void assertWaypointEditSurvivesResize(final ClientGameTestContext context) {
+        final int[] original =
                 context.computeOnClient(
                         client ->
                                 new int[] {
                                     client.getWindow().getWidth(), client.getWindow().getHeight()
                                 });
-        List<String> values = List.of("Unsubmitted Base", "123", "bad input", "-456");
+        final List<String> values = List.of("Unsubmitted Base", "123", "bad input", "-456");
         context.runOnClient(
                 client -> {
                     client.gui.setScreen(new WaypointEditScreen(null, null));
-                    var boxes =
+                    final var boxes =
                             client.gui.screen().children().stream()
                                     .filter(EditBox.class::isInstance)
                                     .map(EditBox.class::cast)
                                     .toList();
-                    for (int index = 0; index < values.size(); index++)
+                    for (int index = 0; index < values.size(); index++) {
                         boxes.get(index).setValue(values.get(index));
+                    }
                 });
         try {
             context.getInput().resizeWindow(original[0] + 80, original[1] + 40);
             context.waitTicks(2);
             context.runOnClient(
                     client -> {
-                        var boxes =
+                        final var boxes =
                                 client.gui.screen().children().stream()
                                         .filter(EditBox.class::isInstance)
                                         .map(EditBox.class::cast)
@@ -933,7 +946,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             context.waitTicks(2);
             context.runOnClient(
                     client -> {
-                        var boxes =
+                        final var boxes =
                                 client.gui.screen().children().stream()
                                         .filter(EditBox.class::isInstance)
                                         .map(EditBox.class::cast)
@@ -952,11 +965,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void preparePlayer(ServerPlayer player) {
+    private static void preparePlayer(final ServerPlayer player) {
         player.getInventory().clearContent();
-        HolderLookup.RegistryLookup<Enchantment> enchantments =
+        final HolderLookup.RegistryLookup<Enchantment> enchantments =
                 player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        final ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
         pickaxe.enchant(enchantments.getOrThrow(enchantmentKey("minecraft:efficiency")), 3);
         pickaxe.enchant(enchantments.getOrThrow(enchantmentKey("minecraft:unbreaking")), 3);
         pickaxe.enchant(enchantments.getOrThrow(enchantmentKey("minecraft:mending")), 1);
@@ -990,9 +1003,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     "Expected BrainageHUD's client initializer to register every HUD before recording.");
         }
 
-        ShowcaseConfigSnapshot snapshot = new ShowcaseConfigSnapshot(ConfigUtils.getConfig());
+        final ShowcaseConfigSnapshot snapshot = new ShowcaseConfigSnapshot(ConfigUtils.getConfig());
         try {
-            ModConfig config = snapshot.config;
+            final ModConfig config = snapshot.config;
             config.positionHudConfig.coreSettings.enabled = true;
             config.positionHudConfig.showPosition = true;
             config.positionHudConfig.showChunkPosition = true;
@@ -1047,14 +1060,14 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private record HudPlacement(CoreSettings settings, int x, int y, ElementAnchor anchor) {
-        private HudPlacement(CoreSettings settings) {
+        private HudPlacement(final CoreSettings settings) {
             this(settings, settings.x, settings.y, settings.elementAnchor);
         }
 
         private void restore() {
-            settings.x = x;
-            settings.y = y;
-            settings.elementAnchor = anchor;
+            this.settings.x = this.x;
+            this.settings.y = this.y;
+            this.settings.elementAnchor = this.anchor;
         }
     }
 
@@ -1095,104 +1108,104 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         private final float fullbright;
         private final boolean foodSlotCounts;
 
-        private ShowcaseConfigSnapshot(ModConfig config) {
+        private ShowcaseConfigSnapshot(final ModConfig config) {
             this.config = config;
-            placements =
+            this.placements =
                     List.of(
                             new HudPlacement(config.dateTimeHudConfig.coreSettings),
                             new HudPlacement(config.entityHudConfig.coreSettings),
                             new HudPlacement(config.motionHudConfig.coreSettings),
                             new HudPlacement(config.keystrokesHudConfig.coreSettings));
-            positionEnabled = config.positionHudConfig.coreSettings.enabled;
-            showPosition = config.positionHudConfig.showPosition;
-            showChunkPosition = config.positionHudConfig.showChunkPosition;
-            cCounter = config.positionHudConfig.cCounter;
-            eCounter = config.positionHudConfig.eCounter;
-            showDirection = config.positionHudConfig.showDirection;
-            showRotation = config.positionHudConfig.showRotation;
-            performanceEnabled = config.performanceHudConfig.coreSettings.enabled;
-            networkEnabled = config.networkHudConfig.coreSettings.enabled;
-            reachEnabled = config.reachHudConfig.coreSettings.enabled;
-            toggleSprintEnabled = config.toggleSprintHudConfig.coreSettings.enabled;
-            armourInfoEnabled = config.armourInfoHudConfig.coreSettings.enabled;
-            showArmour = config.armourInfoHudConfig.showArmour;
-            showMainHand = config.armourInfoHudConfig.showMainHand;
-            showItemNames = config.armourInfoHudConfig.showItemNames;
-            keystrokesEnabled = config.keystrokesHudConfig.coreSettings.enabled;
-            showWasd = config.keystrokesHudConfig.showWasd;
-            showSpace = config.keystrokesHudConfig.showSpace;
-            showMouseButtons = config.keystrokesHudConfig.showMouseButtons;
-            fishingEnabled = config.fishingHudConfig.coreSettings.enabled;
-            motionEnabled = config.motionHudConfig.coreSettings.enabled;
-            entityEnabled = config.entityHudConfig.coreSettings.enabled;
-            projectileEnabled = config.projectileHudConfig.coreSettings.enabled;
-            projectileSlotCounts = config.projectileHudConfig.showSlotCounts;
-            foodEnabled = config.foodHudConfig.coreSettings.enabled;
-            waypointEnabled = config.waypointConfig.showInWorld;
-            statusEnabled = config.statusEffectHudConfig.coreSettings.enabled;
-            statusDurations = config.statusEffectHudConfig.showDurations;
-            hideVanillaEffects = config.statusEffectHudConfig.hideVanillaStatusEffects;
-            showVanillaEffects = libraryConfig().showVanillaStatusEffects;
-            worldCentre = config.waypointConfig.showWorldCentre;
-            fullbright = config.qualityOfLifeConfig.fullbright;
-            foodSlotCounts = config.foodHudConfig.showSlotCounts;
+            this.positionEnabled = config.positionHudConfig.coreSettings.enabled;
+            this.showPosition = config.positionHudConfig.showPosition;
+            this.showChunkPosition = config.positionHudConfig.showChunkPosition;
+            this.cCounter = config.positionHudConfig.cCounter;
+            this.eCounter = config.positionHudConfig.eCounter;
+            this.showDirection = config.positionHudConfig.showDirection;
+            this.showRotation = config.positionHudConfig.showRotation;
+            this.performanceEnabled = config.performanceHudConfig.coreSettings.enabled;
+            this.networkEnabled = config.networkHudConfig.coreSettings.enabled;
+            this.reachEnabled = config.reachHudConfig.coreSettings.enabled;
+            this.toggleSprintEnabled = config.toggleSprintHudConfig.coreSettings.enabled;
+            this.armourInfoEnabled = config.armourInfoHudConfig.coreSettings.enabled;
+            this.showArmour = config.armourInfoHudConfig.showArmour;
+            this.showMainHand = config.armourInfoHudConfig.showMainHand;
+            this.showItemNames = config.armourInfoHudConfig.showItemNames;
+            this.keystrokesEnabled = config.keystrokesHudConfig.coreSettings.enabled;
+            this.showWasd = config.keystrokesHudConfig.showWasd;
+            this.showSpace = config.keystrokesHudConfig.showSpace;
+            this.showMouseButtons = config.keystrokesHudConfig.showMouseButtons;
+            this.fishingEnabled = config.fishingHudConfig.coreSettings.enabled;
+            this.motionEnabled = config.motionHudConfig.coreSettings.enabled;
+            this.entityEnabled = config.entityHudConfig.coreSettings.enabled;
+            this.projectileEnabled = config.projectileHudConfig.coreSettings.enabled;
+            this.projectileSlotCounts = config.projectileHudConfig.showSlotCounts;
+            this.foodEnabled = config.foodHudConfig.coreSettings.enabled;
+            this.waypointEnabled = config.waypointConfig.showInWorld;
+            this.statusEnabled = config.statusEffectHudConfig.coreSettings.enabled;
+            this.statusDurations = config.statusEffectHudConfig.showDurations;
+            this.hideVanillaEffects = config.statusEffectHudConfig.hideVanillaStatusEffects;
+            this.showVanillaEffects = libraryConfig().showVanillaStatusEffects;
+            this.worldCentre = config.waypointConfig.showWorldCentre;
+            this.fullbright = config.qualityOfLifeConfig.fullbright;
+            this.foodSlotCounts = config.foodHudConfig.showSlotCounts;
         }
 
         private void restore() {
-            config.positionHudConfig.coreSettings.enabled = positionEnabled;
-            config.positionHudConfig.showPosition = showPosition;
-            config.positionHudConfig.showChunkPosition = showChunkPosition;
-            config.positionHudConfig.cCounter = cCounter;
-            config.positionHudConfig.eCounter = eCounter;
-            config.positionHudConfig.showDirection = showDirection;
-            config.positionHudConfig.showRotation = showRotation;
-            config.performanceHudConfig.coreSettings.enabled = performanceEnabled;
-            config.networkHudConfig.coreSettings.enabled = networkEnabled;
-            config.reachHudConfig.coreSettings.enabled = reachEnabled;
-            config.toggleSprintHudConfig.coreSettings.enabled = toggleSprintEnabled;
-            config.armourInfoHudConfig.coreSettings.enabled = armourInfoEnabled;
-            config.armourInfoHudConfig.showArmour = showArmour;
-            config.armourInfoHudConfig.showMainHand = showMainHand;
-            config.armourInfoHudConfig.showItemNames = showItemNames;
-            config.keystrokesHudConfig.coreSettings.enabled = keystrokesEnabled;
-            config.keystrokesHudConfig.showWasd = showWasd;
-            config.keystrokesHudConfig.showSpace = showSpace;
-            config.keystrokesHudConfig.showMouseButtons = showMouseButtons;
-            config.fishingHudConfig.coreSettings.enabled = fishingEnabled;
-            config.motionHudConfig.coreSettings.enabled = motionEnabled;
-            config.entityHudConfig.coreSettings.enabled = entityEnabled;
-            config.projectileHudConfig.coreSettings.enabled = projectileEnabled;
-            config.projectileHudConfig.showSlotCounts = projectileSlotCounts;
-            config.foodHudConfig.coreSettings.enabled = foodEnabled;
-            config.waypointConfig.showInWorld = waypointEnabled;
-            config.statusEffectHudConfig.coreSettings.enabled = statusEnabled;
-            config.statusEffectHudConfig.showDurations = statusDurations;
-            config.statusEffectHudConfig.hideVanillaStatusEffects = hideVanillaEffects;
-            libraryConfig().showVanillaStatusEffects = showVanillaEffects;
-            config.waypointConfig.showWorldCentre = worldCentre;
-            config.qualityOfLifeConfig.fullbright = fullbright;
-            config.foodHudConfig.showSlotCounts = foodSlotCounts;
-            placements.forEach(HudPlacement::restore);
+            this.config.positionHudConfig.coreSettings.enabled = this.positionEnabled;
+            this.config.positionHudConfig.showPosition = this.showPosition;
+            this.config.positionHudConfig.showChunkPosition = this.showChunkPosition;
+            this.config.positionHudConfig.cCounter = this.cCounter;
+            this.config.positionHudConfig.eCounter = this.eCounter;
+            this.config.positionHudConfig.showDirection = this.showDirection;
+            this.config.positionHudConfig.showRotation = this.showRotation;
+            this.config.performanceHudConfig.coreSettings.enabled = this.performanceEnabled;
+            this.config.networkHudConfig.coreSettings.enabled = this.networkEnabled;
+            this.config.reachHudConfig.coreSettings.enabled = this.reachEnabled;
+            this.config.toggleSprintHudConfig.coreSettings.enabled = this.toggleSprintEnabled;
+            this.config.armourInfoHudConfig.coreSettings.enabled = this.armourInfoEnabled;
+            this.config.armourInfoHudConfig.showArmour = this.showArmour;
+            this.config.armourInfoHudConfig.showMainHand = this.showMainHand;
+            this.config.armourInfoHudConfig.showItemNames = this.showItemNames;
+            this.config.keystrokesHudConfig.coreSettings.enabled = this.keystrokesEnabled;
+            this.config.keystrokesHudConfig.showWasd = this.showWasd;
+            this.config.keystrokesHudConfig.showSpace = this.showSpace;
+            this.config.keystrokesHudConfig.showMouseButtons = this.showMouseButtons;
+            this.config.fishingHudConfig.coreSettings.enabled = this.fishingEnabled;
+            this.config.motionHudConfig.coreSettings.enabled = this.motionEnabled;
+            this.config.entityHudConfig.coreSettings.enabled = this.entityEnabled;
+            this.config.projectileHudConfig.coreSettings.enabled = this.projectileEnabled;
+            this.config.projectileHudConfig.showSlotCounts = this.projectileSlotCounts;
+            this.config.foodHudConfig.coreSettings.enabled = this.foodEnabled;
+            this.config.waypointConfig.showInWorld = this.waypointEnabled;
+            this.config.statusEffectHudConfig.coreSettings.enabled = this.statusEnabled;
+            this.config.statusEffectHudConfig.showDurations = this.statusDurations;
+            this.config.statusEffectHudConfig.hideVanillaStatusEffects = this.hideVanillaEffects;
+            libraryConfig().showVanillaStatusEffects = this.showVanillaEffects;
+            this.config.waypointConfig.showWorldCentre = this.worldCentre;
+            this.config.qualityOfLifeConfig.fullbright = this.fullbright;
+            this.config.foodHudConfig.showSlotCounts = this.foodSlotCounts;
+            this.placements.forEach(HudPlacement::restore);
             ConfigUtils.saveConfig();
         }
     }
 
-    private static void clickAt(ClientGameTestContext context, int x, int y) {
-        int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+    private static void clickAt(final ClientGameTestContext context, final int x, final int y) {
+        final int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
         context.getInput().setCursorPos(x * scale + scale / 2.0D, y * scale + scale / 2.0D);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
     }
 
-    private static void clickButton(ClientGameTestContext context, String label) {
-        Button button = context.computeOnClient(client -> findButton(client, label));
+    private static void clickButton(final ClientGameTestContext context, final String label) {
+        final Button button = context.computeOnClient(client -> findButton(client, label));
         clickAt(
                 context,
                 button.getX() + button.getWidth() / 2,
                 button.getY() + button.getHeight() / 2);
     }
 
-    private static Button findButton(Minecraft client, String label) {
+    private static Button findButton(final Minecraft client, final String label) {
         return client.gui.screen().children().stream()
                 .filter(
                         child ->
@@ -1210,7 +1223,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 + "."));
     }
 
-    private static void assertButtons(Minecraft client, Map<String, Boolean> expectedActive) {
+    private static void assertButtons(
+            final Minecraft client, final Map<String, Boolean> expectedActive) {
         expectedActive.forEach(
                 (label, active) -> {
                     if (findButton(client, label).active != active) {
@@ -1229,7 +1243,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
      * code constants the mod uses, so a GLFW-era or otherwise wrong code fails here.
      */
     private static void assertDefaultKeys() {
-        Map<String, String> expected =
+        final Map<String, String> expected =
                 Map.of(
                         "key.brainagehud.createWaypoint", "key.keyboard.b",
                         "key.brainagehud.manageWaypoints", "key.keyboard.u",
@@ -1238,7 +1252,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         "key.brainagehud.inventoryStats", "key.keyboard.unknown");
         expected.forEach(
                 (name, keyName) -> {
-                    String actual = KeyMapping.get(name).getDefaultKey().getName();
+                    final String actual = KeyMapping.get(name).getDefaultKey().getName();
                     if (!actual.equals(keyName)) {
                         throw new AssertionError(
                                 name + " defaults to " + actual + ", expected " + keyName);
@@ -1248,7 +1262,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     private static void assertEditorKnowsEveryElement() {
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
-            int id = element.getElementConfig().getCoreSettings().elementId;
+            final int id = element.getElementConfig().getCoreSettings().elementId;
             if (!HudElementEditor.CORE_SETTINGS_ELEMENTS.containsKey(id)) {
                 throw new AssertionError(
                         "Expected the element editor to know "
@@ -1263,7 +1277,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertQuickWaypointCreated() {
-        List<Waypoint> waypoints =
+        final List<Waypoint> waypoints =
                 WaypointStore.current()
                         .orElseThrow(
                                 () ->
@@ -1275,7 +1289,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                             + waypoints.stream().map(waypoint -> waypoint.name).toList()
                             + ".");
         }
-        BlockPos pos = waypoints.getFirst().pos();
+        final BlockPos pos = waypoints.getFirst().pos();
         if (!pos.equals(new BlockPos(12, -60, -9))) {
             throw new AssertionError(
                     "Expected \"Waypoint 1\" where the player stands, at 12, -60, -9, but it is at "
@@ -1288,13 +1302,17 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
      * Runs a command as if typed in chat; Fabric runs client commands without sending them to the
      * server.
      */
-    private static void runClientCommand(ClientGameTestContext context, String command) {
+    private static void runClientCommand(
+            final ClientGameTestContext context, final String command) {
         context.runOnClient(client -> client.getConnection().sendCommand(command));
     }
 
     private static void assertChatMessage(
-            Set<Component> chat, String expected, String bodyStart, ChatFormatting colour) {
-        Component message =
+            final Set<Component> chat,
+            final String expected,
+            final String bodyStart,
+            final ChatFormatting colour) {
+        final Component message =
                 chat.stream()
                         .filter(line -> line.getString().equals(expected))
                         .findFirst()
@@ -1308,7 +1326,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                                 .map(Component::getString)
                                                                 .toList()
                                                         + "."));
-        TextColor[] bodyColour = new TextColor[1];
+        final TextColor[] bodyColour = new TextColor[1];
         message.visit(
                 (style, text) -> {
                     if (text.startsWith(bodyStart)) {
@@ -1330,8 +1348,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertHudLines(String hud, List<Component> actual, List<String> expected) {
-        List<String> lines = actual.stream().map(Component::getString).toList();
+    private static void assertHudLines(
+            final String hud, final List<Component> actual, final List<String> expected) {
+        final List<String> lines = actual.stream().map(Component::getString).toList();
         if (!lines.equals(expected)) {
             throw new AssertionError(
                     "Expected the "
@@ -1348,10 +1367,10 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         return io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig();
     }
 
-    private static void assertTopRightShift(int expectedShift) {
-        CoreSettings keystrokes = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
-        int unshifted = keystrokes.y + HudRenderer.getYOffset(keystrokes, 0);
-        int shift = HudRenderer.getPosY(keystrokes, 0) - unshifted;
+    private static void assertTopRightShift(final int expectedShift) {
+        final CoreSettings keystrokes = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
+        final int unshifted = keystrokes.y + HudRenderer.getYOffset(keystrokes, 0);
+        final int shift = HudRenderer.getPosY(keystrokes, 0) - unshifted;
         if (shift != expectedShift) {
             throw new AssertionError(
                     "Expected top-right elements to be shifted down by "
@@ -1370,8 +1389,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertFishingHudLines(List<String> expected) {
-        List<String> lines =
+    private static void assertFishingHudLines(final List<String> expected) {
+        final List<String> lines =
                 new FishingHud().getLines().stream().map(line -> line.getString()).toList();
         if (!lines.equals(expected)) {
             throw new AssertionError(
@@ -1380,11 +1399,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertPositionHudShowsFixture() {
-        List<String> lines =
+        final List<String> lines =
                 new PositionHud().getLines().stream().map(line -> line.getString()).toList();
-        boolean hasPosition = lines.stream().anyMatch(line -> line.startsWith("X: 12.5"));
-        boolean hasCCounter = lines.stream().anyMatch(line -> line.startsWith("C: "));
-        boolean facesSouth = lines.stream().anyMatch(line -> line.startsWith("S (+Z)"));
+        final boolean hasPosition = lines.stream().anyMatch(line -> line.startsWith("X: 12.5"));
+        final boolean hasCCounter = lines.stream().anyMatch(line -> line.startsWith("C: "));
+        final boolean facesSouth = lines.stream().anyMatch(line -> line.startsWith("S (+Z)"));
 
         if (!hasPosition || !hasCCounter || !facesSouth) {
             throw new AssertionError(
@@ -1395,9 +1414,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertNetworkHudShowsServerTps() {
-        List<String> lines =
+        final List<String> lines =
                 new NetworkHud().getLines().stream().map(line -> line.getString()).toList();
-        String tpsLine =
+        final String tpsLine =
                 lines.stream()
                         .filter(line -> line.startsWith("TPS: "))
                         .findFirst()
@@ -1407,7 +1426,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Expected Network HUD to show TPS, but got "
                                                         + lines
                                                         + "."));
-        double tps;
+        final double tps;
         try {
             tps = Double.parseDouble(tpsLine.substring("TPS: ".length()).replace(',', '.'));
         } catch (NumberFormatException exception) {
@@ -1428,8 +1447,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertAttackClicksCounted(int expectedClicks) {
-        int clicks = ModClickEvents.getAttackClicksPerSecond();
+    private static void assertAttackClicksCounted(final int expectedClicks) {
+        final int clicks = ModClickEvents.getAttackClicksPerSecond();
         if (clicks != expectedClicks) {
             throw new AssertionError(
                     "Expected "
@@ -1441,15 +1460,16 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertEnchantInfoHudShowsHeldItem() {
-        List<String> lines =
+        final List<String> lines =
                 new EnchantInfoHud().getLines().stream().map(line -> line.getString()).toList();
-        boolean hasEfficiency = lines.stream().anyMatch(line -> line.startsWith("Efficiency"));
+        final boolean hasEfficiency =
+                lines.stream().anyMatch(line -> line.startsWith("Efficiency"));
         // the header is its own line in the full format and the start of the missing line in the
         // compact one, which is the default
-        boolean hasMissingHeader =
+        final boolean hasMissingHeader =
                 lines.stream()
                         .anyMatch(line -> line.equals("Missing:") || line.startsWith("Missing: "));
-        boolean hasConflictGroup =
+        final boolean hasConflictGroup =
                 lines.stream()
                         .anyMatch(line -> line.contains("Silk Touch") && line.contains("Fortune"));
 
@@ -1461,7 +1481,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static ResourceKey<Enchantment> enchantmentKey(String enchantmentId) {
+    private static ResourceKey<Enchantment> enchantmentKey(final String enchantmentId) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
     }
 }

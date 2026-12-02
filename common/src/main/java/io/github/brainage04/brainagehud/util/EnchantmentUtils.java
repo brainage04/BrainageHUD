@@ -18,12 +18,14 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 public class EnchantmentUtils {
     public static Component getEnchantmentName(
-            Holder<Enchantment> enchantmentHolder, ItemStack itemStack) {
-        int maxLevel = enchantmentHolder.value().getMaxLevel();
-        Component enchantmentName = Enchantment.getFullname(enchantmentHolder, maxLevel);
-        int currentLevel = itemStack.getEnchantments().getLevel(enchantmentHolder);
+            final Holder<Enchantment> enchantmentHolder, final ItemStack itemStack) {
+        final int maxLevel = enchantmentHolder.value().getMaxLevel();
+        final Component enchantmentName = Enchantment.getFullname(enchantmentHolder, maxLevel);
+        final int currentLevel = itemStack.getEnchantments().getLevel(enchantmentHolder);
 
-        if (currentLevel <= 0) return enchantmentName;
+        if (currentLevel <= 0) {
+            return enchantmentName;
+        }
 
         if (currentLevel == maxLevel) {
             return Component.empty().append("You already have ").append(enchantmentName);
@@ -35,8 +37,8 @@ public class EnchantmentUtils {
                 .append(Enchantment.getFullname(enchantmentHolder, currentLevel));
     }
 
-    public static MutableComponent getEnchantmentName(Holder<Enchantment> enchantmentHolder) {
-        ChatFormatting formatting =
+    public static MutableComponent getEnchantmentName(final Holder<Enchantment> enchantmentHolder) {
+        final ChatFormatting formatting =
                 enchantmentHolder.is(EnchantmentTags.CURSE)
                         ? ChatFormatting.RED
                         : ChatFormatting.GRAY;
@@ -45,11 +47,13 @@ public class EnchantmentUtils {
     }
 
     public static Component joinEnchantmentNames(
-            List<? extends Holder<Enchantment>> enchantments, ItemStack itemStack) {
-        MutableComponent text = Component.empty();
+            final List<? extends Holder<Enchantment>> enchantments, final ItemStack itemStack) {
+        final MutableComponent text = Component.empty();
 
         for (int i = 0; i < enchantments.size(); i++) {
-            if (i > 0) text.append(", ");
+            if (i > 0) {
+                text.append(", ");
+            }
 
             text.append(getEnchantmentName(enchantments.get(i), itemStack));
         }
@@ -57,7 +61,7 @@ public class EnchantmentUtils {
         return text;
     }
 
-    public static String getEnchantmentId(Holder<Enchantment> enchantmentHolder) {
+    public static String getEnchantmentId(final Holder<Enchantment> enchantmentHolder) {
         return enchantmentHolder
                 .unwrapKey()
                 .map(key -> key.identifier().toString())
@@ -65,27 +69,34 @@ public class EnchantmentUtils {
     }
 
     public static List<Holder.Reference<Enchantment>> getMissingEnchantments(
-            HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
-            ItemStack itemStack,
-            ItemEnchantments presentEnchantments,
-            Collection<String> blacklistedEnchantmentIds) {
-        List<Holder.Reference<Enchantment>> missingEnchantments = new ArrayList<>();
-        Set<Holder<Enchantment>> presentHolders = presentEnchantments.keySet();
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final ItemStack itemStack,
+            final ItemEnchantments presentEnchantments,
+            final Collection<String> blacklistedEnchantmentIds) {
+        final List<Holder.Reference<Enchantment>> missingEnchantments = new ArrayList<>();
+        final Set<Holder<Enchantment>> presentHolders = presentEnchantments.keySet();
 
         enchantmentRegistry
                 .listElements()
                 .forEach(
                         enchantmentHolder -> {
                             if (blacklistedEnchantmentIds.contains(
-                                    getEnchantmentId(enchantmentHolder))) return;
+                                    getEnchantmentId(enchantmentHolder))) {
+                                return;
+                            }
 
-                            if (presentEnchantments.getLevel(enchantmentHolder) > 0) return;
+                            if (presentEnchantments.getLevel(enchantmentHolder) > 0) {
+                                return;
+                            }
 
-                            if (!enchantmentHolder.value().canEnchant(itemStack)) return;
+                            if (!enchantmentHolder.value().canEnchant(itemStack)) {
+                                return;
+                            }
 
                             for (Holder<Enchantment> presentHolder : presentHolders) {
-                                if (!Enchantment.areCompatible(presentHolder, enchantmentHolder))
+                                if (!Enchantment.areCompatible(presentHolder, enchantmentHolder)) {
                                     return;
+                                }
                             }
 
                             missingEnchantments.add(enchantmentHolder);
@@ -95,29 +106,34 @@ public class EnchantmentUtils {
     }
 
     public static List<List<Holder.Reference<Enchantment>>> groupConflictingEnchantments(
-            List<Holder.Reference<Enchantment>> enchantments) {
-        List<List<Holder.Reference<Enchantment>>> conflictGroups = new ArrayList<>();
-        int size = enchantments.size();
-        boolean[] grouped = new boolean[size];
+            final List<Holder.Reference<Enchantment>> enchantments) {
+        final List<List<Holder.Reference<Enchantment>>> conflictGroups = new ArrayList<>();
+        final int size = enchantments.size();
+        final boolean[] grouped = new boolean[size];
 
         for (int i = 0; i < size; i++) {
-            if (grouped[i]) continue;
+            if (grouped[i]) {
+                continue;
+            }
 
-            List<Holder.Reference<Enchantment>> group = new ArrayList<>();
-            Deque<Integer> queue = new ArrayDeque<>();
+            final List<Holder.Reference<Enchantment>> group = new ArrayList<>();
+            final Deque<Integer> queue = new ArrayDeque<>();
             grouped[i] = true;
             queue.addLast(i);
 
             while (!queue.isEmpty()) {
-                Holder.Reference<Enchantment> currentEnchantment =
+                final Holder.Reference<Enchantment> currentEnchantment =
                         enchantments.get(queue.removeFirst());
                 group.add(currentEnchantment);
 
                 for (int j = 0; j < size; j++) {
-                    if (grouped[j]) continue;
-
-                    if (Enchantment.areCompatible(currentEnchantment, enchantments.get(j)))
+                    if (grouped[j]) {
                         continue;
+                    }
+
+                    if (Enchantment.areCompatible(currentEnchantment, enchantments.get(j))) {
+                        continue;
+                    }
 
                     grouped[j] = true;
                     queue.addLast(j);

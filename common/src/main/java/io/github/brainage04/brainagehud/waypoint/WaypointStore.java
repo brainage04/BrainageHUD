@@ -43,27 +43,30 @@ public final class WaypointStore {
     }
 
     public static Optional<String> currentWorldKey() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) return Optional.empty();
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return Optional.empty();
+        }
 
-        IntegratedServer server = minecraft.getSingleplayerServer();
+        final IntegratedServer server = minecraft.getSingleplayerServer();
         if (server != null) {
-            Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+            final Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
             return Optional.of("singleplayer/" + root.getFileName());
         }
 
-        ServerData serverData = minecraft.getCurrentServer();
-        if (serverData != null)
+        final ServerData serverData = minecraft.getCurrentServer();
+        if (serverData != null) {
             return Optional.of("server/" + serverData.ip.toLowerCase(Locale.ROOT));
+        }
 
         return Optional.empty();
     }
 
     public static void save() {
-        Path file = file();
+        final Path file = file();
         try {
             Files.createDirectories(file.getParent());
-            Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+            final Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
             try (Writer writer = Files.newBufferedWriter(temporary)) {
                 GSON.toJson(load(), writer);
             }
@@ -77,36 +80,42 @@ public final class WaypointStore {
         }
     }
 
-    public static Optional<Waypoint> find(List<Waypoint> waypoints, String name) {
+    public static Optional<Waypoint> find(final List<Waypoint> waypoints, final String name) {
         return waypoints.stream()
                 .filter(waypoint -> waypoint.name.equalsIgnoreCase(name))
                 .findFirst();
     }
 
-    public static String nextQuickName(List<Waypoint> waypoints) {
+    public static String nextQuickName(final List<Waypoint> waypoints) {
         for (int number = 1; ; number++) {
-            String name = "Waypoint " + number;
-            if (find(waypoints, name).isEmpty()) return name;
+            final String name = "Waypoint " + number;
+            if (find(waypoints, name).isEmpty()) {
+                return name;
+            }
         }
     }
 
-    public static int nextColour(List<Waypoint> waypoints) {
+    public static int nextColour(final List<Waypoint> waypoints) {
         return COLOURS[waypoints.size() % COLOURS.length];
     }
 
     private static Map<String, List<Waypoint>> load() {
-        if (worlds != null) return worlds;
+        if (worlds != null) {
+            return worlds;
+        }
 
         worlds = new LinkedHashMap<>();
-        Path file = file();
-        if (!Files.exists(file)) return worlds;
+        final Path file = file();
+        if (!Files.exists(file)) {
+            return worlds;
+        }
 
         try (Reader reader = Files.newBufferedReader(file)) {
             worlds.putAll(read(reader));
         } catch (IOException | JsonParseException exception) {
             // keep the unreadable file rather than overwriting it with an empty list on the next
             // save
-            Path backup = file.resolveSibling(file.getFileName() + ".unreadable");
+            final Path backup = file.resolveSibling(file.getFileName() + ".unreadable");
             BrainageHUD.LOGGER.error(
                     "Could not read waypoints from {}; moving it to {}", file, backup, exception);
             try {
@@ -119,15 +128,17 @@ public final class WaypointStore {
         return worlds;
     }
 
-    static Map<String, List<Waypoint>> read(Reader reader) {
-        Map<String, List<Waypoint>> loaded = GSON.fromJson(reader, WORLDS_TYPE);
-        if (loaded == null) return new LinkedHashMap<>();
+    static Map<String, List<Waypoint>> read(final Reader reader) {
+        final Map<String, List<Waypoint>> loaded = GSON.fromJson(reader, WORLDS_TYPE);
+        if (loaded == null) {
+            return new LinkedHashMap<>();
+        }
         loaded.values().removeIf(Objects::isNull);
         loaded.forEach(
                 (world, waypoints) -> {
-                    int before = waypoints.size();
+                    final int before = waypoints.size();
                     waypoints.removeIf(WaypointStore::isIncomplete);
-                    int dropped = before - waypoints.size();
+                    final int dropped = before - waypoints.size();
                     if (dropped > 0) {
                         BrainageHUD.LOGGER.warn(
                                 "Dropped {} waypoint(s) without a name or dimension in {}",
@@ -138,7 +149,7 @@ public final class WaypointStore {
         return loaded;
     }
 
-    private static boolean isIncomplete(Waypoint waypoint) {
+    private static boolean isIncomplete(final Waypoint waypoint) {
         // find() compares the name and the renderer the dimension, so an entry without them would
         // throw instead of being left out
         return waypoint == null || waypoint.name == null || waypoint.dimension == null;

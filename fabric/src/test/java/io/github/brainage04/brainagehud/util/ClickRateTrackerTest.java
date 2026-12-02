@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class ClickRateTrackerTest {
     @Test
     void countsEveryClickEvenWhenNothingReadsInBetween() {
-        ClickRateTracker tracker = new ClickRateTracker();
+        final ClickRateTracker tracker = new ClickRateTracker();
 
         for (int click = 0; click < 15; click++) {
             tracker.recordClick(click * 50L);
@@ -18,7 +18,7 @@ class ClickRateTrackerTest {
 
     @Test
     void clicksExpireOneSecondLater() {
-        ClickRateTracker tracker = new ClickRateTracker();
+        final ClickRateTracker tracker = new ClickRateTracker();
         tracker.recordClick(0L);
         tracker.recordClick(500L);
 

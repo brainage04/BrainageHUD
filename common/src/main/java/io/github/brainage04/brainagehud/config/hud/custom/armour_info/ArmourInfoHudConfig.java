@@ -8,9 +8,13 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class ArmourInfoHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = -150;
+    private static final int DEFAULT_Y = -5;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Armour Info HUD", true, -150, -5, ElementAnchor.BOTTOM_RIGHT);
+            new CoreSettings(
+                    "Armour Info HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.BOTTOM_RIGHT);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;
@@ -19,7 +23,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.Tooltip public boolean showDurabilityBar = true;
 
     @ConfigEntry.Gui.Tooltip
-    public DurabilityFormat durabilityFormat = DurabilityFormat.FIRST_NUMBER;
+    public EnumDurabilityFormat durabilityFormat = EnumDurabilityFormat.FIRST_NUMBER;
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
@@ -27,11 +31,11 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

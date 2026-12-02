@@ -21,14 +21,14 @@ class InventoryCounterTest {
 
     @Test
     void countsEveryMatchingSlotInSlotOrder() {
-        List<ItemStack> slots =
+        final List<ItemStack> slots =
                 List.of(
                         new ItemStack(Items.ARROW, 32),
                         ItemStack.EMPTY,
                         new ItemStack(Items.BREAD, 5),
                         new ItemStack(Items.ARROW, 64));
 
-        InventoryCounter.Count arrows =
+        final InventoryCounter.Count arrows =
                 InventoryCounter.count(slots, stack -> stack.is(Items.ARROW));
 
         assertEquals(96, arrows.total());
@@ -38,7 +38,7 @@ class InventoryCounterTest {
 
     @Test
     void listsNoSlotBreakdownForASingleStack() {
-        InventoryCounter.Count pearls =
+        final InventoryCounter.Count pearls =
                 InventoryCounter.count(
                         List.of(new ItemStack(Items.ENDER_PEARL, 16)),
                         stack -> stack.is(Items.ENDER_PEARL));
@@ -48,14 +48,14 @@ class InventoryCounterTest {
 
     @Test
     void groupsByKeyInTheOrderEachIsFirstFound() {
-        List<ItemStack> slots =
+        final List<ItemStack> slots =
                 List.of(
                         new ItemStack(Items.BREAD, 3),
                         new ItemStack(Items.STONE, 64),
                         new ItemStack(Items.APPLE, 2),
                         new ItemStack(Items.BREAD, 10));
 
-        Map<Item, InventoryCounter.Count> food =
+        final Map<Item, InventoryCounter.Count> food =
                 InventoryCounter.countBy(
                         slots, stack -> !stack.is(Items.STONE), ItemStack::getItem);
 

@@ -14,7 +14,8 @@ import net.minecraft.core.HolderLookup;
 
 public class EnglishLangProvider extends FabricLanguageProvider {
     public EnglishLangProvider(
-            FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
+            final FabricPackOutput dataOutput,
+            final CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, registryLookup);
     }
 
@@ -34,25 +35,36 @@ public class EnglishLangProvider extends FabricLanguageProvider {
                     "elementOverrides", "Style Overrides");
 
     private void generateReflectedTranslations(
-            Object config, String baseKey, TranslationBuilder translationBuilder) {
+            final Object config,
+            final String baseKey,
+            final TranslationBuilder translationBuilder) {
         for (Field field : config.getClass().getFields()) {
-            String newBaseKey = "%s.%s".formatted(baseKey, field.getName());
-            Object value = get(field, config);
+            final String newBaseKey = "%s.%s".formatted(baseKey, field.getName());
+            final Object value = get(field, config);
 
             translationBuilder.add(newBaseKey, label(field, value));
 
-            if (field.getType().isPrimitive()) continue;
-            if (field.getType().isEnum()) continue;
-            if (field.getType() == String.class) continue;
+            if (field.getType().isPrimitive()) {
+                continue;
+            }
+            if (field.getType().isEnum()) {
+                continue;
+            }
+            if (field.getType() == String.class) {
+                continue;
+            }
 
-            generateReflectedTranslations(value, newBaseKey, translationBuilder);
+            this.generateReflectedTranslations(value, newBaseKey, translationBuilder);
         }
     }
 
-    private static String label(Field field, Object value) {
-        if (value instanceof ICoreSettingsContainer container)
+    private static String label(final Field field, final Object value) {
+        if (value instanceof ICoreSettingsContainer container) {
             return container.getCoreSettings().elementName;
-        if (SECTION_TITLES.containsKey(field.getName())) return SECTION_TITLES.get(field.getName());
+        }
+        if (SECTION_TITLES.containsKey(field.getName())) {
+            return SECTION_TITLES.get(field.getName());
+        }
         if (field.getDeclaringClass() == CoreSettings.class
                 && CORE_SETTINGS_LABELS.containsKey(field.getName())) {
             return CORE_SETTINGS_LABELS.get(field.getName());
@@ -61,7 +73,7 @@ public class EnglishLangProvider extends FabricLanguageProvider {
         return StringUtils.pascalCaseToHumanReadable(field.getName());
     }
 
-    private static Object get(Field field, Object owner) {
+    private static Object get(final Field field, final Object owner) {
         try {
             return field.get(owner);
         } catch (IllegalAccessException exception) {
@@ -71,7 +83,9 @@ public class EnglishLangProvider extends FabricLanguageProvider {
 
     @SuppressWarnings("SameParameterValue")
     private void addAutomaticTranslations(
-            String[] keys, String packageName, TranslationBuilder translationBuilder) {
+            final String[] keys,
+            final String packageName,
+            final TranslationBuilder translationBuilder) {
         for (String key : keys) {
             translationBuilder.add(
                     "%s.%s.%s".formatted(packageName, BrainageHUD.MOD_ID, key),
@@ -81,12 +95,13 @@ public class EnglishLangProvider extends FabricLanguageProvider {
 
     @Override
     public void generateTranslations(
-            HolderLookup.Provider registryLookup, TranslationBuilder translationBuilder) {
+            final HolderLookup.Provider registryLookup,
+            final TranslationBuilder translationBuilder) {
         translationBuilder.add(
                 "text.autoconfig.%s.title".formatted(BrainageHUD.MOD_ID),
                 "BrainageHUD Config Editor");
 
-        addAutomaticTranslations(
+        this.addAutomaticTranslations(
                 new String[] {
                     "openConfig",
                     "createWaypoint",
@@ -99,12 +114,13 @@ public class EnglishLangProvider extends FabricLanguageProvider {
         translationBuilder.add(
                 "key.category.%s.keys".formatted(BrainageHUD.MOD_ID), BrainageHUD.MOD_NAME);
 
-        generateReflectedTranslations(new ModConfig(), autoConfigPrefix, translationBuilder);
+        this.generateReflectedTranslations(
+                new ModConfig(), this.autoConfigPrefix, translationBuilder);
 
-        String decimalPlaces = "The number of decimal places displayed.";
-        String slotCounts =
+        final String decimalPlaces = "The number of decimal places displayed.";
+        final String slotCounts =
                 "When the items are spread over several slots, also list the count in each slot (hotbar left to right, inventory rows, armour from feet to head, then the off hand).";
-        String[][] tooltips = {
+        final String[][] tooltips = {
             {
                 "qualityOfLifeConfig.fullbright",
                 "Brightens every light level towards fully lit (1) or darkens it towards black (-1). Set to 0 to disable."
@@ -250,7 +266,7 @@ public class EnglishLangProvider extends FabricLanguageProvider {
         };
         for (String[] tooltip : tooltips) {
             translationBuilder.add(
-                    "%s.%s.@Tooltip".formatted(autoConfigPrefix, tooltip[0]), tooltip[1]);
+                    "%s.%s.@Tooltip".formatted(this.autoConfigPrefix, tooltip[0]), tooltip[1]);
         }
     }
 }

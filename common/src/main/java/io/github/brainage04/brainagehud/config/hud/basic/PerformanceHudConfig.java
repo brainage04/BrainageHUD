@@ -7,9 +7,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class PerformanceHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = 5;
+    private static final int DEFAULT_Y = 99;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Performance HUD", true, 5, 99, ElementAnchor.TOP_LEFT);
+            new CoreSettings("Performance HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_LEFT);
 
     public boolean showFps = true;
     public boolean showRamUsage = false;
@@ -19,11 +22,11 @@ public class PerformanceHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

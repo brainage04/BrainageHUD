@@ -33,7 +33,7 @@ class FishingHudTest {
         Bootstrap.bootStrap();
         // a headless test loads no tags and leaves the fluid registry unfrozen; binding the water
         // tag (and every other requested tag to empty) and then freezing binds each fluid's tags
-        MappedRegistry<Fluid> fluids = (MappedRegistry<Fluid>) BuiltInRegistries.FLUID;
+        final MappedRegistry<Fluid> fluids = (MappedRegistry<Fluid>) BuiltInRegistries.FLUID;
         fluids.bindAllTagsToEmpty();
         fluids.bindTags(
                 Map.of(
@@ -46,14 +46,14 @@ class FishingHudTest {
 
     @Test
     void poolFiveWideAndTwoDeepIsOpenWater() {
-        Scene scene = new Scene().fill(-1, 0, Blocks.WATER.defaultBlockState(), 2);
+        final Scene scene = new Scene().fill(-1, 0, Blocks.WATER.defaultBlockState(), 2);
 
         assertTrue(FishingHud.isOpenWater(scene, HOOK));
     }
 
     @Test
     void lilyPadsCountAsOpenAbove() {
-        Scene scene =
+        final Scene scene =
                 new Scene()
                         .fill(-1, 0, Blocks.WATER.defaultBlockState(), 2)
                         .fill(1, 1, Blocks.LILY_PAD.defaultBlockState(), 2);
@@ -64,7 +64,7 @@ class FishingHudTest {
     @Test
     void singleBlockOfWaterIsNotOpenWater() {
         // the reported case: one water block in a hole in the ground
-        Scene scene =
+        final Scene scene =
                 new Scene()
                         .fill(-1, 0, Blocks.DIRT.defaultBlockState(), 2)
                         .set(HOOK, Blocks.WATER.defaultBlockState());
@@ -74,7 +74,7 @@ class FishingHudTest {
 
     @Test
     void waterOneBlockDeepIsNotOpenWater() {
-        Scene scene =
+        final Scene scene =
                 new Scene()
                         .fill(-1, -1, Blocks.STONE.defaultBlockState(), 2)
                         .fill(0, 0, Blocks.WATER.defaultBlockState(), 2);
@@ -84,7 +84,7 @@ class FishingHudTest {
 
     @Test
     void poolNarrowerThanFiveIsNotOpenWater() {
-        Scene scene =
+        final Scene scene =
                 new Scene()
                         .fill(-1, 0, Blocks.STONE.defaultBlockState(), 2)
                         .fill(-1, 0, Blocks.WATER.defaultBlockState(), 1);
@@ -94,7 +94,7 @@ class FishingHudTest {
 
     @Test
     void blockTwoAboveTheBobberBlocksOpenWater() {
-        Scene scene =
+        final Scene scene =
                 new Scene()
                         .fill(-1, 0, Blocks.WATER.defaultBlockState(), 2)
                         .set(new BlockPos(2, 2, 2), Blocks.OAK_LEAVES.defaultBlockState());
@@ -104,7 +104,7 @@ class FishingHudTest {
 
     @Test
     void waterAboveAnAirPocketIsNotOpenWater() {
-        Scene scene = new Scene().fill(-1, 2, Blocks.WATER.defaultBlockState(), 2);
+        final Scene scene = new Scene().fill(-1, 2, Blocks.WATER.defaultBlockState(), 2);
         assertTrue(
                 FishingHud.isOpenWater(scene, HOOK),
                 "water continuing upwards is still open water");
@@ -134,7 +134,7 @@ class FishingHudTest {
     void chancesAlwaysAddUpToOneHundred() {
         for (int tenths = -100; tenths <= 400; tenths++) {
             for (boolean openWater : new boolean[] {true, false}) {
-                int[] chances = FishingHud.getChances(openWater, tenths / 10.0F);
+                final int[] chances = FishingHud.getChances(openWater, tenths / 10.0F);
                 assertEquals(
                         100,
                         chances[0] + chances[1] + chances[2],
@@ -146,34 +146,34 @@ class FishingHudTest {
     private static final class Scene implements BlockGetter {
         private final Map<BlockPos, BlockState> blocks = new HashMap<>();
 
-        Scene fill(int fromY, int toY, BlockState state, int radius) {
+        Scene fill(final int fromY, final int toY, final BlockState state, final int radius) {
             for (int y = fromY; y <= toY; y++) {
                 for (int x = -radius; x <= radius; x++) {
                     for (int z = -radius; z <= radius; z++) {
-                        set(new BlockPos(x, y, z), state);
+                        this.set(new BlockPos(x, y, z), state);
                     }
                 }
             }
             return this;
         }
 
-        Scene set(BlockPos pos, BlockState state) {
-            blocks.put(pos, state);
+        Scene set(final BlockPos pos, final BlockState state) {
+            this.blocks.put(pos, state);
             return this;
         }
 
         @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+        public BlockState getBlockState(final BlockPos pos) {
+            return this.blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
         }
 
         @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
+        public FluidState getFluidState(final BlockPos pos) {
+            return this.getBlockState(pos).getFluidState();
         }
 
         @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
+        public BlockEntity getBlockEntity(final BlockPos pos) {
             return null;
         }
 

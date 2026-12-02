@@ -23,40 +23,48 @@ public class ReachHud implements BasicCoreHudElement<ReachHudConfig> {
 
     @Override
     public TextList getLines() {
-        ReachHudConfig config = getElementConfig();
+        final ReachHudConfig config = this.getElementConfig();
         if (!config.updateOnAttackClick) {
-            wasClickMode = false;
-            attackWasDown = false;
-            return calculateLines(config);
+            this.wasClickMode = false;
+            this.attackWasDown = false;
+            return this.calculateLines(config);
         }
 
-        boolean attackDown = Minecraft.getInstance().options.keyAttack.isDown();
-        if (!wasClickMode || attackDown && !attackWasDown) {
-            cachedLines = calculateLines(config);
+        final boolean attackDown = Minecraft.getInstance().options.keyAttack.isDown();
+        if (!this.wasClickMode || attackDown && !this.attackWasDown) {
+            this.cachedLines = this.calculateLines(config);
         }
 
-        attackWasDown = attackDown;
-        wasClickMode = true;
-        return cachedLines;
+        this.attackWasDown = attackDown;
+        this.wasClickMode = true;
+        return this.cachedLines;
     }
 
-    private TextList calculateLines(ReachHudConfig config) {
-        TextList lines = new TextList();
+    private TextList calculateLines(final ReachHudConfig config) {
+        final TextList lines = new TextList();
 
-        Minecraft client = Minecraft.getInstance();
-        if (client.getCameraEntity() == null) return lines;
-        LocalPlayer player = client.player;
-        if (player == null) return lines;
-        ClientLevel world = client.level;
-        if (world == null) return lines;
+        final Minecraft client = Minecraft.getInstance();
+        if (client.getCameraEntity() == null) {
+            return lines;
+        }
+        final LocalPlayer player = client.player;
+        if (player == null) {
+            return lines;
+        }
+        final ClientLevel world = client.level;
+        if (world == null) {
+            return lines;
+        }
 
-        HitResult hitResult = client.hitResult;
-        if (hitResult == null) return lines;
+        final HitResult hitResult = client.hitResult;
+        if (hitResult == null) {
+            return lines;
+        }
 
         if (hitResult.getType() != HitResult.Type.MISS) {
             if (hitResult.getType() == HitResult.Type.BLOCK) {
-                BlockHitResult blockHitResult = (BlockHitResult) hitResult;
-                Block block = world.getBlockState(blockHitResult.getBlockPos()).getBlock();
+                final BlockHitResult blockHitResult = (BlockHitResult) hitResult;
+                final Block block = world.getBlockState(blockHitResult.getBlockPos()).getBlock();
 
                 if (block != null && block != Blocks.AIR) {
                     if (config.showName) {
@@ -68,8 +76,8 @@ public class ReachHud implements BasicCoreHudElement<ReachHudConfig> {
                     }
                 }
             } else if (hitResult.getType() == HitResult.Type.ENTITY) {
-                EntityHitResult entityHitResult = (EntityHitResult) hitResult;
-                Entity entity = entityHitResult.getEntity();
+                final EntityHitResult entityHitResult = (EntityHitResult) hitResult;
+                final Entity entity = entityHitResult.getEntity();
 
                 if (config.showName) {
                     lines.add(entity.getName().getString());

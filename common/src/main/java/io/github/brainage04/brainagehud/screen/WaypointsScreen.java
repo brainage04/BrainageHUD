@@ -20,6 +20,20 @@ public class WaypointsScreen extends Screen {
     private static final int GREY = 0xFFA0A0A0;
     private static final int BUTTON_WIDTH = 74;
     private static final int BUTTON_GAP = 4;
+    private static final int BUTTON_COUNT = 4;
+    private static final int TOGGLE_COLUMN = 2;
+    private static final int DELETE_COLUMN = 3;
+    private static final int BUTTON_ROW_BOTTOM_OFFSET = 56;
+    private static final int DONE_WIDTH = 200;
+    private static final int BOTTOM_MARGIN = 28;
+    private static final int TITLE_Y = 12;
+    private static final int MESSAGE_OFFSET = 20;
+    private static final int LIST_TOP = 32;
+    private static final int LIST_FOOTER_HEIGHT = 64;
+    private static final int LIST_ITEM_HEIGHT = 24;
+    private static final int LIST_ROW_WIDTH = 300;
+    private static final int HIDDEN_LABEL_GAP = 6;
+    private static final int DETAIL_LINE_OFFSET = 11;
 
     @Nullable private final Screen parent;
     @Nullable private List<Waypoint> waypoints;
@@ -28,111 +42,131 @@ public class WaypointsScreen extends Screen {
     private Button toggleButton;
     private Button deleteButton;
 
-    public WaypointsScreen(@Nullable Screen parent) {
+    public WaypointsScreen(@Nullable final Screen parent) {
         super(Component.literal("Waypoints"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        waypoints = WaypointStore.current().orElse(null);
+        this.waypoints = WaypointStore.current().orElse(null);
 
-        list = addRenderableWidget(new WaypointList(minecraft, width, height - 32 - 64, 32, 24));
-        if (waypoints != null && minecraft.level != null) {
-            list.add(
+        this.list =
+                this.addRenderableWidget(
+                        new WaypointList(
+                                this.minecraft,
+                                this.width,
+                                this.height - LIST_TOP - LIST_FOOTER_HEIGHT,
+                                LIST_TOP,
+                                LIST_ITEM_HEIGHT));
+        if (this.waypoints != null && minecraft.level != null) {
+            this.list.add(
                     new WaypointEntry(
                             WorldCentre.in(minecraft.level.dimension().identifier().toString()),
                             true));
-            waypoints.forEach(waypoint -> list.add(new WaypointEntry(waypoint, false)));
+            this.waypoints.forEach(waypoint -> this.list.add(new WaypointEntry(waypoint, false)));
         }
 
-        int rowWidth = BUTTON_WIDTH * 4 + BUTTON_GAP * 3;
-        int left = (width - rowWidth) / 2;
-        int rowY = height - 56;
-        Button addButton =
-                addRenderableWidget(
-                        Button.builder(Component.literal("Add"), button -> edit(null))
-                                .bounds(left, rowY, BUTTON_WIDTH, 20)
+        final int rowWidth = BUTTON_WIDTH * BUTTON_COUNT + BUTTON_GAP * (BUTTON_COUNT - 1);
+        final int left = (this.width - rowWidth) / 2;
+        final int rowY = this.height - BUTTON_ROW_BOTTOM_OFFSET;
+        final Button addButton =
+                this.addRenderableWidget(
+                        Button.builder(Component.literal("Add"), button -> this.edit(null))
+                                .bounds(left, rowY, BUTTON_WIDTH, Button.DEFAULT_HEIGHT)
                                 .build());
-        addButton.active = waypoints != null;
-        editButton =
-                addRenderableWidget(
+        addButton.active = this.waypoints != null;
+        this.editButton =
+                this.addRenderableWidget(
                         Button.builder(
                                         Component.literal("Edit"),
-                                        button -> selectedOwn().ifPresent(this::edit))
-                                .bounds(left + (BUTTON_WIDTH + BUTTON_GAP), rowY, BUTTON_WIDTH, 20)
-                                .build());
-        toggleButton =
-                addRenderableWidget(
-                        Button.builder(Component.literal("Hide"), button -> toggleSelected())
+                                        button -> this.selectedOwn().ifPresent(this::edit))
                                 .bounds(
-                                        left + (BUTTON_WIDTH + BUTTON_GAP) * 2,
+                                        left + (BUTTON_WIDTH + BUTTON_GAP),
                                         rowY,
                                         BUTTON_WIDTH,
-                                        20)
+                                        Button.DEFAULT_HEIGHT)
                                 .build());
-        deleteButton =
-                addRenderableWidget(
-                        Button.builder(Component.literal("Delete"), button -> deleteSelected())
+        this.toggleButton =
+                this.addRenderableWidget(
+                        Button.builder(Component.literal("Hide"), button -> this.toggleSelected())
                                 .bounds(
-                                        left + (BUTTON_WIDTH + BUTTON_GAP) * 3,
+                                        left + (BUTTON_WIDTH + BUTTON_GAP) * TOGGLE_COLUMN,
                                         rowY,
                                         BUTTON_WIDTH,
-                                        20)
+                                        Button.DEFAULT_HEIGHT)
                                 .build());
-        addRenderableWidget(
-                Button.builder(Component.literal("Done"), button -> onClose())
-                        .bounds((width - 200) / 2, height - 28, 200, 20)
+        this.deleteButton =
+                this.addRenderableWidget(
+                        Button.builder(Component.literal("Delete"), button -> this.deleteSelected())
+                                .bounds(
+                                        left + (BUTTON_WIDTH + BUTTON_GAP) * DELETE_COLUMN,
+                                        rowY,
+                                        BUTTON_WIDTH,
+                                        Button.DEFAULT_HEIGHT)
+                                .build());
+        this.addRenderableWidget(
+                Button.builder(Component.literal("Done"), button -> this.onClose())
+                        .bounds(
+                                (this.width - DONE_WIDTH) / 2,
+                                this.height - BOTTOM_MARGIN,
+                                DONE_WIDTH,
+                                Button.DEFAULT_HEIGHT)
                         .build());
 
-        updateButtons();
+        this.updateButtons();
     }
 
     @Override
     public void extractRenderState(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            final GuiGraphicsExtractor graphics,
+            final int mouseX,
+            final int mouseY,
+            final float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, 12, WHITE);
+        graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, WHITE);
 
-        if (waypoints == null) {
+        if (this.waypoints == null) {
             graphics.centeredText(
-                    font,
+                    this.font,
                     "Waypoints are kept per world. Join a world to manage them.",
-                    width / 2,
-                    height / 2 - 20,
+                    this.width / 2,
+                    this.height / 2 - MESSAGE_OFFSET,
                     GREY);
-        } else if (waypoints.isEmpty()) {
+        } else if (this.waypoints.isEmpty()) {
             graphics.centeredText(
-                    font,
+                    this.font,
                     "No waypoints of your own yet. Press Add, or the Create Waypoint key in game.",
-                    width / 2,
-                    height / 2 - 20,
+                    this.width / 2,
+                    this.height / 2 - MESSAGE_OFFSET,
                     GREY);
         }
     }
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.gui.setScreen(this.parent);
     }
 
     private Optional<Waypoint> selected() {
-        WaypointEntry entry = list.getSelected();
+        final WaypointEntry entry = this.list.getSelected();
         return entry == null ? Optional.empty() : Optional.of(entry.waypoint);
     }
 
     private Optional<Waypoint> selectedOwn() {
-        WaypointEntry entry = list.getSelected();
+        final WaypointEntry entry = this.list.getSelected();
         return entry == null || entry.builtIn ? Optional.empty() : Optional.of(entry.waypoint);
     }
 
-    private void edit(@Nullable Waypoint waypoint) {
+    private void edit(@Nullable final Waypoint waypoint) {
         minecraft.gui.setScreen(new WaypointEditScreen(this, waypoint));
     }
 
     private void toggleSelected() {
-        WaypointEntry entry = list.getSelected();
-        if (entry == null) return;
+        final WaypointEntry entry = this.list.getSelected();
+        if (entry == null) {
+            return;
+        }
 
         entry.waypoint.visible = !entry.waypoint.visible;
         if (entry.builtIn) {
@@ -140,51 +174,60 @@ public class WaypointsScreen extends Screen {
         } else {
             WaypointStore.save();
         }
-        updateButtons();
+        this.updateButtons();
     }
 
     private void deleteSelected() {
-        WaypointEntry entry = list.getSelected();
-        if (entry == null || entry.builtIn) return;
+        final WaypointEntry entry = this.list.getSelected();
+        if (entry == null || entry.builtIn) {
+            return;
+        }
 
         WaypointActions.remove(entry.waypoint.name);
-        list.remove(entry);
-        updateButtons();
+        this.list.remove(entry);
+        this.updateButtons();
     }
 
     private void updateButtons() {
-        Optional<Waypoint> selected = selected();
-        editButton.active = selectedOwn().isPresent();
-        toggleButton.active = selected.isPresent();
-        deleteButton.active = selectedOwn().isPresent();
-        toggleButton.setMessage(
+        final Optional<Waypoint> selected = this.selected();
+        this.editButton.active = this.selectedOwn().isPresent();
+        this.toggleButton.active = selected.isPresent();
+        this.deleteButton.active = this.selectedOwn().isPresent();
+        this.toggleButton.setMessage(
                 Component.literal(
                         selected.map(waypoint -> waypoint.visible).orElse(true) ? "Hide" : "Show"));
     }
 
     private final class WaypointList extends ObjectSelectionList<WaypointEntry> {
-        private WaypointList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
+        private WaypointList(
+                final Minecraft minecraft,
+                final int width,
+                final int height,
+                final int y,
+                final int itemHeight) {
             super(minecraft, width, height, y, itemHeight);
         }
 
-        private void add(WaypointEntry entry) {
-            addEntry(entry);
+        private void add(final WaypointEntry entry) {
+            this.addEntry(entry);
         }
 
-        private void remove(WaypointEntry entry) {
-            removeEntry(entry);
-            setSelected(null);
+        private void remove(final WaypointEntry entry) {
+            this.removeEntry(entry);
+            this.setSelected(null);
         }
 
         @Override
-        public void setSelected(@Nullable WaypointEntry entry) {
+        public void setSelected(@Nullable final WaypointEntry entry) {
             super.setSelected(entry);
-            if (editButton != null) updateButtons();
+            if (WaypointsScreen.this.editButton != null) {
+                WaypointsScreen.this.updateButtons();
+            }
         }
 
         @Override
         public int getRowWidth() {
-            return 300;
+            return LIST_ROW_WIDTH;
         }
     }
 
@@ -193,38 +236,46 @@ public class WaypointsScreen extends Screen {
 
         private final boolean builtIn;
 
-        private WaypointEntry(Waypoint waypoint, boolean builtIn) {
+        private WaypointEntry(final Waypoint waypoint, final boolean builtIn) {
             this.waypoint = waypoint;
             this.builtIn = builtIn;
         }
 
         @Override
         public void extractContent(
-                GuiGraphicsExtractor graphics,
-                int mouseX,
-                int mouseY,
-                boolean hovered,
-                float partialTick) {
-            int x = getContentX() + 2;
-            int y = getContentY() + 1;
-            graphics.text(font, WaypointActions.name(waypoint), x, y, WHITE);
-            if (!waypoint.visible) {
-                graphics.text(font, "(hidden)", x + font.width(waypoint.name) + 6, y, GREY);
-            }
-            String where =
-                    builtIn ? "every dimension" : WaypointActions.dimensionName(waypoint.dimension);
+                final GuiGraphicsExtractor graphics,
+                final int mouseX,
+                final int mouseY,
+                final boolean hovered,
+                final float partialTick) {
+            final int x = this.getContentX() + 2;
+            final int y = this.getContentY() + 1;
             graphics.text(
-                    font,
-                    "%s  %s".formatted(waypoint.pos().toShortString(), where),
+                    WaypointsScreen.this.font, WaypointActions.name(this.waypoint), x, y, WHITE);
+            if (!this.waypoint.visible) {
+                graphics.text(
+                        WaypointsScreen.this.font,
+                        "(hidden)",
+                        x + WaypointsScreen.this.font.width(this.waypoint.name) + HIDDEN_LABEL_GAP,
+                        y,
+                        GREY);
+            }
+            final String where =
+                    this.builtIn
+                            ? "every dimension"
+                            : WaypointActions.dimensionName(this.waypoint.dimension);
+            graphics.text(
+                    WaypointsScreen.this.font,
+                    "%s  %s".formatted(this.waypoint.pos().toShortString(), where),
                     x,
-                    y + 11,
+                    y + DETAIL_LINE_OFFSET,
                     GREY);
         }
 
         @Override
-        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-            if (doubleClick && !builtIn) {
-                edit(waypoint);
+        public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+            if (doubleClick && !this.builtIn) {
+                WaypointsScreen.this.edit(this.waypoint);
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
@@ -232,7 +283,7 @@ public class WaypointsScreen extends Screen {
 
         @Override
         public Component getNarration() {
-            return Component.literal(waypoint.name);
+            return Component.literal(this.waypoint.name);
         }
     }
 }

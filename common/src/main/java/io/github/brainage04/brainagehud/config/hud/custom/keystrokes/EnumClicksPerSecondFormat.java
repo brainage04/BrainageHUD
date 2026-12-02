@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.keystrokes;
 
-public enum ClicksPerSecondFormat {
+public enum EnumClicksPerSecondFormat {
     NONE("None"),
     LEFT_CLICK("Left Click"),
     RIGHT_CLICK("Right Click"),
@@ -8,7 +8,7 @@ public enum ClicksPerSecondFormat {
 
     private final String name;
 
-    ClicksPerSecondFormat(String name) {
+    EnumClicksPerSecondFormat(final String name) {
         this.name = name;
     }
 

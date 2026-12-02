@@ -9,12 +9,16 @@ public class ModClickEvents {
     private static final ClickRateTracker ATTACK = new ClickRateTracker();
     private static final ClickRateTracker USE = new ClickRateTracker();
 
-    public static void onKeyClicked(InputConstants.Key key) {
-        Options options = Minecraft.getInstance().options;
-        long now = System.currentTimeMillis();
+    public static void onKeyClicked(final InputConstants.Key key) {
+        final Options options = Minecraft.getInstance().options;
+        final long now = System.currentTimeMillis();
 
-        if (options.keyAttack.matches(key)) ATTACK.recordClick(now);
-        if (options.keyUse.matches(key)) USE.recordClick(now);
+        if (options.keyAttack.matches(key)) {
+            ATTACK.recordClick(now);
+        }
+        if (options.keyUse.matches(key)) {
+            USE.recordClick(now);
+        }
     }
 
     public static int getAttackClicksPerSecond() {

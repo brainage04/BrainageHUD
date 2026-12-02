@@ -36,22 +36,26 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
     private final HolderLookup.RegistryLookup<T> registryLookup;
 
     public ClientHolderReferenceArgumentType(
-            CommandBuildContext registryAccess, ResourceKey<? extends Registry<T>> registryRef) {
+            final CommandBuildContext registryAccess,
+            final ResourceKey<? extends Registry<T>> registryRef) {
         this.registryRef = registryRef;
         this.registryLookup = registryAccess.lookupOrThrow(registryRef);
     }
 
     public static <T> ClientHolderReferenceArgumentType<T> registryEntry(
-            CommandBuildContext registryAccess, ResourceKey<? extends Registry<T>> registryRef) {
+            final CommandBuildContext registryAccess,
+            final ResourceKey<? extends Registry<T>> registryRef) {
         return new ClientHolderReferenceArgumentType<>(registryAccess, registryRef);
     }
 
     public static <S extends SharedSuggestionProvider, T> Holder.Reference<T> getHolder(
-            CommandContext<S> context, String name, ResourceKey<Registry<T>> registryRef)
+            final CommandContext<S> context,
+            final String name,
+            final ResourceKey<Registry<T>> registryRef)
             throws CommandSyntaxException {
         @SuppressWarnings("unchecked")
-        Holder.Reference<T> reference = context.getArgument(name, Holder.Reference.class);
-        ResourceKey<T> registryKey = reference.key();
+        final Holder.Reference<T> reference = context.getArgument(name, Holder.Reference.class);
+        final ResourceKey<T> registryKey = reference.key();
         if (registryKey.isFor(registryRef)) {
             return reference;
         } else {
@@ -61,19 +65,20 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
     }
 
     public static <S extends SharedSuggestionProvider> Holder.Reference<Enchantment> getEnchantment(
-            CommandContext<S> context, String name) throws CommandSyntaxException {
+            final CommandContext<S> context, final String name) throws CommandSyntaxException {
         return getHolder(context, name, Registries.ENCHANTMENT);
     }
 
     public static <S extends SharedSuggestionProvider> Holder.Reference<Item> getItem(
-            CommandContext<S> context, String name) throws CommandSyntaxException {
+            final CommandContext<S> context, final String name) throws CommandSyntaxException {
         return getHolder(context, name, Registries.ITEM);
     }
 
     @Override
-    public Holder.Reference<T> parse(StringReader stringReader) throws CommandSyntaxException {
-        Identifier identifier = Identifier.read(stringReader);
-        ResourceKey<T> registryKey = ResourceKey.create(this.registryRef, identifier);
+    public Holder.Reference<T> parse(final StringReader stringReader)
+            throws CommandSyntaxException {
+        final Identifier identifier = Identifier.read(stringReader);
+        final ResourceKey<T> registryKey = ResourceKey.create(this.registryRef, identifier);
         return this.registryLookup
                 .get(registryKey)
                 .orElseThrow(
@@ -84,7 +89,7 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(
-            CommandContext<S> context, SuggestionsBuilder builder) {
+            final CommandContext<S> context, final SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggestResource(
                 this.registryLookup.listElementIds().map(ResourceKey::identifier), builder);
     }

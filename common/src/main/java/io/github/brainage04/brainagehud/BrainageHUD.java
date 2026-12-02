@@ -60,7 +60,8 @@ public final class BrainageHUD {
         HudRendererLib.registerHudElement(new ToggleSprintHud());
         HudRendererLib.registerVanillaStatusEffectsHider(
                 () -> {
-                    StatusEffectHudConfig config = ConfigUtils.getConfig().statusEffectHudConfig;
+                    final StatusEffectHudConfig config =
+                            ConfigUtils.getConfig().statusEffectHudConfig;
                     return config.coreSettings.enabled && config.hideVanillaStatusEffects;
                 });
 

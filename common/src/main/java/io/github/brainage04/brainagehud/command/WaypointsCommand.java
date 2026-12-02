@@ -25,11 +25,12 @@ public final class WaypointsCommand {
     private static final String ADD_USAGE = "/waypoints add <name> [<x> <y> <z>]";
     private static final String REMOVE_USAGE = "/waypoints remove <name>";
     private static final String LIST_USAGE = "/waypoints list";
+    private static final int COORDINATE_COUNT = 3;
 
     private WaypointsCommand() {}
 
     public static <S extends SharedSuggestionProvider> void register(
-            CommandDispatcher<S> dispatcher) {
+            final CommandDispatcher<S> dispatcher) {
         dispatcher.register(
                 LiteralArgumentBuilder.<S>literal("waypoints")
                         .executes(context -> openScreen())
@@ -99,26 +100,28 @@ public final class WaypointsCommand {
                         .then(unexpected(USAGE)));
     }
 
-    private static <S> RequiredArgumentBuilder<S, String> unexpected(String usage) {
+    private static <S> RequiredArgumentBuilder<S, String> unexpected(final String usage) {
         return RequiredArgumentBuilder.<S, String>argument(
                         "unexpected", StringArgumentType.greedyString())
                 .executes(context -> usage(usage));
     }
 
-    private static <S> String name(CommandContext<S> context) {
+    private static <S> String name(final CommandContext<S> context) {
         return StringArgumentType.getString(context, "name");
     }
 
-    private static int added(boolean added) {
+    private static int added(final boolean added) {
         return added ? 1 : 0;
     }
 
-    private static int addAt(String name, String coordinates) {
-        String[] words = coordinates.strip().split(" +");
-        if (words.length != 3) return usage(ADD_USAGE);
+    private static int addAt(final String name, final String coordinates) {
+        final String[] words = coordinates.strip().split(" +");
+        if (words.length != COORDINATE_COUNT) {
+            return usage(ADD_USAGE);
+        }
 
-        int[] position = new int[3];
-        for (int axis = 0; axis < 3; axis++) {
+        final int[] position = new int[COORDINATE_COUNT];
+        for (int axis = 0; axis < COORDINATE_COUNT; axis++) {
             try {
                 position[axis] = Integer.parseInt(words[axis]);
             } catch (NumberFormatException exception) {
@@ -132,20 +135,20 @@ public final class WaypointsCommand {
                         .isPresent());
     }
 
-    private static int usage(String usage) {
+    private static int usage(final String usage) {
         ChatFeedback.error("Usage: " + usage);
         return 0;
     }
 
     private static int openScreen() {
-        Minecraft minecraft = Minecraft.getInstance();
+        final Minecraft minecraft = Minecraft.getInstance();
         // the chat screen closes once the command returns, so open the new screen afterwards
         minecraft.schedule(() -> minecraft.setScreenAndShow(new WaypointsScreen(null)));
         return 1;
     }
 
     private static int list() {
-        List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
+        final List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
         if (waypoints.isEmpty()) {
             ChatFeedback.warning("No waypoints in this world. Add one with /waypoints add <name>.");
             return 1;

@@ -8,9 +8,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class PositionHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = 5;
+    private static final int DEFAULT_Y = 5;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Position HUD", true, 5, 5, ElementAnchor.TOP_LEFT);
+            new CoreSettings("Position HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_LEFT);
 
     public boolean showPosition = true;
 
@@ -35,11 +38,11 @@ public class PositionHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

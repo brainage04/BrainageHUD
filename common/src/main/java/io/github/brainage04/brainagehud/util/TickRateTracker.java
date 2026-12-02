@@ -11,6 +11,8 @@ import java.util.ArrayDeque;
  * per-interval rates, keeps irregularly spaced reports correctly weighted.
  */
 public final class TickRateTracker {
+    private static final double NANOS_PER_SECOND = 1_000_000_000.0D;
+
     private record Interval(long ticks, long nanos) {}
 
     private final ArrayDeque<Interval> intervals = new ArrayDeque<>();
@@ -24,48 +26,48 @@ public final class TickRateTracker {
      * Records a game time report received at {@code nowNanos}, keeping at most {@code maxIntervals}
      * intervals. A game time that goes backwards means a different world, so the history restarts.
      */
-    public void record(long gameTime, long nowNanos, int maxIntervals) {
-        if (hasPrevious) {
-            long ticks = gameTime - previousGameTime;
-            long nanos = nowNanos - previousNanos;
+    public void record(final long gameTime, final long nowNanos, final int maxIntervals) {
+        if (this.hasPrevious) {
+            final long ticks = gameTime - this.previousGameTime;
+            final long nanos = nowNanos - this.previousNanos;
 
             if (ticks < 0L || nanos <= 0L) {
-                clearIntervals();
+                this.clearIntervals();
             } else {
-                intervals.addLast(new Interval(ticks, nanos));
-                totalTicks += ticks;
-                totalNanos += nanos;
+                this.intervals.addLast(new Interval(ticks, nanos));
+                this.totalTicks += ticks;
+                this.totalNanos += nanos;
             }
         }
 
-        int limit = Math.max(1, maxIntervals);
-        while (intervals.size() > limit) {
-            Interval oldest = intervals.removeFirst();
-            totalTicks -= oldest.ticks();
-            totalNanos -= oldest.nanos();
+        final int limit = Math.max(1, maxIntervals);
+        while (this.intervals.size() > limit) {
+            final Interval oldest = this.intervals.removeFirst();
+            this.totalTicks -= oldest.ticks();
+            this.totalNanos -= oldest.nanos();
         }
 
-        hasPrevious = true;
-        previousGameTime = gameTime;
-        previousNanos = nowNanos;
+        this.hasPrevious = true;
+        this.previousGameTime = gameTime;
+        this.previousNanos = nowNanos;
     }
 
     public boolean hasRate() {
-        return totalNanos > 0L;
+        return this.totalNanos > 0L;
     }
 
     public double ticksPerSecond() {
-        return hasRate() ? totalTicks * 1_000_000_000.0D / totalNanos : 0.0D;
+        return this.hasRate() ? this.totalTicks * NANOS_PER_SECOND / this.totalNanos : 0.0D;
     }
 
     public void reset() {
-        clearIntervals();
-        hasPrevious = false;
+        this.clearIntervals();
+        this.hasPrevious = false;
     }
 
     private void clearIntervals() {
-        intervals.clear();
-        totalTicks = 0L;
-        totalNanos = 0L;
+        this.intervals.clear();
+        this.totalTicks = 0L;
+        this.totalNanos = 0L;
     }
 }

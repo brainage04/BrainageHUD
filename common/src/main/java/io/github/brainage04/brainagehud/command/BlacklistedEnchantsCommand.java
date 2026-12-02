@@ -13,9 +13,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 public class BlacklistedEnchantsCommand {
-    public static int executeAdd(Holder<Enchantment> enchantmentHolder) {
-        List<String> blacklist = getBlacklist();
-        String enchantmentId = EnchantmentUtils.getEnchantmentId(enchantmentHolder);
+    public static int executeAdd(final Holder<Enchantment> enchantmentHolder) {
+        final List<String> blacklist = getBlacklist();
+        final String enchantmentId = EnchantmentUtils.getEnchantmentId(enchantmentHolder);
 
         if (blacklist.contains(enchantmentId)) {
             ChatFeedback.warning(
@@ -37,7 +37,7 @@ public class BlacklistedEnchantsCommand {
         return 1;
     }
 
-    public static int executeRemove(Holder<Enchantment> enchantmentHolder) {
+    public static int executeRemove(final Holder<Enchantment> enchantmentHolder) {
         if (!getBlacklist().remove(EnchantmentUtils.getEnchantmentId(enchantmentHolder))) {
             ChatFeedback.warning(
                     Component.empty()
@@ -58,14 +58,14 @@ public class BlacklistedEnchantsCommand {
     }
 
     public static int executeQuery() {
-        List<String> blacklist = getBlacklist();
+        final List<String> blacklist = getBlacklist();
         if (blacklist.isEmpty()) {
             ChatFeedback.info("No blacklisted enchantments.");
 
             return 1;
         }
 
-        var enchantmentRegistry =
+        final var enchantmentRegistry =
                 Minecraft.getInstance()
                         .level
                         .registryAccess()
@@ -74,8 +74,8 @@ public class BlacklistedEnchantsCommand {
         ChatFeedback.info("Enchantment blacklist:");
 
         for (String enchantmentId : blacklist) {
-            Identifier identifier = Identifier.tryParse(enchantmentId);
-            Component name =
+            final Identifier identifier = Identifier.tryParse(enchantmentId);
+            final Component name =
                     identifier == null
                             ? Component.literal(enchantmentId)
                             : enchantmentRegistry

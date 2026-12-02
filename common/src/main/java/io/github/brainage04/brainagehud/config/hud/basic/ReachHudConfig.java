@@ -8,9 +8,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class ReachHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = 0;
+    private static final int DEFAULT_Y = 30;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Reach HUD", true, 0, 30, ElementAnchor.CENTER);
+            new CoreSettings("Reach HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.CENTER);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
@@ -22,11 +25,11 @@ public class ReachHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

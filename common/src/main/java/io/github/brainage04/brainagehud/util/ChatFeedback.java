@@ -12,52 +12,54 @@ public final class ChatFeedback {
 
     private ChatFeedback() {}
 
-    public static void info(Component message) {
+    public static void info(final Component message) {
         send(Component.empty().append(PREFIX).append(body(ChatFormatting.WHITE, message)));
     }
 
-    public static void info(String message) {
+    public static void info(final String message) {
         info(Component.literal(message));
     }
 
-    public static void success(Component message) {
+    public static void success(final Component message) {
         send(Component.empty().append(PREFIX).append(body(ChatFormatting.GREEN, message)));
     }
 
-    public static void success(String message) {
+    public static void success(final String message) {
         success(Component.literal(message));
     }
 
-    public static void warning(Component message) {
+    public static void warning(final Component message) {
         send(Component.empty().append(PREFIX).append(body(ChatFormatting.YELLOW, message)));
     }
 
-    public static void warning(String message) {
+    public static void warning(final String message) {
         warning(Component.literal(message));
     }
 
-    public static void error(Component message) {
+    public static void error(final Component message) {
         send(Component.empty().append(PREFIX).append(body(ChatFormatting.RED, message)));
     }
 
-    public static void error(String message) {
+    public static void error(final String message) {
         error(Component.literal(message));
     }
 
-    public static void detail(Component message) {
+    public static void detail(final Component message) {
         send(body(ChatFormatting.WHITE, message));
     }
 
-    public static void detail(String message) {
+    public static void detail(final String message) {
         detail(Component.literal(message));
     }
 
-    private static Component body(ChatFormatting colour, Component message) {
+    private static Component body(final ChatFormatting colour, final Component message) {
         return Component.empty().withStyle(colour).append(message);
     }
 
-    private static void send(Component message) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null) minecraft.player.sendSystemMessage(message);
+    private static void send(final Component message) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) {
+            minecraft.player.sendSystemMessage(message);
+        }
     }
 }

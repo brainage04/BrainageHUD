@@ -17,13 +17,15 @@ import net.minecraft.world.item.Items;
 public class ProjectileHud implements BasicCoreHudElement<ProjectileHudConfig> {
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return lines;
+        final TextList lines = new TextList();
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return lines;
+        }
 
-        ProjectileHudConfig config = getElementConfig();
-        List<ItemStack> slots = InventoryCounter.slots(player);
-        TextList rows = new TextList();
+        final ProjectileHudConfig config = this.getElementConfig();
+        final List<ItemStack> slots = InventoryCounter.slots(player);
+        final TextList rows = new TextList();
         add(rows, slots, config, config.showArrows, "Arrows", stack -> stack.is(ItemTags.ARROWS));
         add(
                 rows,
@@ -54,16 +56,19 @@ public class ProjectileHud implements BasicCoreHudElement<ProjectileHudConfig> {
     }
 
     private static void add(
-            TextList lines,
-            List<ItemStack> slots,
-            ProjectileHudConfig config,
-            boolean shown,
-            String label,
-            Predicate<ItemStack> matches) {
-        if (!shown) return;
-        InventoryCounter.Count count = InventoryCounter.count(slots, matches);
-        if (count.total() > 0)
+            final TextList lines,
+            final List<ItemStack> slots,
+            final ProjectileHudConfig config,
+            final boolean shown,
+            final String label,
+            final Predicate<ItemStack> matches) {
+        if (!shown) {
+            return;
+        }
+        final InventoryCounter.Count count = InventoryCounter.count(slots, matches);
+        if (count.total() > 0) {
             lines.add(InventoryCounter.format(label, count, config.showSlotCounts));
+        }
     }
 
     @Override

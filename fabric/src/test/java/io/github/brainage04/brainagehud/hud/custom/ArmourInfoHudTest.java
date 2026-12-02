@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
-import io.github.brainage04.brainagehud.config.hud.custom.armour_info.DurabilityFormat;
+import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import java.text.DecimalFormatSymbols;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -20,16 +20,16 @@ class ArmourInfoHudTest {
 
     @Test
     void formatsRemainingDurabilityRatherThanDamageTaken() {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.set(DataComponents.MAX_DAMAGE, 200);
         sword.setDamageValue(50);
-        ArmourInfoHudConfig config = new ArmourInfoHudConfig();
+        final ArmourInfoHudConfig config = new ArmourInfoHudConfig();
 
         assertEquals("150", ArmourInfoHud.generateItemInfo(sword, config));
-        config.durabilityFormat = DurabilityFormat.BOTH_NUMBERS;
+        config.durabilityFormat = EnumDurabilityFormat.BOTH_NUMBERS;
         config.showItemNames = true;
         assertEquals("Diamond Sword: 150 / 200", ArmourInfoHud.generateItemInfo(sword, config));
-        config.durabilityFormat = DurabilityFormat.PERCENTAGE;
+        config.durabilityFormat = EnumDurabilityFormat.PERCENTAGE;
         assertEquals(
                 "Diamond Sword: 75"
                         + DecimalFormatSymbols.getInstance().getDecimalSeparator()
@@ -39,9 +39,9 @@ class ArmourInfoHudTest {
 
     @Test
     void hidingDurabilityDoesNotLeaveAPunctuationSuffix() {
-        ArmourInfoHudConfig config = new ArmourInfoHudConfig();
+        final ArmourInfoHudConfig config = new ArmourInfoHudConfig();
         config.showItemNames = true;
-        config.durabilityFormat = DurabilityFormat.NONE;
+        config.durabilityFormat = EnumDurabilityFormat.NONE;
 
         assertEquals(
                 "Diamond Sword",
@@ -53,9 +53,9 @@ class ArmourInfoHudTest {
 
     @Test
     void nonDamageableItemsHaveOnlyTheirName() {
-        ArmourInfoHudConfig config = new ArmourInfoHudConfig();
+        final ArmourInfoHudConfig config = new ArmourInfoHudConfig();
         config.showItemNames = true;
-        config.durabilityFormat = DurabilityFormat.PERCENTAGE;
+        config.durabilityFormat = EnumDurabilityFormat.PERCENTAGE;
 
         assertEquals("Stone", ArmourInfoHud.generateItemInfo(new ItemStack(Items.STONE), config));
     }

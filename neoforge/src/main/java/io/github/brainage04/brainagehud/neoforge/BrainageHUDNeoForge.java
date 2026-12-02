@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @Mod(value = BrainageHUD.MOD_ID, dist = Dist.CLIENT)
 public final class BrainageHUDNeoForge {
-    public BrainageHUDNeoForge(ModContainer container) {
+    public BrainageHUDNeoForge(final ModContainer container) {
         BrainageHUD.initialize();
         container.registerExtensionPoint(
                 IConfigScreenFactory.class,

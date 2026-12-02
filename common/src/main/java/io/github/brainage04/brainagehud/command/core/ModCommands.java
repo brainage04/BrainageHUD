@@ -24,7 +24,7 @@ public final class ModCommands {
     private ModCommands() {}
 
     public static <S extends SharedSuggestionProvider> void registerClientCommands(
-            CommandDispatcher<S> dispatcher, CommandBuildContext registryAccess) {
+            final CommandDispatcher<S> dispatcher, final CommandBuildContext registryAccess) {
         dispatcher.register(
                 LiteralArgumentBuilder.<S>literal("getenchantinfo")
                         .then(
@@ -126,7 +126,7 @@ public final class ModCommands {
                                                                         context, "amount")))));
     }
 
-    private static int setFullbright(float amount) {
+    private static int setFullbright(final float amount) {
         ConfigUtils.getConfig().qualityOfLifeConfig.fullbright = amount;
         ConfigUtils.saveConfig();
 
@@ -135,7 +135,7 @@ public final class ModCommands {
         return 1;
     }
 
-    static String formatFullbright(float amount) {
+    static String formatFullbright(final float amount) {
         return new BigDecimal(Float.toString(amount)).stripTrailingZeros().toPlainString();
     }
 }

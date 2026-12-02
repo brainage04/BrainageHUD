@@ -7,19 +7,20 @@ public final class ClickRateTracker {
 
     private final LongArrayFIFOQueue clickTimes = new LongArrayFIFOQueue();
 
-    public void recordClick(long nowMillis) {
-        clickTimes.enqueue(nowMillis);
-        expire(nowMillis);
+    public void recordClick(final long nowMillis) {
+        this.clickTimes.enqueue(nowMillis);
+        this.expire(nowMillis);
     }
 
-    public int clicksPerSecond(long nowMillis) {
-        expire(nowMillis);
-        return clickTimes.size();
+    public int clicksPerSecond(final long nowMillis) {
+        this.expire(nowMillis);
+        return this.clickTimes.size();
     }
 
-    private void expire(long nowMillis) {
-        while (!clickTimes.isEmpty() && nowMillis - clickTimes.firstLong() >= WINDOW_MILLIS) {
-            clickTimes.dequeueLong();
+    private void expire(final long nowMillis) {
+        while (!this.clickTimes.isEmpty()
+                && nowMillis - this.clickTimes.firstLong() >= WINDOW_MILLIS) {
+            this.clickTimes.dequeueLong();
         }
     }
 }

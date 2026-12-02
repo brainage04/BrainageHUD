@@ -1,12 +1,13 @@
 package io.github.brainage04.brainagehud.util;
 
-import io.github.brainage04.brainagehud.mixin.MixinMinecraft;
+import io.github.brainage04.brainagehud.mixin.MinecraftMixin;
 import java.time.Duration;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import net.minecraft.client.Minecraft;
 
 public class TimerUtils {
+    private static final long NANOS_PER_MILLISECOND = 1_000_000L;
     private static double gpuUsage = 0;
     private static long gpuTimeNanos = 0;
     private static long gpuLastUpdated = System.currentTimeMillis();
@@ -15,16 +16,16 @@ public class TimerUtils {
     private static long cpuLastUpdated = System.currentTimeMillis();
     private static long cpuTimeNanos = getProcessCpuTimeNanos();
 
-    public static OptionalLong getGpuUsage(int millisecondsBetweenUpdates) {
+    public static OptionalLong getGpuUsage(final int millisecondsBetweenUpdates) {
         updateGpu(millisecondsBetweenUpdates);
         return gpuTimeNanos == 0 ? OptionalLong.empty() : OptionalLong.of((long) gpuUsage);
     }
 
-    public static OptionalDouble getGpuFrameTimeMillis(int millisecondsBetweenUpdates) {
+    public static OptionalDouble getGpuFrameTimeMillis(final int millisecondsBetweenUpdates) {
         updateGpu(millisecondsBetweenUpdates);
         return gpuTimeNanos == 0
                 ? OptionalDouble.empty()
-                : OptionalDouble.of(gpuTimeNanos / 1_000_000.0D);
+                : OptionalDouble.of(gpuTimeNanos / (double) NANOS_PER_MILLISECOND);
     }
 
     /**
@@ -32,24 +33,24 @@ public class TimerUtils {
      * to get that utilization. It averages the GPU time of the last few frames, and reads 0 until a
      * frame has been measured.
      */
-    private static void updateGpu(int millisecondsBetweenUpdates) {
-        long now = System.currentTimeMillis();
+    private static void updateGpu(final int millisecondsBetweenUpdates) {
+        final long now = System.currentTimeMillis();
         if (now - gpuLastUpdated > millisecondsBetweenUpdates) {
-            Minecraft minecraft = Minecraft.getInstance();
+            final Minecraft minecraft = Minecraft.getInstance();
             gpuUsage = minecraft.getGpuUtilization();
-            gpuTimeNanos = ((MixinMinecraft) minecraft).brainagehud$getTimerQuery().get();
+            gpuTimeNanos = ((MinecraftMixin) minecraft).brainagehud$getTimerQuery().get();
             gpuLastUpdated = now;
         }
     }
 
-    public static long getCpuUsage(int millisecondsBetweenUpdates) {
-        long now = System.currentTimeMillis();
+    public static long getCpuUsage(final int millisecondsBetweenUpdates) {
+        final long now = System.currentTimeMillis();
         if (now - cpuLastUpdated > millisecondsBetweenUpdates) {
-            long currentCpuTimeNanos = getProcessCpuTimeNanos();
-            long elapsedNanos = (now - cpuLastUpdated) * 1_000_000L;
+            final long currentCpuTimeNanos = getProcessCpuTimeNanos();
+            final long elapsedNanos = (now - cpuLastUpdated) * NANOS_PER_MILLISECOND;
             cpuUsage =
                     (currentCpuTimeNanos - cpuTimeNanos)
-                            * 100L
+                            * MathUtils.PERCENT_SCALE
                             / (elapsedNanos * Runtime.getRuntime().availableProcessors());
             cpuTimeNanos = currentCpuTimeNanos;
             cpuLastUpdated = now;

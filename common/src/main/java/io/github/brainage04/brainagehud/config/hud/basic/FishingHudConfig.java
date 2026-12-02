@@ -7,17 +7,20 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class FishingHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = 0;
+    private static final int DEFAULT_Y = 60;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Fishing HUD", true, 0, 60, ElementAnchor.CENTER);
+            new CoreSettings("Fishing HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.CENTER);
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

@@ -15,14 +15,16 @@ import net.minecraft.network.chat.Component;
 public class ToggleSprintHud implements BasicCoreHudElement<ToggleSprintHudConfig> {
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
+        final TextList lines = new TextList();
 
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        if (player == null) return lines;
+        final Minecraft minecraft = Minecraft.getInstance();
+        final LocalPlayer player = minecraft.player;
+        if (player == null) {
+            return lines;
+        }
 
-        if (getElementConfig().showInternalValues) {
-            Options options = minecraft.options;
+        if (this.getElementConfig().showInternalValues) {
+            final Options options = minecraft.options;
             lines.add(internalValues("Sprint", options.toggleSprint().get(), options.keySprint));
             lines.add(internalValues("Sneak", options.toggleCrouch().get(), options.keyShift));
         }
@@ -52,7 +54,8 @@ public class ToggleSprintHud implements BasicCoreHudElement<ToggleSprintHudConfi
         return lines;
     }
 
-    private static Component internalValues(String name, boolean toggle, KeyMapping key) {
+    private static Component internalValues(
+            final String name, final boolean toggle, final KeyMapping key) {
         return Component.literal("%s: toggle %s, key down %s".formatted(name, toggle, key.isDown()))
                 .withStyle(ChatFormatting.GRAY);
     }

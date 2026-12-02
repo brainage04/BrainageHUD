@@ -5,6 +5,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** A user-created waypoint in one dimension of one world. Serialised with Gson. */
 public final class Waypoint {
+    private static final double BLOCK_CENTRE_OFFSET = 0.5D;
+
     public String name;
     public int x;
     public int y;
@@ -16,7 +18,8 @@ public final class Waypoint {
 
     public boolean visible = true;
 
-    public Waypoint(String name, BlockPos pos, String dimension, int colour) {
+    public Waypoint(
+            final String name, final BlockPos pos, final String dimension, final int colour) {
         this.name = name;
         this.x = pos.getX();
         this.y = pos.getY();
@@ -32,10 +35,10 @@ public final class Waypoint {
     private Waypoint() {}
 
     public BlockPos pos() {
-        return new BlockPos(x, y, z);
+        return new BlockPos(this.x, this.y, this.z);
     }
 
     public Vec3 standingPosition() {
-        return new Vec3(x + 0.5D, y, z + 0.5D);
+        return new Vec3(this.x + BLOCK_CENTRE_OFFSET, this.y, this.z + BLOCK_CENTRE_OFFSET);
     }
 }

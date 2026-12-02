@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagehud.config.hud.custom.armour_info;
 
-public enum DurabilityFormat {
+public enum EnumDurabilityFormat {
     NONE("None"),
     FIRST_NUMBER("First Number"),
     BOTH_NUMBERS("Both Numbers"),
@@ -8,7 +8,7 @@ public enum DurabilityFormat {
 
     private final String name;
 
-    DurabilityFormat(String name) {
+    EnumDurabilityFormat(final String name) {
         this.name = name;
     }
 

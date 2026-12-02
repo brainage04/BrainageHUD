@@ -20,9 +20,9 @@ public class MixinLightmapRenderStateExtractor {
     // TAIL is the return after the state is fully extracted, not the early "nothing changed"
     // returns.
     @Inject(method = "extract", at = @At("TAIL"))
-    private void brainagehud$applyFullbright(
-            LightmapRenderState state, float partialTicks, CallbackInfo ci) {
-        float amount = getConfig().qualityOfLifeConfig.fullbright;
+    private void extract$applyFullbright(
+            final LightmapRenderState state, final float partialTicks, final CallbackInfo ci) {
+        final float amount = getConfig().qualityOfLifeConfig.fullbright;
         if (amount > 0) {
             state.ambientColor =
                     new Vector3f(state.ambientColor)

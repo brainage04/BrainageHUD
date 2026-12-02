@@ -7,9 +7,12 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class DateTimeHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = -77;
+    private static final int DEFAULT_Y = 5;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Date/Time HUD", true, -77, 5, ElementAnchor.TOP_RIGHT);
+            new CoreSettings("Date/Time HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showDate = true;
     public boolean showTime = true;
@@ -18,11 +21,11 @@ public class DateTimeHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

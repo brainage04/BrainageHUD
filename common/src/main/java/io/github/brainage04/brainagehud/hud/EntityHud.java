@@ -13,7 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
 public class EntityHud implements BasicCoreHudElement<EntityHudConfig> {
-    enum Group {
+    enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
         AMBIENT("Ambient"),
@@ -22,11 +22,11 @@ public class EntityHud implements BasicCoreHudElement<EntityHudConfig> {
 
         final String label;
 
-        Group(String label) {
+        EnumGroup(final String label) {
             this.label = label;
         }
 
-        static Group of(MobCategory category) {
+        static EnumGroup of(final MobCategory category) {
             return switch (category) {
                 case CREATURE -> CREATURES;
                 case WATER_CREATURE, UNDERGROUND_WATER_CREATURE, WATER_AMBIENT, AXOLOTLS ->
@@ -40,30 +40,37 @@ public class EntityHud implements BasicCoreHudElement<EntityHudConfig> {
 
     @Override
     public TextList getLines() {
-        TextList lines = new TextList();
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return lines;
+        final TextList lines = new TextList();
+        final ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return lines;
+        }
 
-        Map<Group, Integer> counts = new EnumMap<>(Group.class);
+        final Map<EnumGroup, Integer> counts = new EnumMap<>(EnumGroup.class);
         int total = 0;
         for (Entity entity : level.entitiesForRendering()) {
-            counts.merge(Group.of(entity.getType().getCategory()), 1, Integer::sum);
+            counts.merge(EnumGroup.of(entity.getType().getCategory()), 1, Integer::sum);
             total++;
         }
 
-        EntityHudConfig config = getElementConfig();
+        final EntityHudConfig config = this.getElementConfig();
         lines.add("Entities: %d".formatted(total));
-        addGroup(lines, counts, Group.CREATURES, config.showCreatures);
-        addGroup(lines, counts, Group.WATER_CREATURES, config.showWaterCreatures);
-        addGroup(lines, counts, Group.AMBIENT, config.showAmbient);
-        addGroup(lines, counts, Group.MONSTERS, config.showMonsters);
-        addGroup(lines, counts, Group.OTHERS, config.showOthers);
+        addGroup(lines, counts, EnumGroup.CREATURES, config.showCreatures);
+        addGroup(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
+        addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
+        addGroup(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
+        addGroup(lines, counts, EnumGroup.OTHERS, config.showOthers);
         return lines;
     }
 
     private static void addGroup(
-            TextList lines, Map<Group, Integer> counts, Group group, boolean shown) {
-        if (shown) lines.add("  %s: %d".formatted(group.label, counts.getOrDefault(group, 0)));
+            final TextList lines,
+            final Map<EnumGroup, Integer> counts,
+            final EnumGroup group,
+            final boolean shown) {
+        if (shown) {
+            lines.add("  %s: %d".formatted(group.label, counts.getOrDefault(group, 0)));
+        }
     }
 
     @Override

@@ -7,9 +7,13 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class EnchantInfoHudConfig implements ICoreSettingsContainer {
+    private static final int DEFAULT_X = 150;
+    private static final int DEFAULT_Y = 5;
+
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
-            new CoreSettings("Enchant Info HUD", true, 150, 5, ElementAnchor.TOP_LEFT);
+            new CoreSettings(
+                    "Enchant Info HUD", true, DEFAULT_X, DEFAULT_Y, ElementAnchor.TOP_LEFT);
 
     public boolean showItemName = true;
     @ConfigEntry.Gui.Tooltip public boolean compactMode = true;
@@ -20,11 +24,11 @@ public class EnchantInfoHudConfig implements ICoreSettingsContainer {
 
     @Override
     public CoreSettings getCoreSettings() {
-        return coreSettings;
+        return this.coreSettings;
     }
 
     @Override
-    public void setCoreSettings(CoreSettings coreSettings) {
+    public void setCoreSettings(final CoreSettings coreSettings) {
         this.coreSettings = coreSettings;
     }
 }

@@ -16,9 +16,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 
 public class GetEnchantInfoCommand {
     public static void sendEnchantmentInfo(
-            HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
-            Holder<Enchantment> enchantmentHolder) {
-        Enchantment enchantment = enchantmentHolder.value();
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final Holder<Enchantment> enchantmentHolder) {
+        final Enchantment enchantment = enchantmentHolder.value();
 
         ChatFeedback.info(
                 Component.literal("Enchant info for ")
@@ -51,28 +51,34 @@ public class GetEnchantInfoCommand {
     }
 
     public static List<Holder.Reference<Enchantment>> findMatches(
-            HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry, String query) {
-        String normalisedQuery = query.toLowerCase(Locale.ROOT);
-        List<Holder.Reference<Enchantment>> potentialMatches = new ArrayList<>();
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final String query) {
+        final String normalisedQuery = query.toLowerCase(Locale.ROOT);
+        final List<Holder.Reference<Enchantment>> potentialMatches = new ArrayList<>();
 
         for (Holder.Reference<Enchantment> enchantment :
                 enchantmentRegistry.listElements().toList()) {
-            String name =
+            final String name =
                     EnchantmentUtils.getEnchantmentName(enchantment)
                             .getString()
                             .toLowerCase(Locale.ROOT);
 
-            if (name.equals(normalisedQuery)) return List.of(enchantment);
+            if (name.equals(normalisedQuery)) {
+                return List.of(enchantment);
+            }
 
-            if (name.contains(normalisedQuery)) potentialMatches.add(enchantment);
+            if (name.contains(normalisedQuery)) {
+                potentialMatches.add(enchantment);
+            }
         }
 
         return potentialMatches;
     }
 
-    public static int execute(String desiredEnchantmentString) {
-        HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry = getEnchantmentRegistry();
-        List<Holder.Reference<Enchantment>> matches =
+    public static int execute(final String desiredEnchantmentString) {
+        final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry =
+                getEnchantmentRegistry();
+        final List<Holder.Reference<Enchantment>> matches =
                 findMatches(enchantmentRegistry, desiredEnchantmentString);
 
         if (matches.size() == 1) {
@@ -100,16 +106,16 @@ public class GetEnchantInfoCommand {
         return 1;
     }
 
-    public static int execute(Holder<Enchantment> enchantmentHolder) {
+    public static int execute(final Holder<Enchantment> enchantmentHolder) {
         sendEnchantmentInfo(getEnchantmentRegistry(), enchantmentHolder);
 
         return 1;
     }
 
     private static Component joinIncompatibleEnchantmentNames(
-            HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
-            Holder<Enchantment> baseEnchantment) {
-        List<Component> conflicts =
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final Holder<Enchantment> baseEnchantment) {
+        final List<Component> conflicts =
                 enchantmentRegistry
                         .listElements()
                         .filter(enchantment -> enchantment.value() != baseEnchantment.value())
@@ -122,11 +128,13 @@ public class GetEnchantInfoCommand {
         return conflicts.isEmpty() ? Component.literal("N/A") : joinNames(conflicts);
     }
 
-    private static Component joinNames(List<Component> names) {
-        MutableComponent text = Component.empty();
+    private static Component joinNames(final List<Component> names) {
+        final MutableComponent text = Component.empty();
 
         for (int i = 0; i < names.size(); i++) {
-            if (i > 0) text.append(", ");
+            if (i > 0) {
+                text.append(", ");
+            }
 
             text.append(names.get(i));
         }

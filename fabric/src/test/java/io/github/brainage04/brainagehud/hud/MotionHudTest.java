@@ -11,7 +11,7 @@ class MotionHudTest {
 
     @Test
     void convertsActualDisplacementToBlocksPerSecond() {
-        MotionHudConfig config = new MotionHudConfig();
+        final MotionHudConfig config = new MotionHudConfig();
         config.decimalPlaces = 2;
         config.showBlocksPerTick = false;
 
@@ -22,7 +22,7 @@ class MotionHudTest {
 
     @Test
     void optionalTickValueUsesTheSameDisplacement() {
-        MotionHudConfig config = new MotionHudConfig();
+        final MotionHudConfig config = new MotionHudConfig();
         config.decimalPlaces = 2;
         config.showBlocksPerTick = true;
 

@@ -24,7 +24,7 @@ class ModCommandsTest {
 
     @BeforeAll
     static void registerCommands() {
-        HolderLookup.Provider registries =
+        final HolderLookup.Provider registries =
                 HolderLookup.Provider.create(
                         Stream.of(TestEnchantments.registry(), BuiltInRegistries.ITEM));
         dispatcher = new CommandDispatcher<>();
@@ -69,21 +69,21 @@ class ModCommandsTest {
         assertEquals("-0.25", ModCommands.formatFullbright(-0.25F));
     }
 
-    private static List<String> parsedNodes(String command) {
-        ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
+    private static List<String> parsedNodes(final String command) {
+        final ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
         assertTrue(
                 parse.getExceptions().isEmpty() && !parse.getReader().canRead(),
                 () -> command + " did not parse: " + parse.getExceptions());
 
-        CommandContextBuilder<SharedSuggestionProvider> context = parse.getContext();
+        final CommandContextBuilder<SharedSuggestionProvider> context = parse.getContext();
         return context.getNodes().stream()
                 .map(ParsedCommandNode::getNode)
                 .map(node -> node.getName())
                 .toList();
     }
 
-    private static boolean isExecutable(String command) {
-        ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
+    private static boolean isExecutable(final String command) {
+        final ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
         return !parse.getReader().canRead() && parse.getContext().getCommand() != null;
     }
 }

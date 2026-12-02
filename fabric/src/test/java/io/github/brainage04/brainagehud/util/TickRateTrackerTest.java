@@ -11,7 +11,7 @@ class TickRateTrackerTest {
 
     @Test
     void needsTwoReportsBeforeItHasARate() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
 
         tracker.record(1000L, 0L, 3);
 
@@ -20,7 +20,7 @@ class TickRateTrackerTest {
 
     @Test
     void measuresHowFastTheServerActuallyTicks() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
 
         for (int report = 0; report <= 3; report++) {
             tracker.record(1000L + report * 20L, report * 2L * SECOND, 3);
@@ -31,7 +31,7 @@ class TickRateTrackerTest {
 
     @Test
     void weightsIrregularReportsByElapsedTime() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
 
         tracker.record(0L, 0L, 5);
         tracker.record(20L, SECOND, 5);
@@ -44,7 +44,7 @@ class TickRateTrackerTest {
 
     @Test
     void forgetsOlderIntervalsWhenTheWindowShrinks() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
 
         for (int report = 0; report <= 10; report++) {
             tracker.record(report * 20L, report * 2L * SECOND, 30);
@@ -57,7 +57,7 @@ class TickRateTrackerTest {
 
     @Test
     void restartsWhenGameTimeGoesBackwards() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
         tracker.record(100_000L, 0L, 3);
         tracker.record(100_010L, SECOND, 3);
 
@@ -71,7 +71,7 @@ class TickRateTrackerTest {
 
     @Test
     void resetDiscardsThePreviousReport() {
-        TickRateTracker tracker = new TickRateTracker();
+        final TickRateTracker tracker = new TickRateTracker();
         tracker.record(0L, 0L, 3);
         tracker.record(20L, SECOND, 3);
 

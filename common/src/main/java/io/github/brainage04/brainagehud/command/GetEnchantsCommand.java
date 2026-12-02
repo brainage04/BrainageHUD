@@ -16,16 +16,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 public class GetEnchantsCommand {
-    public static int execute(ItemStack itemStack) {
-        HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry =
+    public static int execute(final ItemStack itemStack) {
+        final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry =
                 Minecraft.getInstance()
                         .level
                         .registryAccess()
                         .lookupOrThrow(Registries.ENCHANTMENT);
-        List<String> blacklist =
+        final List<String> blacklist =
                 ConfigUtils.getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
 
-        List<Holder.Reference<Enchantment>> acceptableEnchantments = new ArrayList<>();
+        final List<Holder.Reference<Enchantment>> acceptableEnchantments = new ArrayList<>();
         enchantmentRegistry
                 .listElements()
                 .filter(
@@ -40,8 +40,8 @@ public class GetEnchantsCommand {
             return 1;
         }
 
-        List<List<Holder.Reference<Enchantment>>> conflictGroups = new ArrayList<>();
-        List<Holder.Reference<Enchantment>> unconflictedEnchantments = new ArrayList<>();
+        final List<List<Holder.Reference<Enchantment>>> conflictGroups = new ArrayList<>();
+        final List<Holder.Reference<Enchantment>> unconflictedEnchantments = new ArrayList<>();
         for (List<Holder.Reference<Enchantment>> group :
                 EnchantmentUtils.groupConflictingEnchantments(acceptableEnchantments)) {
             if (group.size() == 1) {
@@ -84,7 +84,7 @@ public class GetEnchantsCommand {
         return 1;
     }
 
-    public static int execute(Holder<Item> item) {
+    public static int execute(final Holder<Item> item) {
         return execute(item.value().getDefaultInstance());
     }
 
