@@ -27,6 +27,12 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
      */
     private static final float HELD_SHADOW_OFF_PROGRESS = 0.5F;
 
+    /** The empty column after a label's last glyph: each glyph advances by its ink width plus one. */
+    private static final int TRAILING_ADVANCE = 1;
+
+    /** The rows of a text line below a capital's ink: the line is 9 rows, the ink 7. */
+    private static final int SPARE_LINE_ROWS = 2;
+
     private record KeyStrokesItem(
             @Nullable KeyMapping key, String name, int x, int y, int width, int height) {}
 
@@ -229,12 +235,17 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                     keyStrokesItem.name,
                     posX
                             + keyStrokesItem.x
-                            + (keyStrokesItem.width / 2)
-                            - (renderer.width(keyStrokesItem.name) / 2),
+                            + Math.floorDiv(
+                                    keyStrokesItem.width
+                                            - (renderer.width(keyStrokesItem.name)
+                                                    - TRAILING_ADVANCE),
+                                    2),
                     posY
                             + keyStrokesItem.y
-                            + (keyStrokesItem.height / 2)
-                            - (renderer.lineHeight / 2),
+                            + Math.floorDiv(
+                                    keyStrokesItem.height
+                                            - (renderer.lineHeight - SPARE_LINE_ROWS),
+                                    2),
                     textColour,
                     textShadow);
         }
