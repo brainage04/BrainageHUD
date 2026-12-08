@@ -27,19 +27,25 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
      */
     private static final float HELD_SHADOW_OFF_PROGRESS = 0.5F;
 
-    /** The empty column after a label's last glyph: each glyph advances by its ink width plus one. */
+    /**
+     * The empty column after a label's last glyph: each glyph advances by its ink width plus one
+     * ({@code BitmapProvider}), so {@code Font.width} is the ink and this column. The default font's
+     * figure.
+     */
     private static final int TRAILING_ADVANCE = 1;
 
-    /** The rows of a text line below a capital's ink: the line is 9 rows, the ink 7. */
+    /**
+     * The rows of a text line below a capital's ink: {@code Font.lineHeight} is 9 and a capital's ink
+     * is 7 rows. The default font's figure.
+     */
     private static final int SPARE_LINE_ROWS = 2;
 
     /**
-     * A cap's side and the gap between caps. A capital's ink is 5 columns by 7 rows, so an odd side
-     * centres it exactly, and 21 * 3 + 3 * 2 = 69 is the width of two 33-pixel buttons and the gap.
+     * A cap's side. A capital's ink is 5 columns by 7 rows, so an odd side leaves an even number of
+     * spare pixels and centres it exactly. With the default padding of 2 the space bar and the clicks
+     * row are 67 wide and carry labels with an odd ink width, so they centre exactly too.
      */
-    private static final int KEY_SIZE = 21;
-
-    private static final int KEY_GAP = 3;
+    static final int KEY_SIZE = 21;
 
     private record KeyStrokesItem(
             @Nullable KeyMapping key, String name, int x, int y, int width, int height) {}
@@ -62,6 +68,26 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
             new IdentityHashMap<>();
     private long renderFrame;
 
+    /** The left mouse button's width: one and a half caps and half the gap. */
+    static int leftButtonWidth(int keySize, int padding) {
+        return (int) (keySize * 1.5 + (double) padding / 2);
+    }
+
+    /** Three caps and two gaps: the width of the space bar and the clicks row. */
+    static int rowWidth(int keySize, int padding) {
+        return keySize * 3 + padding * 2;
+    }
+
+    /** Where a label starts inside its cap: its ink, without the trailing advance, centred. */
+    static int labelX(int capWidth, int labelWidth) {
+        return Math.floorDiv(capWidth - (labelWidth - TRAILING_ADVANCE), 2);
+    }
+
+    /** Where a label's line starts inside its cap: the 7 rows of a capital's ink centred. */
+    static int labelY(int capHeight, int lineHeight) {
+        return Math.floorDiv(capHeight - (lineHeight - SPARE_LINE_ROWS), 2);
+    }
+
     private static List<KeyStrokesItem> getKeyStrokesItems(KeystrokesHudConfig settings) {
         int keySize = KEY_SIZE;
 
@@ -70,7 +96,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
         List<KeyStrokesItem> keystrokesList = new ArrayList<>(List.of());
 
-        int elementPadding = KEY_GAP;
+        int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
 
         if (settings.showWasd) {
             keystrokesList.add(
@@ -119,30 +145,29 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                             "_____",
                             x1,
                             y1,
-                            keySize * 3 + elementPadding * 2,
+                            rowWidth(keySize, elementPadding),
                             keySize));
 
             y1 += keySize + elementPadding;
         }
 
         if (settings.showMouseButtons) {
+            int leftButton = leftButtonWidth(keySize, elementPadding);
             keystrokesList.add(
                     new KeyStrokesItem(
                             Minecraft.getInstance().options.keyAttack,
                             "LMB",
                             x1,
                             y1,
-                            (int) (keySize * 1.5 + (double) elementPadding / 2),
+                            leftButton,
                             keySize));
             keystrokesList.add(
                     new KeyStrokesItem(
                             Minecraft.getInstance().options.keyUse,
                             "RMB",
-                            x1
-                                    + (int) (keySize * 1.5 + (double) elementPadding / 2)
-                                    + elementPadding,
+                            x1 + leftButton + elementPadding,
                             y1,
-                            (int) (keySize * 1.5 + (double) elementPadding / 2),
+                            rowWidth(keySize, elementPadding) - leftButton - elementPadding,
                             keySize));
 
             y1 += keySize + elementPadding;
@@ -165,7 +190,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
             keystrokesList.add(
                     new KeyStrokesItem(
-                            null, cpsString, x1, y1, keySize * 3 + elementPadding * 2, keySize));
+                            null, cpsString, x1, y1, rowWidth(keySize, elementPadding), keySize));
         }
 
         return keystrokesList;
@@ -243,17 +268,10 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                     keyStrokesItem.name,
                     posX
                             + keyStrokesItem.x
-                            + Math.floorDiv(
-                                    keyStrokesItem.width
-                                            - (renderer.width(keyStrokesItem.name)
-                                                    - TRAILING_ADVANCE),
-                                    2),
+                            + labelX(keyStrokesItem.width, renderer.width(keyStrokesItem.name)),
                     posY
                             + keyStrokesItem.y
-                            + Math.floorDiv(
-                                    keyStrokesItem.height
-                                            - (renderer.lineHeight - SPARE_LINE_ROWS),
-                                    2),
+                            + labelY(keyStrokesItem.height, renderer.lineHeight),
                     textColour,
                     textShadow);
         }
