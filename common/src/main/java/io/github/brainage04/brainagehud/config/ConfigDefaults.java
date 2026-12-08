@@ -58,6 +58,13 @@ public final class ConfigDefaults {
     public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 100;
 
+    /**
+     * The Keystrokes HUD's own padding override, on by default. With 21-pixel keys it makes the
+     * space bar and the clicks row 69 wide and both mouse buttons 33 wide, so every label is
+     * centred exactly. The global padding is 2, which leaves LMB one pixel off-centre.
+     */
+    public static final int KEYSTROKES_HUD_DEFAULT_KEY_PADDING = 3;
+
     public static final int WAYPOINT_DEFAULT_WORLD_CENTRE_COLOUR = 0xFFFFFF;
     public static final int WAYPOINT_MIN_LABEL_SCALE_PERCENT = 50;
     public static final int WAYPOINT_MAX_LABEL_SCALE_PERCENT = 200;
