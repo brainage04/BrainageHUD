@@ -33,6 +33,14 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
     /** The rows of a text line below a capital's ink: the line is 9 rows, the ink 7. */
     private static final int SPARE_LINE_ROWS = 2;
 
+    /**
+     * A cap's side and the gap between caps. A capital's ink is 5 columns by 7 rows, so an odd side
+     * centres it exactly, and 21 * 3 + 3 * 2 = 69 is the width of two 33-pixel buttons and the gap.
+     */
+    private static final int KEY_SIZE = 21;
+
+    private static final int KEY_GAP = 3;
+
     private record KeyStrokesItem(
             @Nullable KeyMapping key, String name, int x, int y, int width, int height) {}
 
@@ -55,14 +63,14 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
     private long renderFrame;
 
     private static List<KeyStrokesItem> getKeyStrokesItems(KeystrokesHudConfig settings) {
-        int keySize = 20;
+        int keySize = KEY_SIZE;
 
         int x1 = 0;
         int y1 = 0;
 
         List<KeyStrokesItem> keystrokesList = new ArrayList<>(List.of());
 
-        int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
+        int elementPadding = KEY_GAP;
 
         if (settings.showWasd) {
             keystrokesList.add(
