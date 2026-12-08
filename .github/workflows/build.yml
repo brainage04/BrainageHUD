@@ -1,3 +1,4 @@
+# Build and GameTest checks for every change. Per-mod settings live in gradle.properties.
 name: build
 
 on:
@@ -11,24 +12,25 @@ on:
         required: false
         type: boolean
         default: true
+      record_client_gametests:
+        description: Record client GameTests
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-mod-build.yml@v3.1.2
-    with:
-      prepare_siblings: HudRendererLib
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-mod-build.yml@v3.8.0
 
   client-gametests:
-    if: ${{ vars.RUN_CLIENT_GAMETESTS != 'false' && (github.event_name != 'workflow_dispatch' || inputs.run_client_gametests) }}
-    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-client-gametests.yml@v3.1.2
+    if: ${{ vars.RUN_CLIENT_GAMETESTS != 'false' && (github.event_name != 'workflow_dispatch' || inputs.run_client_gametests || inputs.record_client_gametests) }}
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-client-gametests.yml@v3.8.0
     with:
-      prepare_siblings: HudRendererLib
       run_client_gametests: ${{ github.event_name != 'workflow_dispatch' || inputs.run_client_gametests }}
+      record_client_gametests: ${{ github.event_name == 'workflow_dispatch' && inputs.record_client_gametests }}
 
   production-gametests:
-    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-production-gametests.yml@v3.1.2
-    with:
-      prepare_siblings: HudRendererLib
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-production-gametests.yml@v3.8.0
