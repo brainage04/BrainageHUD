@@ -3,10 +3,12 @@ package io.github.brainage04.brainagehud.hud.custom;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
+import io.github.brainage04.hudrendererlib.config.overrides.core.IntegerOverride;
 import org.junit.jupiter.api.Test;
 
 class KeystrokesHudTest {
-    private static final int DEFAULT_PADDING = 2;
+    private static final int GLOBAL_PADDING = 2;
     private static final int LINE_HEIGHT = 9;
 
     @Test
@@ -50,8 +52,26 @@ class KeystrokesHudTest {
     }
 
     @Test
-    void theDefaultPaddingGivesA32PixelLeftButtonInA67PixelRow() {
-        assertEquals(67, KeystrokesHud.rowWidth(KeystrokesHud.KEY_SIZE, DEFAULT_PADDING));
-        assertEquals(32, KeystrokesHud.leftButtonWidth(KeystrokesHud.KEY_SIZE, DEFAULT_PADDING));
+    void theGlobalPaddingOf2GivesA32PixelLeftButtonInA67PixelRow() {
+        assertEquals(67, KeystrokesHud.rowWidth(KeystrokesHud.KEY_SIZE, GLOBAL_PADDING));
+        assertEquals(32, KeystrokesHud.leftButtonWidth(KeystrokesHud.KEY_SIZE, GLOBAL_PADDING));
+    }
+
+    @Test
+    void theDefaultKeystrokesLayoutCentresLmbAndRmbExactly() {
+        IntegerOverride padding = new KeystrokesHudConfig().coreSettings.elementOverrides.padding;
+        assertTrue(padding.enabled);
+        int row = KeystrokesHud.rowWidth(KeystrokesHud.KEY_SIZE, padding.value);
+        int left = KeystrokesHud.leftButtonWidth(KeystrokesHud.KEY_SIZE, padding.value);
+        int right = row - left - padding.value;
+        int lmbAdvance = 18;
+
+        assertEquals(3, padding.value);
+        assertEquals(33, left);
+        assertEquals(33, right);
+        for (int button : new int[] {left, right}) {
+            int margin = KeystrokesHud.labelX(button, lmbAdvance);
+            assertEquals(margin, button - (lmbAdvance - 1) - margin);
+        }
     }
 }

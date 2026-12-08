@@ -42,8 +42,9 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
     /**
      * A cap's side. A capital's ink is 5 columns by 7 rows, so an odd side leaves an even number of
-     * spare pixels and centres it exactly. With the default padding of 2 the space bar and the clicks
-     * row are 67 wide and carry labels with an odd ink width, so they centre exactly too.
+     * spare pixels and centres it exactly. The space bar and the clicks row are odd wide at any padding
+     * and carry labels with an odd ink width, so they centre exactly too. The mouse buttons do at
+     * padding 3, the element's default ({@code KeystrokesHudConfig.DEFAULT_KEY_PADDING}).
      */
     static final int KEY_SIZE = 21;
 
