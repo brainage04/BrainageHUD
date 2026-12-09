@@ -4,18 +4,25 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.IntegerOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class KeystrokesHudConfig implements ICoreSettingsContainer {
-    @ConfigEntry.Gui.CollapsibleObject
-    public CoreSettings coreSettings =
-            new CoreSettings(
-                    "Keystrokes HUD",
-                    true,
-                    ConfigDefaults.KEYSTROKES_HUD_DEFAULT_X,
-                    ConfigDefaults.KEYSTROKES_HUD_DEFAULT_Y,
-                    ElementAnchor.TOP_RIGHT);
+    @ConfigEntry.Gui.CollapsibleObject public CoreSettings coreSettings = defaultCoreSettings();
+
+    private static CoreSettings defaultCoreSettings() {
+        final CoreSettings settings =
+                new CoreSettings(
+                        "Keystrokes HUD",
+                        true,
+                        ConfigDefaults.KEYSTROKES_HUD_DEFAULT_X,
+                        ConfigDefaults.KEYSTROKES_HUD_DEFAULT_Y,
+                        ElementAnchor.TOP_RIGHT);
+        settings.elementOverrides.padding =
+                new IntegerOverride(true, ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_PADDING);
+        return settings;
+    }
 
     @ConfigEntry.BoundedDiscrete(
             min = ConfigDefaults.KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY,

@@ -10,16 +10,17 @@ import io.github.brainage04.hudrendererlib.hud.core.CoreHudElement;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 
 public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
-    private static final int KEY_SIZE = 20;
     private static final int SPACE_BAR_KEY_COUNT = 3;
     private static final double MOUSE_BUTTON_WIDTH_IN_KEYS = 1.5;
 
@@ -31,7 +32,29 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
      */
     private static final float HELD_SHADOW_OFF_PROGRESS = 0.5F;
 
-    private record KeyStrokesItem(
+    /**
+     * The empty column after a label's last glyph: each glyph advances by its ink width plus one
+     * ({@code BitmapProvider}), so {@code Font.width} is the ink and this column. The default
+     * font's figure.
+     */
+    private static final int TRAILING_ADVANCE = 1;
+
+    /**
+     * The rows of a text line below a capital's ink: {@code Font.lineHeight} is 9 and a capital's
+     * ink is 7 rows. The default font's figure.
+     */
+    private static final int SPARE_LINE_ROWS = 2;
+
+    /**
+     * A cap's side. A capital's ink is 5 columns by 7 rows, so an odd side leaves an even number of
+     * spare pixels and centres it exactly. The space bar and the clicks row are odd wide at any
+     * padding and carry labels with an odd ink width, so they centre exactly too. The mouse buttons
+     * do at padding 3, the element's default ({@code
+     * ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_PADDING}).
+     */
+    static final int KEY_SIZE = 21;
+
+    record KeyStrokesItem(
             @Nullable KeyMapping key, String name, int x, int y, int width, int height) {}
 
     private static final class KeyTransition {
@@ -52,7 +75,84 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
             new IdentityHashMap<>();
     private long renderFrame;
 
+    /** The left mouse button's width: one and a half caps and half the gap. */
+    static int leftButtonWidth(final int keySize, final int padding) {
+        return (int) (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS + (double) padding / 2);
+    }
+
+    /** Three caps and two gaps: the width of the space bar and the clicks row. */
+    static int rowWidth(final int keySize, final int padding) {
+        return keySize * SPACE_BAR_KEY_COUNT + padding * 2;
+    }
+
+    /** Where a label starts inside its cap: its ink, without the trailing advance, centred. */
+    static int labelX(final int capWidth, final int labelWidth) {
+        return Math.floorDiv(capWidth - (labelWidth - TRAILING_ADVANCE), 2);
+    }
+
+    /** Where a label's line starts inside its cap: the 7 rows of a capital's ink centred. */
+    static int labelY(final int capHeight, final int lineHeight) {
+        return Math.floorDiv(capHeight - (lineHeight - SPARE_LINE_ROWS), 2);
+    }
+
+    /** The key ids {@link #layout} asks its lookup for. */
+    static final String UP = "up";
+
+    static final String LEFT = "left";
+    static final String DOWN = "down";
+    static final String RIGHT = "right";
+    static final String JUMP = "jump";
+    static final String ATTACK = "attack";
+    static final String USE = "use";
+
+    private static KeyMapping keyMapping(final String id) {
+        final Options options = Minecraft.getInstance().options;
+        return switch (id) {
+            case UP -> options.keyUp;
+            case LEFT -> options.keyLeft;
+            case DOWN -> options.keyDown;
+            case RIGHT -> options.keyRight;
+            case JUMP -> options.keyJump;
+            case ATTACK -> options.keyAttack;
+            case USE -> options.keyUse;
+            default -> throw new IllegalArgumentException(id);
+        };
+    }
+
+    private static String clicksPerSecondText(final EnumClicksPerSecondFormat format) {
+        return switch (format) {
+            case LEFT_CLICK -> "%d CPS".formatted(ModClickEvents.getAttackClicksPerSecond());
+            case RIGHT_CLICK -> "%d CPS (R)".formatted(ModClickEvents.getUseClicksPerSecond());
+            case BOTH ->
+                    "%d | %d CPS"
+                            .formatted(
+                                    ModClickEvents.getAttackClicksPerSecond(),
+                                    ModClickEvents.getUseClicksPerSecond());
+            default -> "";
+        };
+    }
+
     private static List<KeyStrokesItem> getKeyStrokesItems(final KeystrokesHudConfig settings) {
+        final String cps =
+                settings.clicksPerSecondFormat == EnumClicksPerSecondFormat.NONE
+                        ? null
+                        : clicksPerSecondText(settings.clicksPerSecondFormat);
+        return layout(KeystrokesHud::keyMapping, settings, cps);
+    }
+
+    /**
+     * The key caps, in the HUD's own coordinates: {@code keys} gives each id's key mapping, the
+     * padding is the element's ({@link HudRendererLib#getPadding}), and a {@code null} {@code cps}
+     * leaves the clicks row out. It reads nothing from the game.
+     */
+    static List<KeyStrokesItem> layout(
+            final Function<String, KeyMapping> keys,
+            final KeystrokesHudConfig settings,
+            @Nullable final String cps) {
+        final int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
+        final boolean showWasd = settings.showWasd;
+        final boolean showSpace = settings.showSpace;
+        final boolean showMouseButtons = settings.showMouseButtons;
         final int keySize = KEY_SIZE;
 
         final int x1 = 0;
@@ -60,12 +160,10 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
         final List<KeyStrokesItem> keystrokesList = new ArrayList<>(List.of());
 
-        final int elementPadding = HudRendererLib.getPadding(settings.coreSettings);
-
-        if (settings.showWasd) {
+        if (showWasd) {
             keystrokesList.add(
                     new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyUp,
+                            keys.apply(UP),
                             "W",
                             x1 + keySize + elementPadding,
                             y1,
@@ -74,17 +172,10 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
 
             y1 += keySize + elementPadding;
 
+            keystrokesList.add(new KeyStrokesItem(keys.apply(LEFT), "A", x1, y1, keySize, keySize));
             keystrokesList.add(
                     new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyLeft,
-                            "A",
-                            x1,
-                            y1,
-                            keySize,
-                            keySize));
-            keystrokesList.add(
-                    new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyDown,
+                            keys.apply(DOWN),
                             "S",
                             x1 + keySize + elementPadding,
                             y1,
@@ -92,7 +183,7 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                             keySize));
             keystrokesList.add(
                     new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyRight,
+                            keys.apply(RIGHT),
                             "D",
                             x1 + (keySize + elementPadding) * 2,
                             y1,
@@ -102,71 +193,39 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
             y1 += keySize + elementPadding;
         }
 
-        if (settings.showSpace) {
+        if (showSpace) {
             keystrokesList.add(
                     new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyJump,
+                            keys.apply(JUMP),
                             "_____",
                             x1,
                             y1,
-                            keySize * SPACE_BAR_KEY_COUNT + elementPadding * 2,
+                            rowWidth(keySize, elementPadding),
                             keySize));
 
             y1 += keySize + elementPadding;
         }
 
-        if (settings.showMouseButtons) {
+        if (showMouseButtons) {
+            final int leftButton = leftButtonWidth(keySize, elementPadding);
+            keystrokesList.add(
+                    new KeyStrokesItem(keys.apply(ATTACK), "LMB", x1, y1, leftButton, keySize));
             keystrokesList.add(
                     new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyAttack,
-                            "LMB",
-                            x1,
-                            y1,
-                            (int)
-                                    (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
-                                            + (double) elementPadding / 2),
-                            keySize));
-            keystrokesList.add(
-                    new KeyStrokesItem(
-                            Minecraft.getInstance().options.keyUse,
+                            keys.apply(USE),
                             "RMB",
-                            x1
-                                    + (int)
-                                            (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
-                                                    + (double) elementPadding / 2)
-                                    + elementPadding,
+                            x1 + leftButton + elementPadding,
                             y1,
-                            (int)
-                                    (keySize * MOUSE_BUTTON_WIDTH_IN_KEYS
-                                            + (double) elementPadding / 2),
+                            rowWidth(keySize, elementPadding) - leftButton - elementPadding,
                             keySize));
 
             y1 += keySize + elementPadding;
         }
 
-        if (settings.clicksPerSecondFormat != EnumClicksPerSecondFormat.NONE) {
-            final String cpsString =
-                    switch (settings.clicksPerSecondFormat) {
-                        case LEFT_CLICK ->
-                                "%d CPS".formatted(ModClickEvents.getAttackClicksPerSecond());
-                        case RIGHT_CLICK ->
-                                "%d CPS (R)".formatted(ModClickEvents.getUseClicksPerSecond());
-                        case BOTH ->
-                                "%d | %d CPS"
-                                        .formatted(
-                                                ModClickEvents.getAttackClicksPerSecond(),
-                                                ModClickEvents.getUseClicksPerSecond());
-                        default -> "";
-                    };
-
+        if (cps != null) {
             keystrokesList.add(
                     new KeyStrokesItem(
-                            null,
-                            cpsString,
-                            x1,
-                            y1,
-                            keySize * SPACE_BAR_KEY_COUNT + elementPadding * 2,
-                            keySize));
+                            null, cps, x1, y1, rowWidth(keySize, elementPadding), keySize));
         }
 
         return keystrokesList;
@@ -247,12 +306,8 @@ public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
                     keyStrokesItem.name,
                     posX
                             + keyStrokesItem.x
-                            + (keyStrokesItem.width / 2)
-                            - (renderer.width(keyStrokesItem.name) / 2),
-                    posY
-                            + keyStrokesItem.y
-                            + (keyStrokesItem.height / 2)
-                            - (renderer.lineHeight / 2),
+                            + labelX(keyStrokesItem.width, renderer.width(keyStrokesItem.name)),
+                    posY + keyStrokesItem.y + labelY(keyStrokesItem.height, renderer.lineHeight),
                     textColour,
                     textShadow);
         }

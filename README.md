@@ -19,7 +19,7 @@ Motion and Entity are off by default; turn them on in the config editor. Every e
 - **Reach HUD**: the name, distance and coordinates of the block or entity you are looking at.
 - **Toggle Sprint HUD**: whether you are walking, sneaking or sprinting, and whether that is vanilla or toggled. It can also show the game's toggle setting and the key state, for debugging.
 - **Armour Info HUD**: durability, names and icons of your armour and the items in your hands.
-- **Keystrokes HUD**: WASD, Space and the mouse buttons as they are pressed, and your clicks per second.
+- **Keystrokes HUD**: WASD, Space and the mouse buttons as they are pressed, and your clicks per second. The keys are 21 pixels wide with a 3-pixel gap, which centres every label exactly. The gap is this element's own padding override (Element Overrides, Padding), on by default at 3. Turn it off to use the global padding (2 by default), which leaves LMB one pixel off-centre. A saved config keeps the padding it already has.
 - **Enchant Info HUD**: the held item's enchantments and the enchantments it could still get (see [Enchant Info](#enchant-info)).
 - **Status Effect HUD**: your active status effects with their icons, levels and how long each has left.
 - **Fishing HUD**: while your bobber is out, whether it is in open water (which decides whether treasure can be caught) and the chance of catching a fish, treasure or junk.
