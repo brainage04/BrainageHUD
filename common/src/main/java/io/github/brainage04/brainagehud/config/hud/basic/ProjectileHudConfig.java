@@ -1,0 +1,36 @@
+package io.github.brainage04.brainagehud.config.hud.basic;
+
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import me.shedaniel.autoconfig.annotation.ConfigEntry;
+
+@SuppressWarnings("CanBeFinal")
+public class ProjectileHudConfig implements ICoreSettingsContainer {
+    @ConfigEntry.Gui.CollapsibleObject
+    public CoreSettings coreSettings =
+            new CoreSettings(
+                    "Projectile HUD",
+                    true,
+                    ConfigDefaults.PROJECTILE_HUD_DEFAULT_X,
+                    ConfigDefaults.PROJECTILE_HUD_DEFAULT_Y,
+                    ElementAnchor.BOTTOM_RIGHT);
+
+    public boolean showArrows = true;
+    public boolean showSnowballs = true;
+    public boolean showEggs = true;
+    public boolean showEnderPearls = true;
+    public boolean showWindCharges = true;
+    @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
+
+    @Override
+    public CoreSettings getCoreSettings() {
+        return this.coreSettings;
+    }
+
+    @Override
+    public void setCoreSettings(final CoreSettings coreSettings) {
+        this.coreSettings = coreSettings;
+    }
+}

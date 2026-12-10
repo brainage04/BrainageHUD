@@ -1,0 +1,107 @@
+package io.github.brainage04.brainagehud.hud;
+
+import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
+
+import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
+import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.TextList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+
+public class ReachHud implements BasicCoreHudElement<ReachHudConfig> {
+    private TextList cachedLines = new TextList();
+    private boolean attackWasDown;
+    private boolean wasClickMode;
+
+    @Override
+    public TextList getLines() {
+        final ReachHudConfig config = this.getElementConfig();
+        if (!config.updateOnAttackClick) {
+            this.wasClickMode = false;
+            this.attackWasDown = false;
+            return this.calculateLines(config);
+        }
+
+        final boolean attackDown = Minecraft.getInstance().options.keyAttack.isDown();
+        if (!this.wasClickMode || attackDown && !this.attackWasDown) {
+            this.cachedLines = this.calculateLines(config);
+        }
+
+        this.attackWasDown = attackDown;
+        this.wasClickMode = true;
+        return this.cachedLines;
+    }
+
+    private TextList calculateLines(final ReachHudConfig config) {
+        final TextList lines = new TextList();
+
+        final Minecraft client = Minecraft.getInstance();
+        if (client.getCameraEntity() == null) {
+            return lines;
+        }
+        final LocalPlayer player = client.player;
+        if (player == null) {
+            return lines;
+        }
+        final ClientLevel world = client.level;
+        if (world == null) {
+            return lines;
+        }
+
+        final HitResult hitResult = client.hitResult;
+        if (hitResult == null) {
+            return lines;
+        }
+
+        if (hitResult.getType() != HitResult.Type.MISS) {
+            if (hitResult.getType() == HitResult.Type.BLOCK) {
+                final BlockHitResult blockHitResult = (BlockHitResult) hitResult;
+                final Block block = world.getBlockState(blockHitResult.getBlockPos()).getBlock();
+
+                if (block != null && block != Blocks.AIR) {
+                    if (config.showName) {
+                        lines.add(block.getName().getString());
+                    }
+
+                    if (config.showCoordinates) {
+                        lines.add(blockHitResult.getBlockPos().toShortString());
+                    }
+                }
+            } else if (hitResult.getType() == HitResult.Type.ENTITY) {
+                final EntityHitResult entityHitResult = (EntityHitResult) hitResult;
+                final Entity entity = entityHitResult.getEntity();
+
+                if (config.showName) {
+                    lines.add(entity.getName().getString());
+                }
+
+                if (config.showCoordinates) {
+                    lines.add(entity.blockPosition().toShortString());
+                }
+            }
+
+            lines.add(
+                    "%s blocks"
+                            .formatted(
+                                    MathUtils.roundDecimalPlaces(
+                                            player.getEyePosition()
+                                                    .distanceTo(hitResult.getLocation()),
+                                            config.decimalPlaces)));
+        }
+
+        return lines;
+    }
+
+    @Override
+    public ReachHudConfig getElementConfig() {
+        return getConfig().reachHudConfig;
+    }
+}

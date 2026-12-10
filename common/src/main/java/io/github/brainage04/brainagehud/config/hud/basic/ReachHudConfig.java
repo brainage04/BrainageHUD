@@ -1,0 +1,38 @@
+package io.github.brainage04.brainagehud.config.hud.basic;
+
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
+import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import me.shedaniel.autoconfig.annotation.ConfigEntry;
+
+@SuppressWarnings("CanBeFinal")
+public class ReachHudConfig implements ICoreSettingsContainer {
+    @ConfigEntry.Gui.CollapsibleObject
+    public CoreSettings coreSettings =
+            new CoreSettings(
+                    "Reach HUD",
+                    true,
+                    ConfigDefaults.REACH_HUD_DEFAULT_X,
+                    ConfigDefaults.REACH_HUD_DEFAULT_Y,
+                    ElementAnchor.CENTER);
+
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    public int decimalPlaces = 2;
+
+    public boolean showName = true;
+    public boolean showCoordinates = true;
+    @ConfigEntry.Gui.Tooltip public boolean updateOnAttackClick = false;
+
+    @Override
+    public CoreSettings getCoreSettings() {
+        return this.coreSettings;
+    }
+
+    @Override
+    public void setCoreSettings(final CoreSettings coreSettings) {
+        this.coreSettings = coreSettings;
+    }
+}
