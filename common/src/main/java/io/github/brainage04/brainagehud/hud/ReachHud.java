@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-public class ReachHud implements BasicCoreHudElement<ReachHudConfig> {
+public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
     private TextList cachedLines = new TextList();
     private boolean attackWasDown;
     private boolean wasClickMode;

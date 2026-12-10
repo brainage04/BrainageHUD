@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ToggleSprintHudConfig;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
@@ -12,7 +12,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-public class ToggleSprintHud implements BasicCoreHudElement<ToggleSprintHudConfig> {
+public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConfig> {
     @Override
     public TextList getLines() {
         final TextList lines = new TextList();

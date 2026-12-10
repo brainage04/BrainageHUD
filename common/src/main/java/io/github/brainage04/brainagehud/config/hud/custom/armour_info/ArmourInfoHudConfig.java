@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.custom.armour_info;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -16,7 +16,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,
-                    ElementAnchor.BOTTOM_RIGHT);
+                    EnumElementAnchor.BOTTOM_RIGHT);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;

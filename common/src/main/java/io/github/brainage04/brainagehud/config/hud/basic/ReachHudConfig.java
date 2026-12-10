@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -16,7 +16,7 @@ public class ReachHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.REACH_HUD_DEFAULT_X,
                     ConfigDefaults.REACH_HUD_DEFAULT_Y,
-                    ElementAnchor.CENTER);
+                    EnumElementAnchor.CENTER);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)

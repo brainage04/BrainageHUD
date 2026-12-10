@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ProjectileHudConfig;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -14,7 +14,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class ProjectileHud implements BasicCoreHudElement<ProjectileHudConfig> {
+public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> {
     @Override
     public TextList getLines() {
         final TextList lines = new TextList();

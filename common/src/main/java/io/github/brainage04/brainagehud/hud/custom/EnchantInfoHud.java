@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
 import io.github.brainage04.brainagehud.util.EnchantmentUtils;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,7 +30,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * line and the missing enchantments on another, without maximum levels, so that a panel that was
  * one line per enchantment becomes at most three lines tall.
  */
-public class EnchantInfoHud implements BasicCoreHudElement<EnchantInfoHudConfig> {
+public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig> {
     /**
      * The longest compact line in characters. Compact lines are wrapped between their parts beyond
      * this, so that a long missing list cannot run off the screen at the usual GUI scales.

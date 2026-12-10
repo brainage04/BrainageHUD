@@ -5,7 +5,7 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -13,7 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-public class NetworkHud implements BasicCoreHudElement<NetworkHudConfig> {
+public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     private static final long EXCELLENT_PING_LIMIT_MILLIS = 50L;
     private static final long GOOD_PING_LIMIT_MILLIS = 100L;
     private static final long MODERATE_PING_LIMIT_MILLIS = 200L;

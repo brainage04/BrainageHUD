@@ -5,13 +5,13 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.brainagehud.util.TimerUtils;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import net.minecraft.client.Minecraft;
 
-public class PerformanceHud implements BasicCoreHudElement<PerformanceHudConfig> {
+public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig> {
     private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
     private static final int USAGE_UPDATE_INTERVAL_MILLIS = 500;
 

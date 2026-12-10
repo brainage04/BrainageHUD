@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.material.FluidState;
  * result, so the client's {@link FishingHook#isOpenWaterFishing()} is always {@code true}. This
  * element repeats the server's check against the client's copy of the world instead.
  */
-public class FishingHud implements BasicCoreHudElement<FishingHudConfig> {
+public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
     private static final String NOT_IN_WATER = "Bobber: not in water";
     private static final String OPEN_WATER = "Open water: yes";
     private static final String NOT_OPEN_WATER =

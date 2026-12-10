@@ -6,8 +6,8 @@ import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfo
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
-import io.github.brainage04.hudrendererlib.hud.core.CoreHudElement;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public class ArmourInfoHud implements CoreHudElement<ArmourInfoHudConfig> {
+public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int MAX_DISPLAYED_ITEMS = 6;
     private static final int ITEM_ICON_SIZE = 16;
     private static final int TEXT_OFFSET_Y = 5;

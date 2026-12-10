@@ -2,8 +2,6 @@
 
 This page covers only what differs from [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md).
 
-Run Gradle with `heavy --mem 6G`.
-
 The client-only mod has unit tests in `fabric/src/test` and a Fabric production client GameTest in `fabric/src/gametest`. The client scenario starts and stops its own dedicated-server fixture. NeoForge server GameTests are disabled, and `build` still compiles and packages both loaders.
 
 ## Recordings

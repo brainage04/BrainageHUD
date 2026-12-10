@@ -2,7 +2,7 @@ package io.github.brainage04.brainagehud.config.hud.custom.keystrokes;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.IntegerOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -18,7 +18,7 @@ public class KeystrokesHudConfig implements ICoreSettingsContainer {
                         true,
                         ConfigDefaults.KEYSTROKES_HUD_DEFAULT_X,
                         ConfigDefaults.KEYSTROKES_HUD_DEFAULT_Y,
-                        ElementAnchor.TOP_RIGHT);
+                        EnumElementAnchor.TOP_RIGHT);
         settings.elementOverrides.padding =
                 new IntegerOverride(true, ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_PADDING);
         return settings;

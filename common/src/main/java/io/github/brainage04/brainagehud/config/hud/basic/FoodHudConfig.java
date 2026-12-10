@@ -2,7 +2,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -15,7 +15,7 @@ public class FoodHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.FOOD_HUD_DEFAULT_X,
                     ConfigDefaults.FOOD_HUD_DEFAULT_Y,
-                    ElementAnchor.BOTTOM_RIGHT);
+                    EnumElementAnchor.BOTTOM_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 

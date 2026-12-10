@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
-import io.github.brainage04.hudrendererlib.hud.core.BasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 
-public class PositionHud implements BasicCoreHudElement<PositionHudConfig> {
+public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final float FULL_TURN_DEGREES = 360.0F;
     private static final float HALF_TURN_DEGREES = 180.0F;
     private static final float YAW_SECTOR_DEGREES = 45.0F;

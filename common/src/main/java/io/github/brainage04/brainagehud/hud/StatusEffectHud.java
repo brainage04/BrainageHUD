@@ -7,8 +7,8 @@ import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
-import io.github.brainage04.hudrendererlib.hud.core.CoreHudElement;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +25,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 
-public class StatusEffectHud implements CoreHudElement<StatusEffectHudConfig> {
+public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     /**
      * The vanilla effect sprite's size: exactly two text lines, so the name and time left span the
      * icon.

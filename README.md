@@ -49,7 +49,7 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 
 The other keys are in the BrainageHUD category of the controls screen.
 
-## Configuration
+## Config
 
 Every setting is in the config editor, grouped by the editor's own categories. Each category with settings of its own is collapsed below.
 
@@ -61,7 +61,7 @@ Every HUD element has the same Core Settings:
 - **Element Anchor**
 - **Element Name**
 
-Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#configuration):
+Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
 - **Text Colour**
 - **Text Shadows**
@@ -227,7 +227,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <details>
 <summary>Status Effect HUD</summary>
 
-- **Hide Vanilla Status Effects**: hides the game's own status effect icons while this HUD is on, which is the default. Turning off Show Vanilla Status Effects in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#configuration) hides them everywhere
+- **Hide Vanilla Status Effects**: hides the game's own status effect icons while this HUD is on, which is the default. Turning off Show Vanilla Status Effects in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) hides them everywhere
 - **Show Durations**
 - **Show Icons**
 
@@ -268,6 +268,7 @@ The ping measurement is based on [Better Ping Display](https://github.com/vladma
 
 - [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
 - [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
-- [Modrinth and CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)
 - [Development](docs/DEVELOPMENT.md) - client GameTests and what the recordings show
 - [Icon](docs/icon/README.md) - artwork source and credits

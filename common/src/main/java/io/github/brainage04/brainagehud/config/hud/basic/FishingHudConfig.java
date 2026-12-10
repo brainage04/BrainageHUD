@@ -2,7 +2,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -15,7 +15,7 @@ public class FishingHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.FISHING_HUD_DEFAULT_X,
                     ConfigDefaults.FISHING_HUD_DEFAULT_Y,
-                    ElementAnchor.CENTER);
+                    EnumElementAnchor.CENTER);
 
     @Override
     public CoreSettings getCoreSettings() {

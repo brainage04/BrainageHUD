@@ -6,7 +6,7 @@ import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksP
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
-import io.github.brainage04.hudrendererlib.hud.core.CoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -20,7 +20,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
 
-public class KeystrokesHud implements CoreHudElement<KeystrokesHudConfig> {
+public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     private static final int SPACE_BAR_KEY_COUNT = 3;
     private static final double MOUSE_BUTTON_WIDTH_IN_KEYS = 1.5;
 

@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -16,7 +16,7 @@ public class PositionHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.POSITION_HUD_DEFAULT_X,
                     ConfigDefaults.POSITION_HUD_DEFAULT_Y,
-                    ElementAnchor.TOP_LEFT);
+                    EnumElementAnchor.TOP_LEFT);
 
     public boolean showPosition = true;
 

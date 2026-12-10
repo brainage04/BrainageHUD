@@ -20,7 +20,7 @@ import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
@@ -1040,13 +1040,13 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             config.qualityOfLifeConfig.fullbright = 0;
             config.foodHudConfig.showSlotCounts = false;
             // Leave the recorder's top-right title card clear without hiding any showcased element.
-            config.dateTimeHudConfig.coreSettings.elementAnchor = ElementAnchor.TOP_LEFT;
+            config.dateTimeHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
             config.dateTimeHudConfig.coreSettings.x = 150;
             config.dateTimeHudConfig.coreSettings.y = 85;
-            config.entityHudConfig.coreSettings.elementAnchor = ElementAnchor.TOP_LEFT;
+            config.entityHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
             config.entityHudConfig.coreSettings.x = 5;
             config.entityHudConfig.coreSettings.y = 195;
-            config.motionHudConfig.coreSettings.elementAnchor = ElementAnchor.TOP_LEFT;
+            config.motionHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
             config.motionHudConfig.coreSettings.x = 5;
             config.motionHudConfig.coreSettings.y = 265;
             config.keystrokesHudConfig.coreSettings.y = 130;
@@ -1059,7 +1059,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private record HudPlacement(CoreSettings settings, int x, int y, ElementAnchor anchor) {
+    private record HudPlacement(CoreSettings settings, int x, int y, EnumElementAnchor anchor) {
         private HudPlacement(final CoreSettings settings) {
             this(settings, settings.x, settings.y, settings.elementAnchor);
         }
