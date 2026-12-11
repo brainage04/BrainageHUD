@@ -29,10 +29,12 @@ import org.joml.Vector3fc;
 public final class WaypointRenderer {
     /**
      * Waypoints further than this share of the render distance are drawn scaled towards the camera.
-     * Scaling about the camera leaves a waypoint's size and place on screen unchanged, but keeps it
-     * inside the far plane and out of the distance fog.
+     * Scaling about the camera leaves a waypoint's size and place on screen unchanged, while
+     * staying strictly inside vanilla's render-distance fog start ({@code
+     * FogRenderer.java:176-178}: {@code renderDistanceBlocks - clamp(renderDistanceBlocks / 10, 4,
+     * 64)} >= 0.875 of render distance) and far plane.
      */
-    private static final double PROJECTION_SHARE = 0.5D;
+    private static final double PROJECTION_SHARE = 0.8D;
 
     private static final double MARKER_GROWTH_START = 24.0D;
 
@@ -46,7 +48,7 @@ public final class WaypointRenderer {
     private static final int PULSE_SEGMENTS = 48;
     private static final double PULSE_DISTANCE = 48.0D;
 
-    private static final double MIN_PROJECTION_DISTANCE = 32.0D;
+    private static final double MIN_PROJECTION_DISTANCE = 16.0D;
     private static final double BEAM_WIDEN_DISTANCE = 64.0D;
     private static final double BEAM_MIN_HORIZONTAL_DISTANCE = 1.5D;
     private static final float BEAM_CORNER_OFFSET = -0.5F;
@@ -120,11 +122,7 @@ public final class WaypointRenderer {
                 Math.floorMod(level.getGameTime(), (long) SharedConstants.TICKS_PER_GAME_DAY)
                         + partialTick;
         final double projectionDistance =
-                Math.max(
-                        MIN_PROJECTION_DISTANCE,
-                        minecraft.options.getEffectiveRenderDistance()
-                                * (double) SectionPos.SECTION_SIZE
-                                * PROJECTION_SHARE);
+                projectionDistance(minecraft.options.getEffectiveRenderDistance());
         final Frame frame =
                 new Frame(
                         camera,
@@ -177,17 +175,15 @@ public final class WaypointRenderer {
         final float gemHalfHeight = GEM_HALF_HEIGHT_RATIO * markerSize;
         final float gemCentre = GEM_BASE_HEIGHT + (GEM_HOVER_HEIGHT + bob) * markerSize;
 
+        if (frame.config.showBeams && horizontalDistance > BEAM_MIN_HORIZONTAL_DISTANCE) {
+            submitBeam(poseStack, collector, frame, offset, waypoint.y, rgb);
+        }
+
         poseStack.pushPose();
-        final float projection =
-                distance > frame.projectionDistance
-                        ? (float) (frame.projectionDistance / distance)
-                        : 1.0F;
+        final float projection = projectionScale(distance, frame.projectionDistance);
         poseStack.scale(projection, projection, projection);
         poseStack.translate(offset.x, offset.y, offset.z);
 
-        if (frame.config.showBeams && horizontalDistance > BEAM_MIN_HORIZONTAL_DISTANCE) {
-            submitBeam(poseStack, collector, frame, waypoint.y, rgb, horizontalDistance);
-        }
         if (frame.config.showMarkers) {
             if (distance < PULSE_DISTANCE) {
                 submitPulse(poseStack, collector, frame.time, rgb);
@@ -213,28 +209,105 @@ public final class WaypointRenderer {
         poseStack.popPose();
     }
 
+    static double projectionDistance(final int effectiveRenderDistanceChunks) {
+        final double renderDistanceBlocks =
+                Math.max(1, effectiveRenderDistanceChunks) * (double) SectionPos.SECTION_SIZE;
+        return Math.max(MIN_PROJECTION_DISTANCE, renderDistanceBlocks * PROJECTION_SHARE);
+    }
+
+    static float projectionScale(final double distance, final double projectionDistance) {
+        return distance > projectionDistance ? (float) (projectionDistance / distance) : 1.0F;
+    }
+
+    record BeamGeometry(
+            double translateX,
+            double translateY,
+            double translateZ,
+            int beamStart,
+            int beamHeight,
+            float solidRadius,
+            float glowRadius,
+            float projection) {}
+
+    /**
+     * Computes a beam's camera-space placement and vertical span. Projection uses horizontal
+     * distance so a close beam whose waypoint Y is far above or below the camera (such as World
+     * Centre at Y=63 viewed from underground or superflat) stays at true world depth instead of
+     * being pulled in front of closer terrain.
+     */
+    static BeamGeometry computeBeamGeometry(
+            final Vec3 offset,
+            final int waypointY,
+            final double cameraY,
+            final double projectionDistance,
+            final int worldMinY,
+            final int worldMaxY) {
+        final double horizontalDistance = offset.horizontalDistance();
+        final float beamProjection = projectionScale(horizontalDistance, projectionDistance);
+        final float widen = (float) Math.max(1.0D, horizontalDistance / BEAM_WIDEN_DISTANCE);
+        final double translateX = offset.x * beamProjection;
+        final double translateY = offset.y * beamProjection;
+        final double translateZ = offset.z * beamProjection;
+        final float solidRadius = BEAM_SOLID_RADIUS * widen * beamProjection;
+        final float glowRadius = BEAM_GLOW_RADIUS * widen * beamProjection;
+        final int beamStart;
+        final int beamEnd;
+        if (beamProjection < 1.0F) {
+            beamStart = 0;
+            final int projectedWorldTop = (int) Math.ceil((worldMaxY - waypointY) * beamProjection);
+            final int projectedSkyTop =
+                    Math.max(0, (int) Math.ceil(-translateY)) + BeaconRenderer.MAX_RENDER_Y;
+            beamEnd = Math.max(projectedWorldTop, projectedSkyTop);
+        } else {
+            beamStart = worldMinY - waypointY;
+            final int skyTop =
+                    Math.max(waypointY, (int) Math.ceil(cameraY)) + BeaconRenderer.MAX_RENDER_Y;
+            beamEnd = Math.max(worldMaxY, skyTop) - waypointY;
+        }
+        final int beamHeight = Math.max(1, beamEnd - beamStart);
+        return new BeamGeometry(
+                translateX,
+                translateY,
+                translateZ,
+                beamStart,
+                beamHeight,
+                solidRadius,
+                glowRadius,
+                beamProjection);
+    }
+
     private static void submitBeam(
             final PoseStack poseStack,
             final SubmitNodeCollector collector,
             final Frame frame,
+            final Vec3 offset,
             final int waypointY,
-            final int rgb,
-            final double horizontalDistance) {
-        final float widen = (float) Math.max(1.0D, horizontalDistance / BEAM_WIDEN_DISTANCE);
+            final int rgb) {
+        final BeamGeometry beam =
+                computeBeamGeometry(
+                        offset,
+                        waypointY,
+                        frame.camera.position().y,
+                        frame.projectionDistance,
+                        frame.beamBottom,
+                        frame.beamTop);
         poseStack.pushPose();
         // the beam is built from the block corner, like vanilla's block entity renderer
-        poseStack.translate(BEAM_CORNER_OFFSET, 0.0F, BEAM_CORNER_OFFSET);
+        poseStack.translate(
+                beam.translateX() + BEAM_CORNER_OFFSET,
+                beam.translateY(),
+                beam.translateZ() + BEAM_CORNER_OFFSET);
         BeaconRenderer.submitBeaconBeam(
                 poseStack,
                 collector,
                 BeaconRenderer.BEAM_LOCATION,
                 1.0F,
                 frame.time % BEAM_ANIMATION_PERIOD,
-                frame.beamBottom - waypointY,
-                frame.beamTop - frame.beamBottom,
+                beam.beamStart(),
+                beam.beamHeight(),
                 ARGB.opaque(rgb),
-                BEAM_SOLID_RADIUS * widen,
-                BEAM_GLOW_RADIUS * widen);
+                beam.solidRadius(),
+                beam.glowRadius());
         poseStack.popPose();
     }
 
