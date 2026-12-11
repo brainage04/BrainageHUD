@@ -66,6 +66,14 @@ import org.lwjgl.sdl.SDLVideo;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class BrainageHUDClientGameTest implements FabricClientGameTest {
+    private static final double WORLD_CENTRE_SCREEN_X_RATIO = 0.7295D;
+    private static final double WORLD_CENTRE_ABOVE_GROUND_Y_RATIO = 0.54D;
+    private static final double WORLD_CENTRE_BELOW_GROUND_Y_RATIO = 0.62D;
+    private static final int WORLD_CENTRE_SEARCH_RADIUS_DIVISOR = 80;
+    private static final int WORLD_CENTRE_MIN_SEARCH_RADIUS_PX = 8;
+    private static final int WORLD_CENTRE_BEAM_MIN_CHANNEL = 150;
+    private static final int WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE = 120;
+
     @Override
     public void runTest(final ClientGameTestContext context) {
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
@@ -414,9 +422,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                     player.setXRot(0.0F);
                                 });
                         context.waitTicks(60);
+                        final Path waypointsScreenshot =
+                                context.takeScreenshot("waypoints-in-world");
                         System.out.println(
-                                "[STDOUT]: Waypoints in world screenshot: "
-                                        + context.takeScreenshot("waypoints-in-world"));
+                                "[STDOUT]: Waypoints in world screenshot: " + waypointsScreenshot);
+                        assertWorldCentreBeamStopsAtGround(waypointsScreenshot);
                         context.runOnClient(client -> WaypointActions.remove("Far Base"));
                         server.runOnServer(
                                 minecraftServer ->
@@ -762,6 +772,77 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         ConfigUtils.getConfig().waypointConfig.showInWorld = overlays[1];
                         ConfigUtils.saveConfig();
                     });
+        }
+    }
+
+    private static void assertWorldCentreBeamStopsAtGround(final Path screenshot) {
+        try {
+            final var image = ImageIO.read(screenshot.toFile());
+            final int width = image.getWidth();
+            final int height = image.getHeight();
+            final int expectedX = (int) Math.round(width * WORLD_CENTRE_SCREEN_X_RATIO);
+            final int searchRadius =
+                    Math.max(
+                            WORLD_CENTRE_MIN_SEARCH_RADIUS_PX,
+                            width / WORLD_CENTRE_SEARCH_RADIUS_DIVISOR);
+            final int aboveGroundY = (int) Math.round(height * WORLD_CENTRE_ABOVE_GROUND_Y_RATIO);
+            final int belowGroundY = (int) Math.round(height * WORLD_CENTRE_BELOW_GROUND_Y_RATIO);
+            int beamX = expectedX;
+            int brightestLuminance = -1;
+            for (int x = Math.max(0, expectedX - searchRadius);
+                    x <= Math.min(width - 1, expectedX + searchRadius);
+                    x++) {
+                final int pixel = image.getRGB(x, aboveGroundY);
+                final int luminance = ((pixel >> 16) & 255) + ((pixel >> 8) & 255) + (pixel & 255);
+                if (luminance > brightestLuminance) {
+                    brightestLuminance = luminance;
+                    beamX = x;
+                }
+            }
+            final int abovePixel = image.getRGB(beamX, aboveGroundY);
+            final int aboveRed = (abovePixel >> 16) & 255;
+            final int aboveGreen = (abovePixel >> 8) & 255;
+            final int aboveBlue = abovePixel & 255;
+            if (aboveRed < WORLD_CENTRE_BEAM_MIN_CHANNEL
+                    || aboveGreen < WORLD_CENTRE_BEAM_MIN_CHANNEL
+                    || aboveBlue < WORLD_CENTRE_BEAM_MIN_CHANNEL) {
+                throw new AssertionError(
+                        "Expected the World Centre beam above ground at ("
+                                + beamX
+                                + ", "
+                                + aboveGroundY
+                                + "), got RGB("
+                                + aboveRed
+                                + ", "
+                                + aboveGreen
+                                + ", "
+                                + aboveBlue
+                                + ") in "
+                                + screenshot);
+            }
+            final int belowPixel = image.getRGB(beamX, belowGroundY);
+            final int belowRed = (belowPixel >> 16) & 255;
+            final int belowGreen = (belowPixel >> 8) & 255;
+            final int belowBlue = belowPixel & 255;
+            if (belowRed > WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE
+                    || belowBlue > WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE) {
+                throw new AssertionError(
+                        "World Centre beam poked through foreground grass at ("
+                                + beamX
+                                + ", "
+                                + belowGroundY
+                                + ") with RGB("
+                                + belowRed
+                                + ", "
+                                + belowGreen
+                                + ", "
+                                + belowBlue
+                                + ") in "
+                                + screenshot);
+            }
+        } catch (IOException exception) {
+            throw new AssertionError(
+                    "Could not read waypoints screenshot " + screenshot, exception);
         }
     }
 
