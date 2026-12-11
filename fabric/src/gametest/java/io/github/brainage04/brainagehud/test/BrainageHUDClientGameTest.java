@@ -408,7 +408,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "waypoints-in-world",
                                 "Waypoints in the world",
-                                "From twelve blocks away the new waypoint shows its beam, gem, ground pulse and name label; a waypoint 300 blocks away shows a beam and its distance, and the white World Centre beacon stands at 0, 63, 0. Every beam spans the whole height of the world.");
+                                "From twelve blocks away the new waypoint shows its beam, gem, ground pulse and name label; a waypoint 300 blocks away shows a beam and its distance, and the white World Centre beacon stands at 0, 63, 0. Close beams span the full height of the world at true depth, while distant beams project inside the fog and reach vanilla sky height.");
                         context.runOnClient(
                                 client ->
                                         WaypointActions.create(
