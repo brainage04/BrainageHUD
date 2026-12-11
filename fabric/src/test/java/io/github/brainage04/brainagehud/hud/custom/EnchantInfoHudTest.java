@@ -12,11 +12,14 @@ import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -496,9 +499,9 @@ class EnchantInfoHudTest {
                                 measure)
                         .isEmpty());
 
-        // non-compact mode is never withheld regardless of neighbour room
+        // non-compact mode is never withheld and skips neighbour-room lookups
         config.compactMode = false;
-        neighbourRoom.set(0);
+        final AtomicInteger nonCompactRoomQueries = new AtomicInteger();
         assertFalse(
                 hud.getLines(
                                 enchantments,
@@ -506,9 +509,13 @@ class EnchantInfoHudTest {
                                 config,
                                 List.of(),
                                 configuredMaxWidth,
-                                lineCount -> neighbourRoom.get(),
+                                lineCount -> {
+                                    nonCompactRoomQueries.incrementAndGet();
+                                    return 0;
+                                },
                                 measure)
                         .isEmpty());
+        assertEquals(0, nonCompactRoomQueries.get());
     }
 
     @Test
@@ -573,6 +580,259 @@ class EnchantInfoHudTest {
                         measure);
         assertEquals(
                 List.of("Missing: Breach / Density, Wind Burst, Mending"), rendered(maceLines));
+    }
+
+    @Test
+    void withheldZeroRoomRecoversWithoutPoisoningCachedLineCount() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+
+        final AtomicInteger measureCalls = new AtomicInteger();
+        final ToIntFunction<Component> measure =
+                component -> {
+                    measureCalls.incrementAndGet();
+                    return component.getString().length() * MONOSPACE_WIDTH;
+                };
+
+        // Frame 1: width 0 at line 1 skips fitting completely instead of building ~75 1-char lines
+        final EnchantInfoHud hud = new EnchantInfoHud();
+        assertTrue(
+                hud.getLines(enchantments, sword, config, List.of(), 0, lineCount -> 0, measure)
+                        .isEmpty());
+        assertEquals(0, measureCalls.get());
+
+        // Frame 2: same item opens to ROOM_BESIDE_CLOCK for 1..19 lines while 20+ lines stay 0
+        final TextList recovered =
+                hud.getLines(
+                        enchantments,
+                        sword,
+                        config,
+                        List.of(),
+                        0,
+                        lineCount -> lineCount >= 20 ? 0 : ROOM_BESIDE_CLOCK,
+                        measure);
+        assertFalse(recovered.isEmpty());
+        for (String line : rendered(recovered)) {
+            assertTrue(
+                    line.length() * MONOSPACE_WIDTH <= ROOM_BESIDE_CLOCK,
+                    "recovered line exceeds room beside clock: " + line);
+        }
+
+        // Mid-fit width 0: 1-line room is open (>= MIN_TEXT_WIDTH) so pass 0 wraps to a few lines,
+        // then hits room 0 at line 2+. Stopping before rebuilding at width 0 keeps cachedLineCount
+        // below 20 so Frame 2 recovers even when 1-line room is unchanged and 20+ lines stay 0.
+        final int narrowOpenRoom = 15 * MONOSPACE_WIDTH;
+        final EnchantInfoHud midFitHud = new EnchantInfoHud();
+        assertTrue(
+                midFitHud
+                        .getLines(
+                                enchantments,
+                                sword,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 0 : narrowOpenRoom,
+                                measure)
+                        .isEmpty());
+
+        final TextList midFitRecovered =
+                midFitHud.getLines(
+                        enchantments,
+                        sword,
+                        config,
+                        List.of(),
+                        0,
+                        lineCount -> lineCount >= 20 ? 0 : narrowOpenRoom,
+                        measure);
+        assertFalse(midFitRecovered.isEmpty());
+        for (String line : rendered(midFitRecovered)) {
+            assertTrue(
+                    line.length() * MONOSPACE_WIDTH <= narrowOpenRoom,
+                    "mid-fit recovered line exceeds narrow room: " + line);
+        }
+    }
+
+    @Test
+    void sameItemRecoversWhenOneLineRoomWidensWhileLowerBandStaysBlocked() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        final ItemStack mace = new ItemStack(Items.MACE);
+        final ToIntFunction<Component> measure =
+                component -> component.getString().length() * MONOSPACE_WIDTH;
+        final List<String> expected = List.of("Missing: Breach / Density, Wind Burst, Mending");
+
+        // 1-line room starts at 40 (< MIN_TEXT_WIDTH) with 2+ lines at 0, then 1-line widens to 312
+        final EnchantInfoHud blockedFromStart = new EnchantInfoHud();
+        assertTrue(
+                blockedFromStart
+                        .getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 0 : 40,
+                                measure)
+                        .isEmpty());
+        assertEquals(
+                expected,
+                rendered(
+                        blockedFromStart.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 0 : ROOM_BESIDE_CLOCK,
+                                measure)));
+
+        // Uniform 48 (< MIN_TEXT_WIDTH) everywhere, then 1-line opens to 300 while 2+ stays 48
+        final EnchantInfoHud uniformBlocked = new EnchantInfoHud();
+        assertTrue(
+                uniformBlocked
+                        .getLines(
+                                enchantments, mace, config, List.of(), 0, lineCount -> 48, measure)
+                        .isEmpty());
+        assertEquals(
+                expected,
+                rendered(
+                        uniformBlocked.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 48 : 300,
+                                measure)));
+
+        // 1-line starts open at 80 (wraps to multi-line, cachedLineCount > 1, withheld by 2+ = 0),
+        // then 1-line widens to 312 while 2+ stays 0; settledRoom at cachedLineCount is still 0
+        final EnchantInfoHud wrappedThenWidened = new EnchantInfoHud();
+        assertTrue(
+                wrappedThenWidened
+                        .getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 0 : 80,
+                                measure)
+                        .isEmpty());
+        assertEquals(
+                expected,
+                rendered(
+                        wrappedThenWidened.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                0,
+                                lineCount -> lineCount >= 2 ? 0 : ROOM_BESIDE_CLOCK,
+                                measure)));
+    }
+
+    @Test
+    void longItemNameHeaderWrapsAndAccountsForExpandedRowsDuringFitting() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = true;
+        config.showEnchantments = false;
+
+        final ItemStack mace = new ItemStack(Items.MACE);
+        mace.set(
+                DataComponents.CUSTOM_NAME,
+                Component.literal("Super Long Anvil Name That Wraps Onto Three Header Rows"));
+        final List<String> onlyMendingMissing =
+                List.of(
+                        identifier("breach").toString(),
+                        identifier("density").toString(),
+                        identifier("wind_burst").toString());
+        final ToIntFunction<Component> measure =
+                component -> component.getString().length() * MONOSPACE_WIDTH;
+
+        final int wideRoom = 22 * MONOSPACE_WIDTH;
+        final int narrowRoom = 14 * MONOSPACE_WIDTH;
+
+        // Without header wrapping, logical size would be 2 (1 header + "Missing: Mending"), missing
+        // a lower neighbour starting at line 3 even when configuredMaxWidth would later wrap the
+        // header in HudRenderer. Wrapping expands the header onto 3 rows (4 total), so fitting sees
+        // the lower neighbour at line 3+ and refits every row to narrowRoom.
+        final EnchantInfoHud refitHud = new EnchantInfoHud();
+        final TextList refitted =
+                refitHud.getLines(
+                        enchantments,
+                        mace,
+                        config,
+                        onlyMendingMissing,
+                        wideRoom,
+                        lineCount -> lineCount >= 3 ? narrowRoom : ROOM_BESIDE_CLOCK,
+                        measure);
+        assertEquals(
+                List.of(
+                        "Super Long",
+                        "Anvil Name",
+                        "That Wraps",
+                        "Onto Three",
+                        "Header Rows",
+                        "Missing: ",
+                        "Mending"),
+                rendered(refitted));
+        for (int i = 0; i < 5; i++) {
+            assertAllSpansBold(refitted.get(i));
+        }
+
+        // Same lower neighbour at line 3+ leaving room 0: expanded header rows reach line 3+, so
+        // fitting withholds the panel instead of overflowing into the lower neighbour.
+        final EnchantInfoHud withholdHud = new EnchantInfoHud();
+        assertTrue(
+                withholdHud
+                        .getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                onlyMendingMissing,
+                                wideRoom,
+                                lineCount -> lineCount >= 3 ? 0 : ROOM_BESIDE_CLOCK,
+                                measure)
+                        .isEmpty());
+
+        // With configuredMaxWidth == 0 and a side neighbour at wideRoom, the header still wraps
+        final EnchantInfoHud sideNeighbourHud = new EnchantInfoHud();
+        final TextList sideFitted =
+                sideNeighbourHud.getLines(
+                        enchantments,
+                        mace,
+                        config,
+                        onlyMendingMissing,
+                        0,
+                        lineCount -> wideRoom,
+                        measure);
+        assertEquals(
+                List.of(
+                        "Super Long Anvil Name",
+                        "That Wraps Onto Three",
+                        "Header Rows",
+                        "Missing: Mending"),
+                rendered(sideFitted));
+        for (int i = 0; i < 3; i++) {
+            assertAllSpansBold(sideFitted.get(i));
+        }
+    }
+
+    private static void assertAllSpansBold(final Component line) {
+        assertTrue(
+                line.visit(
+                                (style, text) ->
+                                        text.isEmpty() || style.isBold()
+                                                ? Optional.empty()
+                                                : Optional.of(text),
+                                Style.EMPTY)
+                        .isEmpty(),
+                "expected bold header styling on: " + line.getString());
     }
 
     private static TextList lines(

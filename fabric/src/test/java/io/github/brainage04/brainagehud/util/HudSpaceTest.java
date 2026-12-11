@@ -250,4 +250,22 @@ class HudSpaceTest {
 
         assertEquals(List.of(300), builtWidths);
     }
+
+    @Test
+    void fitStopsWithoutRebuildingWhenWidthForLinesReturnsStopFit() {
+        final List<Integer> builtWidths = new ArrayList<>();
+
+        final List<String> lines =
+                HudSpace.fit(
+                        300,
+                        width -> {
+                            builtWidths.add(width);
+                            return List.of("a", "b", "c");
+                        },
+                        count -> HudSpace.STOP_FIT,
+                        List::size);
+
+        assertEquals(List.of(300), builtWidths);
+        assertEquals(3, lines.size());
+    }
 }

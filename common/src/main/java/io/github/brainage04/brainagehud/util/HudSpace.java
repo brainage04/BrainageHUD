@@ -19,6 +19,9 @@ public final class HudSpace {
     /** Below this much room an element that wraps its text is better left out than squeezed. */
     public static final int MIN_TEXT_WIDTH = 64;
 
+    /** Returned by {@code widthForLines} in {@link #fit} to stop without another rebuild. */
+    public static final int STOP_FIT = -1;
+
     static final int MAX_FIT_PASSES = 8;
 
     private HudSpace() {}
@@ -172,7 +175,6 @@ public final class HudSpace {
         return clampToConfiguredMax(room, configuredMaxWidth);
     }
 
-    /** Clamps {@code room} to {@code configuredMaxWidth} when that maximum is positive. */
     public static int clampToConfiguredMax(final int room, final int configuredMaxWidth) {
         return configuredMaxWidth > 0 ? Math.min(room, configuredMaxWidth) : room;
     }
@@ -184,7 +186,8 @@ public final class HudSpace {
      * end after at most {@link #MAX_FIT_PASSES}.
      *
      * @param build the lines for a text width
-     * @param widthForLines the text width available to an element of the given number of lines
+     * @param widthForLines the text width available to an element of the given number of lines, or
+     *     {@link #STOP_FIT} to stop without rebuilding
      * @param size the number of lines
      */
     public static <T> T fit(
@@ -196,7 +199,11 @@ public final class HudSpace {
         T lines = build.apply(width);
 
         for (int pass = 0; pass < MAX_FIT_PASSES; pass++) {
-            final int fitted = Math.min(width, widthForLines.applyAsInt(size.applyAsInt(lines)));
+            final int nextWidth = widthForLines.applyAsInt(size.applyAsInt(lines));
+            if (nextWidth < 0) {
+                break;
+            }
+            final int fitted = Math.min(width, nextWidth);
             if (fitted == width) {
                 break;
             }
