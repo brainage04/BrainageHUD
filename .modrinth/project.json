@@ -1,5 +1,5 @@
 {
-  "slug": "brainagehud",
+  "slug": "brainage-hud",
   "categories": [
     "utility"
   ],
@@ -9,7 +9,7 @@
       "project_slug": "cloth-config"
     },
     "hudrendererlib": {
-      "project_slug": "hudrendererlib"
+      "project_slug": "hud-renderer-lib"
     }
   }
 }
