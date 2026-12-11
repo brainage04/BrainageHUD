@@ -85,7 +85,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int configFlags = configFlags(config);
         final List<String> blacklist = getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
         final Font font = minecraft.font;
-        final int maxLineWidth = this.availableWidth(font, this.cachedLineCount);
+        final int maxLineWidth = this.availableWidth(font, this.cachedLineCount, true);
 
         if (this.cachedLines == null
                 || registry != this.cachedRegistry
@@ -104,11 +104,13 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                                             blacklist,
                                             width,
                                             component -> font.width(component)),
-                            lineCount -> this.availableWidth(font, lineCount),
+                            lineCount -> this.availableWidth(font, lineCount, true),
                             TextList::size);
             this.cachedLineCount = this.cachedLines.size();
             this.cachedWithheld =
-                    this.availableWidth(font, this.cachedLineCount) < HudSpace.MIN_TEXT_WIDTH;
+                    isWithheld(
+                            config.compactMode,
+                            this.availableWidth(font, this.cachedLineCount, false));
             this.cachedLineWidth = maxLineWidth;
             this.cachedRegistry = registry;
             this.cachedStack = stack.copy();
@@ -119,11 +121,18 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         return this.cachedWithheld ? NO_LINES : this.cachedLines;
     }
 
+    /** Compact lines wrap to the room, so they are left out when neighbours leave too little. */
+    static boolean isWithheld(final boolean compactMode, final int neighbourRoom) {
+        return compactMode && neighbourRoom < HudSpace.MIN_TEXT_WIDTH;
+    }
+
     /**
      * The widest text a panel of {@code lineCount} lines may have before its backdrop would touch
-     * another element, or the configured maximum width when that is narrower.
+     * another element, or the configured maximum width when that is narrower and {@code
+     * applyConfiguredMax} is set.
      */
-    private int availableWidth(final Font font, final int lineCount) {
+    private int availableWidth(
+            final Font font, final int lineCount, final boolean applyConfiguredMax) {
         final CoreSettings coreSettings = this.getElementConfig().coreSettings;
         this.neighbours.clear();
 
@@ -144,7 +153,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 font.lineHeight,
                 lineCount,
                 HudRenderer.getScaledWidth(),
-                HudRendererLib.getMaxWidth(coreSettings),
+                applyConfiguredMax ? HudRendererLib.getMaxWidth(coreSettings) : 0,
                 height -> HudRenderer.getPosY(coreSettings, height),
                 this.neighbours);
     }
@@ -398,27 +407,40 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 if (nameWidth + reserved <= this.maxWidth) {
                     this.append(name, nameWidth);
                 } else {
-                    this.addWords(name);
+                    this.addWords(name, reserved);
                 }
                 lineHasName = true;
             }
         }
 
-        /** Wraps a name wider than a line between its words, keeping its style. */
-        private void addWords(final Component name) {
+        private void addWords(final Component name, final int reserved) {
             final Style style = name.getStyle();
+            final int limit = Math.max(1, this.maxWidth - reserved);
             String current = "";
 
             for (String word : name.getString().split(" ")) {
-                final String candidate = current.isEmpty() ? word : current + " " + word;
+                String rest = word;
 
-                if (!current.isEmpty()
-                        && this.measure.applyAsInt(Component.literal(candidate).withStyle(style))
-                                > this.maxWidth) {
-                    final Component piece = Component.literal(current).withStyle(style);
-                    this.append(piece, this.measure.applyAsInt(piece));
-                    this.newLine();
-                    current = word;
+                while (!this.fits(rest, style, limit) && rest.length() > 1) {
+                    if (!current.isEmpty()) {
+                        this.emit(current, style);
+                        current = "";
+                    }
+
+                    int end = 1;
+                    while (end < rest.length()
+                            && this.fits(rest.substring(0, end + 1), style, limit)) {
+                        end++;
+                    }
+                    this.emit(rest.substring(0, end), style);
+                    rest = rest.substring(end);
+                }
+
+                final String candidate = current.isEmpty() ? rest : current + " " + rest;
+
+                if (!current.isEmpty() && !this.fits(candidate, style, limit)) {
+                    this.emit(current, style);
+                    current = rest;
                 } else {
                     current = candidate;
                 }
@@ -426,6 +448,16 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
             final Component last = Component.literal(current).withStyle(style);
             this.append(last, this.measure.applyAsInt(last));
+        }
+
+        private boolean fits(final String text, final Style style, final int limit) {
+            return this.measure.applyAsInt(Component.literal(text).withStyle(style)) <= limit;
+        }
+
+        private void emit(final String text, final Style style) {
+            final Component piece = Component.literal(text).withStyle(style);
+            this.append(piece, this.measure.applyAsInt(piece));
+            this.newLine();
         }
 
         private void append(final Component part, final int partWidth) {

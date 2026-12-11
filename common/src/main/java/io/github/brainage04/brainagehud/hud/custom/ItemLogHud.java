@@ -143,7 +143,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return log.row(index);
     }
 
-    /** The row's drawn form, rebuilt only when its row or the font changes. */
     private RowView view(final Font font, final ItemChangeLog.Row<Item> row, final int index) {
         RowView view = this.views[index];
 

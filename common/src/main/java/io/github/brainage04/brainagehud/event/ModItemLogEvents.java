@@ -51,10 +51,6 @@ public final class ModItemLogEvents {
                 config.fadeSeconds * SharedConstants.TICKS_PER_SECOND);
     }
 
-    /**
-     * Takes one snapshot of every container slot, then the stack held on the cursor in the slot
-     * after them, or resets the log when there is no {@code context} or the HUD is off.
-     */
     static void record(
             final ItemChangeLog<Item> log,
             final @Nullable Object context,

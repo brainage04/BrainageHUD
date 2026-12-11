@@ -3,10 +3,14 @@ package io.github.brainage04.brainagehud.hud.custom;
 import static io.github.brainage04.brainagehud.TestEnchantments.enchantment;
 import static io.github.brainage04.brainagehud.TestEnchantments.identifier;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
+import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.Collection;
 import java.util.List;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.Test;
 class EnchantInfoHudTest {
     private static final int UNLIMITED_WIDTH = 10_000;
     private static final int WRAP_AT_70_CHARACTERS = 420;
+    private static final int NARROW_WIDTH = 64;
     private static final int CROWDED_COUNT = 30;
     private static final int MONOSPACE_WIDTH = 6;
     // Thomas's layout at GUI scale 3: the panel starts at x=154 and the clock's left edge is at
@@ -361,6 +366,48 @@ class EnchantInfoHudTest {
                         13 * MONOSPACE_WIDTH);
 
         assertEquals(List.of("Crowded", "Enchantment 0"), rendered(lines));
+    }
+
+    @Test
+    void everyLineFitsWhenSlashesAndLongWordsLeaveLittleRoom() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+
+        for (MappedRegistry<Enchantment> registry :
+                List.of(enchantments, TestEnchantments.crowdedRegistry(CROWDED_COUNT))) {
+            for (String line :
+                    rendered(
+                            lines(
+                                    registry,
+                                    new ItemStack(Items.DIAMOND_SWORD),
+                                    config,
+                                    List.of(),
+                                    NARROW_WIDTH))) {
+                assertTrue(
+                        line.length() * MONOSPACE_WIDTH <= NARROW_WIDTH,
+                        "line is wider than " + NARROW_WIDTH + ": " + line);
+            }
+        }
+    }
+
+    @Test
+    void configuredMaximumNarrowerThanTheMinimumDoesNotWithholdThePanel() {
+        final int neighbourRoom =
+                HudSpace.panelWidth(
+                        EnumElementAnchor.TOP_LEFT,
+                        150,
+                        2,
+                        9,
+                        3,
+                        640,
+                        0,
+                        height -> 9,
+                        List.<ElementCorners>of());
+
+        assertFalse(EnchantInfoHud.isWithheld(true, neighbourRoom));
+        assertFalse(EnchantInfoHud.isWithheld(false, 0));
+        assertTrue(EnchantInfoHud.isWithheld(true, HudSpace.MIN_TEXT_WIDTH - 1));
     }
 
     private static TextList lines(
