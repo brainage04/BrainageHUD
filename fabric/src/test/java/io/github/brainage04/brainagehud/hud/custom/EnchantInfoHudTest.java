@@ -18,6 +18,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class EnchantInfoHudTest {
+    private static final int CROWDED_COUNT = 30;
+    private static final int MONOSPACE_WIDTH = 6;
+    // Thomas's layout at GUI scale 3: the panel starts at x=154 and the clock's left edge is at
+    // about x=466 of the 640-unit-wide screen
+    private static final int ROOM_BESIDE_CLOCK = 312;
+
     private static MappedRegistry<Enchantment> enchantments;
 
     @BeforeAll
@@ -242,6 +248,28 @@ class EnchantInfoHudTest {
                         "Missing: Sharpness / Smite / Bane of Arthropods, Unbreaking, Mending",
                         "Fire Aspect, Looting"),
                 rendered(lines));
+    }
+
+    @Test
+    void longMissingListWrapsToTheRoomBesideTheClock() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+
+        final TextList lines =
+                EnchantInfoHud.getLines(
+                        TestEnchantments.crowdedRegistry(CROWDED_COUNT),
+                        new ItemStack(Items.DIAMOND_SWORD),
+                        config,
+                        List.of());
+
+        printLines("compact: crowded registry, no enchantments", lines);
+
+        for (String line : rendered(lines)) {
+            assertTrue(
+                    line.length() * MONOSPACE_WIDTH <= ROOM_BESIDE_CLOCK,
+                    "line is wider than the room beside the clock: " + line);
+        }
     }
 
     private static List<String> rendered(final TextList lines) {

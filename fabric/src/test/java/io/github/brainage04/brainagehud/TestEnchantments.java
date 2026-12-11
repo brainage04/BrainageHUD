@@ -44,6 +44,30 @@ public final class TestEnchantments {
         return registry;
     }
 
+    /**
+     * A registry of {@code count} enchantments for a diamond sword that exclude nothing and have
+     * long names, like the dozens a content mod adds. Their paths are {@code crowded_<n>}.
+     */
+    public static MappedRegistry<Enchantment> crowdedRegistry(final int count) {
+        registry();
+        final MappedRegistry<Enchantment> enchantments =
+                new MappedRegistry<>(Registries.ENCHANTMENT, Lifecycle.stable());
+        final HolderSet<Enchantment> noExclusivity = HolderSet.empty();
+
+        for (int i = 0; i < count; i++) {
+            register(
+                    enchantments,
+                    "crowded_" + i,
+                    "Crowded Enchantment " + i,
+                    1,
+                    noExclusivity,
+                    Items.DIAMOND_SWORD);
+        }
+
+        enchantments.freeze();
+        return enchantments;
+    }
+
     public static Holder.Reference<Enchantment> enchantment(final String path) {
         return registry().getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, identifier(path)));
     }
