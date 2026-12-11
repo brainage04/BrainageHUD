@@ -1,7 +1,10 @@
 package io.github.brainage04.brainagehud.util;
 
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
@@ -23,9 +26,9 @@ public final class HudSpace {
     /**
      * The widest text, in GUI units, an element anchored at {@code anchor} may have in a band of
      * the screen. The element's backdrop reaches {@code 2 * padding} past its text on each side.
-     * Only the neighbours that overlap the band vertically and lie ahead of the element in the
-     * direction its text grows are considered. A centred element grows both ways, so its text is as
-     * wide as the tighter side allows twice over.
+     * Neighbours that overlap the band vertically and lie ahead of or overlap the element's
+     * starting edge are considered. A centred element grows both ways, so its text is as wide as
+     * the tighter side allows twice over, or {@code 0} when a neighbour straddles its centre.
      *
      * @param x the element's X coordinate setting
      * @param bandTop the top of the element's backdrop
@@ -39,16 +42,19 @@ public final class HudSpace {
             final int screenWidth,
             final int bandTop,
             final int bandBottom,
-            final Iterable<? extends ElementCorners> neighbours) {
+            final List<? extends ElementCorners> neighbours) {
         final int backdropPadding = padding * 2;
+        final int neighbourCount = neighbours.size();
         final int width =
                 switch (anchor) {
                     case TOP_RIGHT, RIGHT, BOTTOM_RIGHT -> {
-                        final int textRight = x + screenWidth - backdropPadding;
+                        final int backdropRight = x + screenWidth;
+                        final int textRight = backdropRight - backdropPadding;
                         int textLeft = backdropPadding;
-                        for (ElementCorners corners : neighbours) {
+                        for (int i = 0; i < neighbourCount; i++) {
+                            final ElementCorners corners = neighbours.get(i);
                             if (overlapsBand(corners, bandTop, bandBottom)
-                                    && corners.right <= textRight) {
+                                    && corners.left < backdropRight) {
                                 textLeft =
                                         Math.max(
                                                 textLeft,
@@ -60,7 +66,8 @@ public final class HudSpace {
                     case TOP, CENTER, BOTTOM -> {
                         final int centre = x + screenWidth / 2;
                         int halfWidth = Math.min(centre, screenWidth - centre) - backdropPadding;
-                        for (ElementCorners corners : neighbours) {
+                        for (int i = 0; i < neighbourCount; i++) {
+                            final ElementCorners corners = neighbours.get(i);
                             if (!overlapsBand(corners, bandTop, bandBottom)) {
                                 continue;
                             }
@@ -80,6 +87,8 @@ public final class HudSpace {
                                                         - corners.right
                                                         - ELEMENT_GAP
                                                         - backdropPadding);
+                            } else {
+                                halfWidth = 0;
                             }
                         }
                         yield halfWidth * 2;
@@ -87,9 +96,9 @@ public final class HudSpace {
                     default -> {
                         final int textLeft = x + backdropPadding;
                         int textRight = screenWidth - backdropPadding;
-                        for (ElementCorners corners : neighbours) {
-                            if (overlapsBand(corners, bandTop, bandBottom)
-                                    && corners.left >= textLeft) {
+                        for (int i = 0; i < neighbourCount; i++) {
+                            final ElementCorners corners = neighbours.get(i);
+                            if (overlapsBand(corners, bandTop, bandBottom) && corners.right > x) {
                                 textRight =
                                         Math.min(
                                                 textRight,
@@ -104,23 +113,52 @@ public final class HudSpace {
     }
 
     /**
+     * The height of a text panel of {@code lineCount} lines, in GUI units, matching {@link
+     * HudRenderer#renderElement}.
+     */
+    public static int panelHeight(final int lineHeight, final int padding, final int lineCount) {
+        return (lineHeight + padding) * Math.max(1, lineCount) + padding;
+    }
+
+    /**
      * The widest text a panel of {@code lineCount} lines may have, from its own height and where
-     * its top lands, or {@code configuredMaxWidth} when that is positive and narrower.
-     *
-     * @param posYForHeight the top of the text for a panel of the given height
+     * {@link HudRenderer#getPosY} places its top, or {@code configuredMaxWidth} when that is
+     * positive and narrower.
      */
     public static int panelWidth(
-            final EnumElementAnchor anchor,
-            final int x,
+            final CoreSettings coreSettings,
             final int padding,
             final int lineHeight,
             final int lineCount,
             final int screenWidth,
             final int configuredMaxWidth,
-            final IntUnaryOperator posYForHeight,
-            final Iterable<? extends ElementCorners> neighbours) {
-        final int height = (lineHeight + padding) * Math.max(1, lineCount) + padding;
-        final int top = posYForHeight.applyAsInt(height) - padding * 2;
+            final List<? extends ElementCorners> neighbours) {
+        final int height = panelHeight(lineHeight, padding, lineCount);
+        return panelWidth(
+                coreSettings.elementAnchor,
+                coreSettings.x,
+                padding,
+                height,
+                HudRenderer.getPosY(coreSettings, height),
+                screenWidth,
+                configuredMaxWidth,
+                neighbours);
+    }
+
+    /**
+     * The widest text a panel of {@code height} GUI units placed at {@code posY} may have, or
+     * {@code configuredMaxWidth} when that is positive and narrower.
+     */
+    public static int panelWidth(
+            final EnumElementAnchor anchor,
+            final int x,
+            final int padding,
+            final int height,
+            final int posY,
+            final int screenWidth,
+            final int configuredMaxWidth,
+            final List<? extends ElementCorners> neighbours) {
+        final int top = posY - padding * 2;
         final int room =
                 availableWidth(
                         anchor,
@@ -131,6 +169,11 @@ public final class HudSpace {
                         top + height + padding * 2,
                         neighbours);
 
+        return clampToConfiguredMax(room, configuredMaxWidth);
+    }
+
+    /** Clamps {@code room} to {@code configuredMaxWidth} when that maximum is positive. */
+    public static int clampToConfiguredMax(final int room, final int configuredMaxWidth) {
         return configuredMaxWidth > 0 ? Math.min(room, configuredMaxWidth) : room;
     }
 

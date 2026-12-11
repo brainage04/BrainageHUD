@@ -98,12 +98,19 @@ class HudSpaceTest {
                 EnumElementAnchor.TOP_LEFT,
                 150,
                 PADDING,
+                HudSpace.panelHeight(9, PADDING, lineCount),
                 9,
-                lineCount,
                 SCREEN_WIDTH,
                 configuredMax,
-                height -> 9,
                 List.of(neighbours));
+    }
+
+    @Test
+    void leftAnchoredOverlappingOrStraddlingNeighbourLeavesZeroWidth() {
+        assertEquals(0, leftAnchored(new ElementCorners(140, 5, 160, 21)));
+        assertEquals(0, leftAnchored(new ElementCorners(151, 5, 153, 21)));
+        assertEquals(0, leftAnchored(new ElementCorners(152, 5, 200, 21)));
+        assertEquals(SCREEN_WIDTH - 4 - 154, leftAnchored(new ElementCorners(100, 5, 150, 21)));
     }
 
     @Test
@@ -123,6 +130,40 @@ class HudSpaceTest {
     }
 
     @Test
+    void rightAnchoredOverlappingOrStraddlingNeighbourLeavesZeroWidth() {
+        assertEquals(
+                0,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP_RIGHT,
+                        -5,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(new ElementCorners(625, 5, 640, 21))));
+        assertEquals(
+                0,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP_RIGHT,
+                        -5,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(new ElementCorners(600, 5, 633, 21))));
+        assertEquals(
+                631 - 4,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP_RIGHT,
+                        -5,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(new ElementCorners(635, 5, 640, 21))));
+    }
+
+    @Test
     void centredPanelIsLimitedByTheTighterSideTwice() {
         final int width =
                 HudSpace.availableWidth(
@@ -135,6 +176,42 @@ class HudSpaceTest {
                         List.of(new ElementCorners(400, 5, 500, 21)));
 
         assertEquals((400 - 4 - 4 - 320) * 2, width);
+    }
+
+    @Test
+    void centredStraddlingNeighbourLeavesZeroWidth() {
+        assertEquals(
+                0,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP,
+                        0,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(new ElementCorners(300, 5, 340, 21))));
+        assertEquals(
+                0,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP,
+                        0,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(
+                                new ElementCorners(300, 5, 340, 21),
+                                new ElementCorners(450, 5, 500, 21))));
+        assertEquals(
+                (320 - 260 - 4 - 4) * 2,
+                HudSpace.availableWidth(
+                        EnumElementAnchor.TOP,
+                        0,
+                        PADDING,
+                        SCREEN_WIDTH,
+                        BAND_TOP,
+                        BAND_BOTTOM,
+                        List.of(new ElementCorners(100, 5, 260, 21))));
     }
 
     @Test

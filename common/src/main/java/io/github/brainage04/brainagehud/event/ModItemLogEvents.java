@@ -5,10 +5,10 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
-import java.util.function.IntFunction;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +20,7 @@ public final class ModItemLogEvents {
 
     private static final ItemChangeLog<Item> LOG =
             new ItemChangeLog<>(
-                    Inventory.INVENTORY_SIZE + 1,
+                    Inventory.INVENTORY_SIZE + Inventory.EQUIPMENT_SLOT_MAPPING.size() + 1,
                     SETTLE_TICKS,
                     ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES);
 
@@ -39,13 +39,11 @@ public final class ModItemLogEvents {
             return;
         }
 
-        final Inventory inventory = player.getInventory();
         record(
                 LOG,
                 player,
                 config.coreSettings.enabled,
-                inventory.getContainerSize(),
-                inventory::getItem,
+                player.getInventory(),
                 player.containerMenu.getCarried(),
                 tick,
                 config.fadeSeconds * SharedConstants.TICKS_PER_SECOND);
@@ -55,8 +53,7 @@ public final class ModItemLogEvents {
             final ItemChangeLog<Item> log,
             final @Nullable Object context,
             final boolean enabled,
-            final int containerSize,
-            final IntFunction<ItemStack> stackAt,
+            final Container inventory,
             final ItemStack carried,
             final long tick,
             final int lifetimeTicks) {
@@ -65,9 +62,10 @@ public final class ModItemLogEvents {
             return;
         }
 
+        final int containerSize = inventory.getContainerSize();
         log.ensureSlots(containerSize + 1);
         for (int slot = 0; slot < containerSize; slot++) {
-            setSlot(log, slot, stackAt.apply(slot));
+            setSlot(log, slot, inventory.getItem(slot));
         }
         setSlot(log, containerSize, carried);
 

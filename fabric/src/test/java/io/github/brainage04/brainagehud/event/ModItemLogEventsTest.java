@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
-import java.util.Arrays;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,16 +32,14 @@ class ModItemLogEventsTest {
             final int size,
             final ItemStack carried,
             final ItemStack... stacks) {
-        final ItemStack[] slots = Arrays.copyOf(stacks, size);
+        final SimpleContainer inventory = new SimpleContainer(size);
+        for (int i = 0; i < stacks.length; i++) {
+            if (stacks[i] != null) {
+                inventory.setItem(i, stacks[i]);
+            }
+        }
         ModItemLogEvents.record(
-                this.log,
-                context,
-                enabled,
-                size,
-                slot -> slots[slot] == null ? ItemStack.EMPTY : slots[slot],
-                carried,
-                this.tick++,
-                LIFETIME);
+                this.log, context, enabled, inventory, carried, this.tick++, LIFETIME);
     }
 
     private void settle(final int size, final ItemStack carried, final ItemStack... stacks) {

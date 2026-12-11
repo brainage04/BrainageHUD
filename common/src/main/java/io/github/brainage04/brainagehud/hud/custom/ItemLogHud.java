@@ -18,6 +18,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -148,9 +149,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
         if (view == null || view.row() != row || view.font() != font) {
             final ItemStack stack = row.item().getDefaultInstance();
-            final String delta = formatDelta(row.delta());
-            final String name = stack.getHoverName().getString();
-            final int nameOffset = ICON_SIZE + ICON_TEXT_GAP + font.width(delta + " ");
+            final String deltaText = formatDelta(row.delta());
+            final Component delta = Component.literal(deltaText);
+            final Component name = stack.getHoverName();
+            final int nameOffset = ICON_SIZE + ICON_TEXT_GAP + font.width(deltaText + " ");
 
             view =
                     new RowView(
@@ -171,8 +173,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             ItemChangeLog.Row<Item> row,
             Font font,
             ItemStack stack,
-            String delta,
-            String name,
+            Component delta,
+            Component name,
             int nameOffset,
             int width) {}
 

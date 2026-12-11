@@ -9,11 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
 import io.github.brainage04.brainagehud.util.HudSpace;
-import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
-import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.network.chat.Component;
@@ -392,22 +392,187 @@ class EnchantInfoHudTest {
     }
 
     @Test
-    void configuredMaximumNarrowerThanTheMinimumDoesNotWithholdThePanel() {
-        final int neighbourRoom =
-                HudSpace.panelWidth(
-                        EnumElementAnchor.TOP_LEFT,
-                        150,
-                        2,
-                        9,
-                        3,
-                        640,
-                        0,
-                        height -> 9,
-                        List.<ElementCorners>of());
+    void longSingleWordWrapsToFitBothAloneAndBeforeAConflictGroupSlash() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final int fiveChars = 5 * MONOSPACE_WIDTH;
 
-        assertFalse(EnchantInfoHud.isWithheld(true, neighbourRoom));
-        assertFalse(EnchantInfoHud.isWithheld(false, 0));
-        assertTrue(EnchantInfoHud.isWithheld(true, HudSpace.MIN_TEXT_WIDTH - 1));
+        final List<String> onlySharpness =
+                List.of(
+                        identifier("smite").toString(),
+                        identifier("bane_of_arthropods").toString(),
+                        identifier("unbreaking").toString(),
+                        identifier("mending").toString(),
+                        identifier("fire_aspect").toString(),
+                        identifier("looting").toString());
+        assertEquals(
+                List.of("Sharp", "ness"),
+                rendered(lines(enchantments, sword, config, onlySharpness, fiveChars)));
+
+        final List<String> sharpnessAndSmite =
+                List.of(
+                        identifier("bane_of_arthropods").toString(),
+                        identifier("unbreaking").toString(),
+                        identifier("mending").toString(),
+                        identifier("fire_aspect").toString(),
+                        identifier("looting").toString());
+        assertEquals(
+                List.of("Sha", "rpn", "ess /", "Smite"),
+                rendered(lines(enchantments, sword, config, sharpnessAndSmite, fiveChars)));
+    }
+
+    @Test
+    void configuredMaximumNarrowerThanTheMinimumTracksNeighbourRoomTransitions() {
+        final EnchantInfoHud hud = new EnchantInfoHud();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+        final ItemStack mace = new ItemStack(Items.MACE);
+        final int configuredMaxWidth = 8 * MONOSPACE_WIDTH;
+        assertTrue(configuredMaxWidth < HudSpace.MIN_TEXT_WIDTH);
+
+        final AtomicInteger neighbourRoom = new AtomicInteger(ROOM_BESIDE_CLOCK);
+        final ToIntFunction<Component> measure =
+                component -> component.getString().length() * MONOSPACE_WIDTH;
+
+        final TextList openRoom =
+                hud.getLines(
+                        enchantments,
+                        mace,
+                        config,
+                        List.of(),
+                        configuredMaxWidth,
+                        lineCount -> neighbourRoom.get(),
+                        measure);
+        assertFalse(openRoom.isEmpty());
+        for (String line : rendered(openRoom)) {
+            assertTrue(
+                    line.length() * MONOSPACE_WIDTH <= configuredMaxWidth,
+                    "line exceeds configured maximum: " + line);
+        }
+
+        // neighbour shrinks below MIN_TEXT_WIDTH while staying above configuredMaxWidth, so the
+        // clamped maxLineWidth is unchanged and withholding must still update
+        neighbourRoom.set(HudSpace.MIN_TEXT_WIDTH - MONOSPACE_WIDTH);
+        assertTrue(
+                hud.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                configuredMaxWidth,
+                                lineCount -> neighbourRoom.get(),
+                                measure)
+                        .isEmpty());
+
+        // neighbour clears again while clamped maxLineWidth stays at configuredMaxWidth
+        neighbourRoom.set(ROOM_BESIDE_CLOCK);
+        assertEquals(
+                rendered(openRoom),
+                rendered(
+                        hud.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                configuredMaxWidth,
+                                lineCount -> neighbourRoom.get(),
+                                measure)));
+
+        // neighbour narrower than configuredMaxWidth also withholds in compact mode
+        neighbourRoom.set(configuredMaxWidth - MONOSPACE_WIDTH);
+        assertTrue(
+                hud.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                configuredMaxWidth,
+                                lineCount -> neighbourRoom.get(),
+                                measure)
+                        .isEmpty());
+
+        // non-compact mode is never withheld regardless of neighbour room
+        config.compactMode = false;
+        neighbourRoom.set(0);
+        assertFalse(
+                hud.getLines(
+                                enchantments,
+                                mace,
+                                config,
+                                List.of(),
+                                configuredMaxWidth,
+                                lineCount -> neighbourRoom.get(),
+                                measure)
+                        .isEmpty());
+    }
+
+    @Test
+    void cacheStoresSettledPostFitWidthAndStartsNewItemsFromOneLineRoom() {
+        final EnchantInfoHud hud = new EnchantInfoHud();
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showEnchantments = false;
+
+        final int wideRoom = 50 * MONOSPACE_WIDTH;
+        final int narrowRoom = 20 * MONOSPACE_WIDTH;
+        final AtomicInteger measureCalls = new AtomicInteger();
+        final ToIntFunction<Component> measure =
+                component -> {
+                    measureCalls.incrementAndGet();
+                    return component.getString().length() * MONOSPACE_WIDTH;
+                };
+
+        // 1 line sits above a lower neighbour (300px), 2+ lines reach it (120px)
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        final TextList fittedSword =
+                hud.getLines(
+                        enchantments,
+                        sword,
+                        config,
+                        List.of(),
+                        0,
+                        lineCount -> lineCount >= 2 ? narrowRoom : wideRoom,
+                        measure);
+        assertTrue(fittedSword.size() >= 2);
+        for (String line : rendered(fittedSword)) {
+            assertTrue(
+                    line.length() * MONOSPACE_WIDTH <= narrowRoom,
+                    "settled line exceeds narrow band width: " + line);
+        }
+
+        // next frame for the same sword must hit the cache because the post-fit width was stored
+        final int callsAfterFirstBuild = measureCalls.get();
+        final TextList cachedSword =
+                hud.getLines(
+                        enchantments,
+                        sword,
+                        config,
+                        List.of(),
+                        0,
+                        lineCount -> lineCount >= 2 ? narrowRoom : wideRoom,
+                        measure);
+        assertEquals(rendered(fittedSword), rendered(cachedSword));
+        assertEquals(callsAfterFirstBuild, measureCalls.get());
+
+        // switching to a mace whose missing line fits on 1 line at wideRoom must start fit from
+        // the 1-line width rather than the sword's cached multi-line band
+        final TextList maceLines =
+                hud.getLines(
+                        enchantments,
+                        new ItemStack(Items.MACE),
+                        config,
+                        List.of(),
+                        0,
+                        lineCount -> lineCount >= 2 ? narrowRoom : wideRoom,
+                        measure);
+        assertEquals(
+                List.of("Missing: Breach / Density, Wind Burst, Mending"), rendered(maceLines));
     }
 
     private static TextList lines(
