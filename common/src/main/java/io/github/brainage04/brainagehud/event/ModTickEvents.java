@@ -9,5 +9,6 @@ public class ModTickEvents {
 
     public static void onClientTick() {
         ticks++;
+        ModItemLogEvents.onClientTick(ticks);
     }
 }

@@ -17,6 +17,7 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Armour Info HUD**: durability, names, icons of armour, main hand and off hand items
 - **Keystrokes HUD**: WASD, Space, left and right mouse buttons (LMB/RMB), clicks per second (CPS)
 - **Enchant Info HUD**: held item's current + missing enchants in a compact or full format, with enchantments that cannot be combined grouped together in the missing list (e.g. `Fortune / Silk Touch`), blacklisted enchantments never listed as missing, and enchantments at their maximum level shown in bold in item tooltips
+- **Item Log HUD**: the items you gain or lose as `[icon] +3x Item Name` or `[icon] -3x Item Name`, one row per item type with its net change, fading out after a few seconds
 - **Status Effect HUD**: active status effects with icons, levels and remaining duration
 - **Fishing HUD**: open water status (decides whether treasure can be caught) + chance of catching a fish, treasure or junk while a bobber is thrown
 - **Waypoints**: saved per world, drawn in your current dimension in their own colours with a beacon beam, a spinning gem and a name and distance label, plus a built-in World Centre waypoint in every dimension
@@ -205,9 +206,18 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 </details>
 
 <details>
+<summary>Item Log HUD</summary>
+
+- **Fade Seconds**: how long a row stays after the last time its item changed
+- **Max Entries**: the most rows shown at once, where the oldest change makes room for a new one
+- **Scale Percent**: scales the whole list, icons and text
+
+</details>
+
+<details>
 <summary>Enchant Info HUD</summary>
 
-- **Compact Mode**: on by default, the item's enchantments share one line with their levels (`Sharpness III, Unbreaking III`) and the missing enchantments share another (`Missing: Fire Aspect, Looting, Mending`) without maximum levels, wrapping when too long. Off, each enchantment and each missing choice gets its own line, with the maximum level after any enchantment below it
+- **Compact Mode**: on by default, the item's enchantments share one line with their levels (`Sharpness III, Unbreaking III`) and the missing enchantments share another (`Missing: Fire Aspect, Looting, Mending`) without maximum levels. A line wraps before it would reach another HUD element in the same band of the screen, or the element's Max Width override when that is narrower. Off, each enchantment and each missing choice gets its own line, with the maximum level after any enchantment below it
 - **Show Enchantments**
 - **Show Item Name**
 - **Show Max Levels**

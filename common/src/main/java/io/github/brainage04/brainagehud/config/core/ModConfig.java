@@ -16,6 +16,7 @@ import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ToggleSprintHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
+import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.config.other.EnchantInfoConfig;
 import io.github.brainage04.brainagehud.config.other.QualityOfLifeConfig;
@@ -79,6 +80,9 @@ public class ModConfig implements ConfigData {
     @ConfigEntry.Gui.CollapsibleObject
     public KeystrokesHudConfig keystrokesHudConfig = new KeystrokesHudConfig();
 
+    @ConfigEntry.Gui.CollapsibleObject
+    public ItemLogHudConfig itemLogHudConfig = new ItemLogHudConfig();
+
     @Override
     public void validatePostLoad() {
         this.qualityOfLifeConfig.fullbright =
@@ -116,6 +120,21 @@ public class ModConfig implements ConfigData {
                         this.waypointConfig.labelScalePercent,
                         ConfigDefaults.WAYPOINT_MIN_LABEL_SCALE_PERCENT,
                         ConfigDefaults.WAYPOINT_MAX_LABEL_SCALE_PERCENT);
+        this.itemLogHudConfig.scalePercent =
+                Math.clamp(
+                        this.itemLogHudConfig.scalePercent,
+                        ConfigDefaults.ITEM_LOG_HUD_MIN_SCALE_PERCENT,
+                        ConfigDefaults.ITEM_LOG_HUD_MAX_SCALE_PERCENT);
+        this.itemLogHudConfig.fadeSeconds =
+                Math.clamp(
+                        this.itemLogHudConfig.fadeSeconds,
+                        ConfigDefaults.ITEM_LOG_HUD_MIN_FADE_SECONDS,
+                        ConfigDefaults.ITEM_LOG_HUD_MAX_FADE_SECONDS);
+        this.itemLogHudConfig.maxEntries =
+                Math.clamp(
+                        this.itemLogHudConfig.maxEntries,
+                        ConfigDefaults.ITEM_LOG_HUD_MIN_MAX_ENTRIES,
+                        ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES);
         this.keystrokesHudConfig.keyBackdropOpacity =
                 Math.clamp(
                         this.keystrokesHudConfig.keyBackdropOpacity,
