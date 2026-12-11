@@ -263,6 +263,18 @@ public class EnglishLangProvider extends FabricLanguageProvider {
                 "enchantInfoHudConfig.showMissingHeader",
                 "Shows a \"Missing:\" line above the missing enchantments."
             },
+            {
+                "itemLogHudConfig.scalePercent",
+                "Scales the whole list, icons and text, as a percentage of its normal size."
+            },
+            {
+                "itemLogHudConfig.fadeSeconds",
+                "How many seconds a row stays after the last time its item changed."
+            },
+            {
+                "itemLogHudConfig.maxEntries",
+                "The most rows shown at once. The oldest change makes room for a new one."
+            },
         };
         for (String[] tooltip : tooltips) {
             translationBuilder.add(

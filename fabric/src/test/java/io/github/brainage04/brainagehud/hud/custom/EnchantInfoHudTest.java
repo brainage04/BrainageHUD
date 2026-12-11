@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
 import io.github.brainage04.hudrendererlib.util.TextList;
+import java.util.Collection;
 import java.util.List;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class EnchantInfoHudTest {
+    private static final int UNLIMITED_WIDTH = 10_000;
+    private static final int WRAP_AT_70_CHARACTERS = 420;
     private static final int CROWDED_COUNT = 30;
     private static final int MONOSPACE_WIDTH = 6;
     // Thomas's layout at GUI scale 3: the panel starts at x=154 and the clock's left edge is at
@@ -41,8 +45,7 @@ class EnchantInfoHudTest {
         config.compactMode = false;
 
         final TextList lines =
-                EnchantInfoHud.getLines(
-                        enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
+                lines(enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
         printLines("diamond sword: sharpness III + unbreaking III, fire aspect blacklisted", lines);
 
@@ -64,7 +67,7 @@ class EnchantInfoHudTest {
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = false;
 
-        final TextList lines = EnchantInfoHud.getLines(enchantments, mace, config, List.of());
+        final TextList lines = lines(enchantments, mace, config, List.of());
 
         printLines("mace: no enchantments", lines);
 
@@ -85,8 +88,7 @@ class EnchantInfoHudTest {
         config.compactMode = false;
 
         final TextList lines =
-                EnchantInfoHud.getLines(
-                        enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
+                lines(enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
         printLines(
                 "diamond sword: sharpness V + unbreaking III + mending + looting III, fire aspect"
@@ -102,12 +104,8 @@ class EnchantInfoHudTest {
     void rendersNothingWhenNothingIsHeldOrTheItemIsNotApplicable() {
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
 
-        assertTrue(
-                EnchantInfoHud.getLines(enchantments, ItemStack.EMPTY, config, List.of())
-                        .isEmpty());
-        assertTrue(
-                EnchantInfoHud.getLines(enchantments, new ItemStack(Items.STONE), config, List.of())
-                        .isEmpty());
+        assertTrue(lines(enchantments, ItemStack.EMPTY, config, List.of()).isEmpty());
+        assertTrue(lines(enchantments, new ItemStack(Items.STONE), config, List.of()).isEmpty());
     }
 
     @Test
@@ -121,11 +119,10 @@ class EnchantInfoHudTest {
         config.showMissingEnchantments = false;
 
         assertEquals(
-                List.of("Sharpness III"),
-                rendered(EnchantInfoHud.getLines(enchantments, sword, config, List.of())));
+                List.of("Sharpness III"), rendered(lines(enchantments, sword, config, List.of())));
 
         config.showEnchantments = false;
-        assertTrue(EnchantInfoHud.getLines(enchantments, sword, config, List.of()).isEmpty());
+        assertTrue(lines(enchantments, sword, config, List.of()).isEmpty());
     }
 
     @Test
@@ -138,9 +135,7 @@ class EnchantInfoHudTest {
 
         assertEquals(
                 List.of("Breach IV / Density V", "Wind Burst III", "Mending"),
-                rendered(
-                        EnchantInfoHud.getLines(
-                                enchantments, new ItemStack(Items.MACE), config, List.of())));
+                rendered(lines(enchantments, new ItemStack(Items.MACE), config, List.of())));
     }
 
     @Test
@@ -153,8 +148,7 @@ class EnchantInfoHudTest {
         config.compactMode = true;
 
         final TextList lines =
-                EnchantInfoHud.getLines(
-                        enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
+                lines(enchantments, sword, config, List.of(identifier("fire_aspect").toString()));
 
         printLines(
                 "compact: diamond sword: sharpness III + unbreaking III, fire aspect blacklisted",
@@ -175,8 +169,7 @@ class EnchantInfoHudTest {
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
 
-        final TextList lines =
-                EnchantInfoHud.getLines(enchantments, new ItemStack(Items.MACE), config, List.of());
+        final TextList lines = lines(enchantments, new ItemStack(Items.MACE), config, List.of());
 
         printLines("compact: mace: no enchantments", lines);
 
@@ -201,7 +194,7 @@ class EnchantInfoHudTest {
                         "Diamond Sword",
                         "Sharpness II",
                         "Missing: Unbreaking, Mending, Fire Aspect, Looting"),
-                rendered(EnchantInfoHud.getLines(enchantments, sword, compact, List.of())));
+                rendered(lines(enchantments, sword, compact, List.of())));
 
         assertEquals(
                 List.of(
@@ -212,7 +205,7 @@ class EnchantInfoHudTest {
                         "Mending",
                         "Fire Aspect II",
                         "Looting III"),
-                rendered(EnchantInfoHud.getLines(enchantments, sword, full, List.of())));
+                rendered(lines(enchantments, sword, full, List.of())));
     }
 
     @Test
@@ -225,9 +218,7 @@ class EnchantInfoHudTest {
 
         assertEquals(
                 List.of("Breach / Density, Wind Burst, Mending"),
-                rendered(
-                        EnchantInfoHud.getLines(
-                                enchantments, new ItemStack(Items.MACE), config, List.of())));
+                rendered(lines(enchantments, new ItemStack(Items.MACE), config, List.of())));
     }
 
     @Test
@@ -237,8 +228,12 @@ class EnchantInfoHudTest {
         config.showItemName = false;
 
         final TextList lines =
-                EnchantInfoHud.getLines(
-                        enchantments, new ItemStack(Items.DIAMOND_SWORD), config, List.of());
+                lines(
+                        enchantments,
+                        new ItemStack(Items.DIAMOND_SWORD),
+                        config,
+                        List.of(),
+                        WRAP_AT_70_CHARACTERS);
 
         printLines("compact: plain diamond sword, no enchantments", lines);
 
@@ -257,19 +252,77 @@ class EnchantInfoHudTest {
         config.showItemName = false;
 
         final TextList lines =
-                EnchantInfoHud.getLines(
+                lines(
                         TestEnchantments.crowdedRegistry(CROWDED_COUNT),
                         new ItemStack(Items.DIAMOND_SWORD),
                         config,
-                        List.of());
+                        List.of(),
+                        ROOM_BESIDE_CLOCK);
 
         printLines("compact: crowded registry, no enchantments", lines);
 
+        assertTrue(lines.size() > 1, "thirty names should not fit on one line");
         for (String line : rendered(lines)) {
             assertTrue(
                     line.length() * MONOSPACE_WIDTH <= ROOM_BESIDE_CLOCK,
                     "line is wider than the room beside the clock: " + line);
         }
+        assertEquals(
+                CROWDED_COUNT,
+                rendered(lines).stream()
+                        .mapToInt(line -> line.split("Crowded Enchantment", -1).length - 1)
+                        .sum(),
+                "wrapping must not drop or repeat a name");
+    }
+
+    @Test
+    void groupWiderThanALineWrapsBetweenItsNamesAndKeepsTheSlashes() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+
+        // Sharpness / Smite / Bane of Arthropods is 38 characters, wider than 25
+        final TextList lines =
+                lines(
+                        enchantments,
+                        new ItemStack(Items.DIAMOND_SWORD),
+                        config,
+                        List.of(),
+                        25 * MONOSPACE_WIDTH);
+
+        printLines("compact: plain diamond sword at 25 characters", lines);
+
+        assertEquals(
+                List.of(
+                        "Sharpness / Smite /",
+                        "Bane of Arthropods",
+                        "Unbreaking, Mending",
+                        "Fire Aspect, Looting"),
+                rendered(lines));
+    }
+
+    private static TextList lines(
+            final HolderLookup.RegistryLookup<Enchantment> registry,
+            final ItemStack stack,
+            final EnchantInfoHudConfig config,
+            final Collection<String> blacklist) {
+        return lines(registry, stack, config, blacklist, UNLIMITED_WIDTH);
+    }
+
+    private static TextList lines(
+            final HolderLookup.RegistryLookup<Enchantment> registry,
+            final ItemStack stack,
+            final EnchantInfoHudConfig config,
+            final Collection<String> blacklist,
+            final int maxLineWidth) {
+        return EnchantInfoHud.getLines(
+                registry,
+                stack,
+                config,
+                blacklist,
+                maxLineWidth,
+                component -> component.getString().length() * MONOSPACE_WIDTH);
     }
 
     private static List<String> rendered(final TextList lines) {

@@ -65,6 +65,18 @@ public final class ConfigDefaults {
      */
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_PADDING = 3;
 
+    public static final int ITEM_LOG_HUD_DEFAULT_X = -5;
+    public static final int ITEM_LOG_HUD_DEFAULT_Y = 0;
+    public static final int ITEM_LOG_HUD_MIN_SCALE_PERCENT = 50;
+    public static final int ITEM_LOG_HUD_MAX_SCALE_PERCENT = 300;
+    public static final int ITEM_LOG_HUD_DEFAULT_SCALE_PERCENT = 100;
+    public static final int ITEM_LOG_HUD_MIN_FADE_SECONDS = 1;
+    public static final int ITEM_LOG_HUD_MAX_FADE_SECONDS = 30;
+    public static final int ITEM_LOG_HUD_DEFAULT_FADE_SECONDS = 5;
+    public static final int ITEM_LOG_HUD_MIN_MAX_ENTRIES = 1;
+    public static final int ITEM_LOG_HUD_MAX_MAX_ENTRIES = 20;
+    public static final int ITEM_LOG_HUD_DEFAULT_MAX_ENTRIES = 6;
+
     public static final int WAYPOINT_DEFAULT_WORLD_CENTRE_COLOUR = 0xFFFFFF;
     public static final int WAYPOINT_MIN_LABEL_SCALE_PERCENT = 50;
     public static final int WAYPOINT_MAX_LABEL_SCALE_PERCENT = 200;

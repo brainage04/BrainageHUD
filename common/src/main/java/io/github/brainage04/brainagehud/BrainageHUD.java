@@ -16,6 +16,7 @@ import io.github.brainage04.brainagehud.hud.StatusEffectHud;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.hud.custom.ArmourInfoHud;
 import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
+import io.github.brainage04.brainagehud.hud.custom.ItemLogHud;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
 import io.github.brainage04.brainagehud.keys.ModKeys;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
@@ -44,6 +45,7 @@ public final class BrainageHUD {
 
         HudRendererLib.registerHudElement(new ArmourInfoHud());
         HudRendererLib.registerHudElement(new EnchantInfoHud());
+        HudRendererLib.registerHudElement(new ItemLogHud());
         HudRendererLib.registerHudElement(new KeystrokesHud());
 
         HudRendererLib.registerHudElement(new DateTimeHud());
