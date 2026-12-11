@@ -29,6 +29,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -43,6 +44,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * the panel has before it would touch another HUD element in the same band of the screen.
  */
 public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig> {
+    private static final TextList NO_LINES = new TextList();
     private static final String GROUP_SEPARATOR = ", ";
     private static final String NAME_SEPARATOR = " / ";
     private static final String WRAPPED_NAME_SEPARATOR = " /";
@@ -63,6 +65,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     private List<String> cachedBlacklist = List.of();
     private final List<ElementCorners> neighbours = new ArrayList<>();
     private int cachedLineCount = 1;
+    private boolean cachedWithheld;
     private int cachedLineWidth;
 
     @Override
@@ -104,6 +107,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                             lineCount -> this.availableWidth(font, lineCount),
                             TextList::size);
             this.cachedLineCount = this.cachedLines.size();
+            this.cachedWithheld =
+                    this.availableWidth(font, this.cachedLineCount) < HudSpace.MIN_TEXT_WIDTH;
             this.cachedLineWidth = maxLineWidth;
             this.cachedRegistry = registry;
             this.cachedStack = stack.copy();
@@ -111,7 +116,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             this.cachedBlacklist = List.copyOf(blacklist);
         }
 
-        return this.cachedLines;
+        return this.cachedWithheld ? NO_LINES : this.cachedLines;
     }
 
     /**
@@ -120,9 +125,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
      */
     private int availableWidth(final Font font, final int lineCount) {
         final CoreSettings coreSettings = this.getElementConfig().coreSettings;
-        final int padding = HudRendererLib.getPadding(coreSettings);
-        final int height = (font.lineHeight + padding) * Math.max(1, lineCount) + padding;
-        final int top = HudRenderer.getPosY(coreSettings, height) - padding * 2;
         this.neighbours.clear();
 
         for (ICoreHudElement<? extends ICoreSettingsContainer> element :
@@ -135,18 +137,16 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             }
         }
 
-        final int room =
-                HudSpace.availableWidth(
-                        coreSettings.elementAnchor,
-                        coreSettings.x,
-                        padding,
-                        HudRenderer.getScaledWidth(),
-                        top,
-                        top + height + padding * 2,
-                        this.neighbours);
-        final int configuredMax = HudRendererLib.getMaxWidth(coreSettings);
-
-        return configuredMax > 0 ? Math.min(room, configuredMax) : room;
+        return HudSpace.panelWidth(
+                coreSettings.elementAnchor,
+                coreSettings.x,
+                HudRendererLib.getPadding(coreSettings),
+                font.lineHeight,
+                lineCount,
+                HudRenderer.getScaledWidth(),
+                HudRendererLib.getMaxWidth(coreSettings),
+                height -> HudRenderer.getPosY(coreSettings, height),
+                this.neighbours);
     }
 
     private static int configFlags(final EnchantInfoHudConfig config) {
@@ -299,7 +299,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
      * Adds the compact form of one section: its groups joined with {@code ", "} on one line, each
      * group's names joined with {@code " / "}. A line is wrapped between groups once the next group
      * would make it wider than {@code maxLineWidth}, so conflict groups stay together. A group
-     * wider than a line of its own is wrapped between its names, with a trailing {@code " /"}.
+     * wider than a line of its own is wrapped between its names, each line but the last ending in
+     * {@code " /"}, and a name wider than a line is wrapped between its words.
      */
     private static void addCompactLine(
             final TextList lines,
@@ -307,61 +308,143 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final List<List<Component>> groups,
             final int maxLineWidth,
             final ToIntFunction<Component> measure) {
-        final int groupSeparatorWidth = measure.applyAsInt(Component.literal(GROUP_SEPARATOR));
-        final int nameSeparatorWidth = measure.applyAsInt(Component.literal(NAME_SEPARATOR));
-        MutableComponent line = Component.empty().append(prefix);
-        int lineWidth = measure.applyAsInt(prefix);
-        boolean lineHasPart = false;
+        final CompactLineBuilder builder =
+                new CompactLineBuilder(lines, prefix, maxLineWidth, measure);
 
         for (List<Component> group : groups) {
-            final int groupWidth = groupWidth(group, measure, nameSeparatorWidth);
-
-            if (lineHasPart && lineWidth + groupSeparatorWidth + groupWidth > maxLineWidth) {
-                lines.add(line);
-                line = Component.empty();
-                lineWidth = 0;
-                lineHasPart = false;
-            }
-
-            if (lineHasPart) {
-                line.append(GROUP_SEPARATOR);
-                lineWidth += groupSeparatorWidth;
-            }
-
-            if (lineWidth + groupWidth <= maxLineWidth || group.size() == 1) {
-                line.append(join(NAME_SEPARATOR, group));
-                lineWidth += groupWidth;
-                lineHasPart = true;
-                continue;
-            }
-
-            boolean lineHasName = false;
-
-            for (Component name : group) {
-                final int nameWidth = measure.applyAsInt(name);
-
-                if (lineHasName && lineWidth + nameSeparatorWidth + nameWidth > maxLineWidth) {
-                    line.append(WRAPPED_NAME_SEPARATOR);
-                    lines.add(line);
-                    line = Component.empty();
-                    lineWidth = 0;
-                    lineHasName = false;
-                }
-
-                if (lineHasName) {
-                    line.append(NAME_SEPARATOR);
-                    lineWidth += nameSeparatorWidth;
-                }
-
-                line.append(name);
-                lineWidth += nameWidth;
-                lineHasName = true;
-            }
-
-            lineHasPart = true;
+            builder.addGroup(group);
         }
 
-        lines.add(line);
+        builder.finish();
+    }
+
+    private static final class CompactLineBuilder {
+        private final TextList lines;
+        private final int maxWidth;
+        private final ToIntFunction<Component> measure;
+        private final int groupSeparatorWidth;
+        private final int nameSeparatorWidth;
+        private final int wrappedSeparatorWidth;
+        private MutableComponent line;
+        private int width;
+        private boolean hasGroup;
+
+        private CompactLineBuilder(
+                final TextList lines,
+                final Component prefix,
+                final int maxWidth,
+                final ToIntFunction<Component> measure) {
+            this.lines = lines;
+            this.maxWidth = maxWidth;
+            this.measure = measure;
+            this.groupSeparatorWidth = measure.applyAsInt(Component.literal(GROUP_SEPARATOR));
+            this.nameSeparatorWidth = measure.applyAsInt(Component.literal(NAME_SEPARATOR));
+            this.wrappedSeparatorWidth =
+                    measure.applyAsInt(Component.literal(WRAPPED_NAME_SEPARATOR));
+            this.line = Component.empty().append(prefix);
+            this.width = measure.applyAsInt(prefix);
+        }
+
+        private void addGroup(final List<Component> group) {
+            final int groupWidth = groupWidth(group, this.measure, this.nameSeparatorWidth);
+
+            if (this.hasGroup) {
+                if (this.width + this.groupSeparatorWidth + groupWidth <= this.maxWidth) {
+                    this.line.append(GROUP_SEPARATOR);
+                    this.width += this.groupSeparatorWidth;
+                    this.append(join(NAME_SEPARATOR, group), groupWidth);
+                    return;
+                }
+                this.newLine();
+            }
+
+            final boolean fitsOnFreshLine = groupWidth <= this.maxWidth;
+            if (this.width > 0 && this.width + groupWidth > this.maxWidth && fitsOnFreshLine) {
+                this.newLine();
+            }
+
+            if (this.width + groupWidth <= this.maxWidth) {
+                this.append(join(NAME_SEPARATOR, group), groupWidth);
+            } else {
+                this.addNames(group);
+            }
+
+            this.hasGroup = true;
+        }
+
+        private void addNames(final List<Component> group) {
+            boolean lineHasName = false;
+
+            for (int i = 0; i < group.size(); i++) {
+                final Component name = group.get(i);
+                final int nameWidth = this.measure.applyAsInt(name);
+                final int reserved = i == group.size() - 1 ? 0 : this.wrappedSeparatorWidth;
+
+                if (lineHasName) {
+                    if (this.width + this.nameSeparatorWidth + nameWidth + reserved
+                            > this.maxWidth) {
+                        this.line.append(WRAPPED_NAME_SEPARATOR);
+                        this.newLine();
+                    } else {
+                        this.line.append(NAME_SEPARATOR);
+                        this.width += this.nameSeparatorWidth;
+                    }
+                }
+
+                if (this.width > 0 && this.width + nameWidth + reserved > this.maxWidth) {
+                    this.newLine();
+                }
+
+                if (nameWidth + reserved <= this.maxWidth) {
+                    this.append(name, nameWidth);
+                } else {
+                    this.addWords(name);
+                }
+                lineHasName = true;
+            }
+        }
+
+        /** Wraps a name wider than a line between its words, keeping its style. */
+        private void addWords(final Component name) {
+            final Style style = name.getStyle();
+            String current = "";
+
+            for (String word : name.getString().split(" ")) {
+                final String candidate = current.isEmpty() ? word : current + " " + word;
+
+                if (!current.isEmpty()
+                        && this.measure.applyAsInt(Component.literal(candidate).withStyle(style))
+                                > this.maxWidth) {
+                    final Component piece = Component.literal(current).withStyle(style);
+                    this.append(piece, this.measure.applyAsInt(piece));
+                    this.newLine();
+                    current = word;
+                } else {
+                    current = candidate;
+                }
+            }
+
+            final Component last = Component.literal(current).withStyle(style);
+            this.append(last, this.measure.applyAsInt(last));
+        }
+
+        private void append(final Component part, final int partWidth) {
+            this.line.append(part);
+            this.width += partWidth;
+        }
+
+        private void newLine() {
+            if (this.width > 0) {
+                this.lines.add(this.line);
+            }
+            this.line = Component.empty();
+            this.width = 0;
+            this.hasGroup = false;
+        }
+
+        private void finish() {
+            this.lines.add(this.line);
+        }
     }
 
     private static int groupWidth(

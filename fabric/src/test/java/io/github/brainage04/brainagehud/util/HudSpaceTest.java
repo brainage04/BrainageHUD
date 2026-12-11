@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagehud.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
@@ -62,8 +63,47 @@ class HudSpaceTest {
     }
 
     @Test
-    void crowdedPanelKeepsAReadableMinimum() {
-        assertEquals(HudSpace.MIN_TEXT_WIDTH, leftAnchored(new ElementCorners(160, 5, 200, 21)));
+    void crowdedPanelIsNeverWiderThanTheRoomThatIsLeft() {
+        // 40 units of room: the text must stay clear of the neighbour at x=200
+        assertEquals(200 - 4 - 4 - 154, leftAnchored(new ElementCorners(200, 5, 240, 21)));
+    }
+
+    @Test
+    void panelWithNoRoomGetsZeroWidthAndIsBelowTheMinimum() {
+        final int width = leftAnchored(new ElementCorners(160, 5, 200, 21));
+
+        assertEquals(0, width);
+        assertTrue(width < HudSpace.MIN_TEXT_WIDTH);
+    }
+
+    @Test
+    void panelWidthUsesTheBandOfItsOwnHeight() {
+        final ElementCorners below = new ElementCorners(300, 30, 400, 50);
+
+        // one line reaches y=22, three lines reach y=44, which is where the neighbour starts
+        assertEquals(482, panelWidth(1, 0, below));
+        assertEquals(300 - 4 - 4 - 154, panelWidth(3, 0, below));
+    }
+
+    @Test
+    void panelWidthIsLimitedByAPositiveConfiguredMaximum() {
+        assertEquals(100, panelWidth(1, 100));
+        assertEquals(482, panelWidth(1, 0));
+        assertEquals(0, panelWidth(1, 100, new ElementCorners(160, 5, 200, 21)));
+    }
+
+    private static int panelWidth(
+            final int lineCount, final int configuredMax, final ElementCorners... neighbours) {
+        return HudSpace.panelWidth(
+                EnumElementAnchor.TOP_LEFT,
+                150,
+                PADDING,
+                9,
+                lineCount,
+                SCREEN_WIDTH,
+                configuredMax,
+                height -> 9,
+                List.of(neighbours));
     }
 
     @Test

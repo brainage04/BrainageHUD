@@ -11,13 +11,11 @@ import java.util.function.ToIntFunction;
  * that sits in the same band of the screen.
  */
 public final class HudSpace {
-    /** The empty gap kept between two backdrops. */
     static final int ELEMENT_GAP = 4;
 
-    /** The narrowest text width offered, so an element squeezed by its neighbours still reads. */
-    static final int MIN_TEXT_WIDTH = 64;
+    /** Below this much room an element that wraps its text is better left out than squeezed. */
+    public static final int MIN_TEXT_WIDTH = 64;
 
-    /** How many times {@link #fit} rebuilds the lines before it keeps what it has. */
     static final int MAX_FIT_PASSES = 8;
 
     private HudSpace() {}
@@ -102,7 +100,38 @@ public final class HudSpace {
                     }
                 };
 
-        return Math.max(MIN_TEXT_WIDTH, width);
+        return Math.max(0, width);
+    }
+
+    /**
+     * The widest text a panel of {@code lineCount} lines may have, from its own height and where
+     * its top lands, or {@code configuredMaxWidth} when that is positive and narrower.
+     *
+     * @param posYForHeight the top of the text for a panel of the given height
+     */
+    public static int panelWidth(
+            final EnumElementAnchor anchor,
+            final int x,
+            final int padding,
+            final int lineHeight,
+            final int lineCount,
+            final int screenWidth,
+            final int configuredMaxWidth,
+            final IntUnaryOperator posYForHeight,
+            final Iterable<? extends ElementCorners> neighbours) {
+        final int height = (lineHeight + padding) * Math.max(1, lineCount) + padding;
+        final int top = posYForHeight.applyAsInt(height) - padding * 2;
+        final int room =
+                availableWidth(
+                        anchor,
+                        x,
+                        padding,
+                        screenWidth,
+                        top,
+                        top + height + padding * 2,
+                        neighbours);
+
+        return configuredMaxWidth > 0 ? Math.min(room, configuredMaxWidth) : room;
     }
 
     /**

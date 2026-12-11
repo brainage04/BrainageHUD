@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
@@ -35,9 +36,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     private static final int ALPHA_SHIFT = 24;
     private static final int MAX_ALPHA = 0xFF;
 
-    /** Below this vanilla draws text opaque, so a fading row is dropped instead. */
-    private static final int MIN_VISIBLE_ALPHA = 4;
-
     /** How long the end of a row's life takes to fade out. */
     static final int FADE_OUT_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
 
@@ -61,10 +59,11 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return Math.clamp(Math.round(MAX_ALPHA * remainingTicks / FADE_OUT_TICKS), 0, MAX_ALPHA);
     }
 
-    /** The row's count as shown: {@code +3x} for a gain, {@code -3x} for a loss. */
     static String formatDelta(final int delta) {
         return "%+dx".formatted(delta);
     }
+
+    private final RowView[] views = new RowView[ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES];
 
     @Override
     public void render(
@@ -88,7 +87,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
         int contentWidth = 0;
         for (int i = 0; i < shownRows; i++) {
-            contentWidth = Math.max(contentWidth, rowWidth(font, row(log, preview, i)));
+            contentWidth = Math.max(contentWidth, this.view(font, row(log, preview, i), i).width());
         }
         final int contentHeight = ICON_SIZE * shownRows + elementPadding * (shownRows - 1);
         final int scaledWidth = (int) Math.ceil(contentWidth * scale);
@@ -107,30 +106,28 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         for (int i = 0; i < shownRows; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
             final int alpha = fadeAlpha(row.expiresAtTick() - tick);
-            if (alpha < MIN_VISIBLE_ALPHA) {
+            if (alpha <= 0) {
                 continue;
             }
 
-            final ItemStack stack = row.item().getDefaultInstance();
-            final int rowX =
-                    HudRenderer.alignContentX(coreSettings, 0, contentWidth, rowWidth(font, row));
+            final RowView view = this.view(font, row, i);
+            final int rowX = HudRenderer.alignContentX(coreSettings, 0, contentWidth, view.width());
             final int rowY = i * (ICON_SIZE + elementPadding);
             final int textY = rowY + (ICON_SIZE - font.lineHeight) / 2;
-            final String delta = formatDelta(row.delta());
             final int deltaColour = row.delta() > 0 ? GAIN_COLOUR : LOSS_COLOUR;
 
-            drawContext.item(stack, rowX, rowY);
+            drawContext.item(view.stack(), rowX, rowY);
             drawContext.text(
                     font,
-                    delta,
+                    view.delta(),
                     rowX + ICON_SIZE + ICON_TEXT_GAP,
                     textY,
                     alpha << ALPHA_SHIFT | deltaColour,
                     textShadows);
             drawContext.text(
                     font,
-                    stack.getHoverName().getString(),
-                    rowX + ICON_SIZE + ICON_TEXT_GAP + font.width(delta) + font.width(" "),
+                    view.name(),
+                    rowX + view.nameOffset(),
                     textY,
                     alpha << ALPHA_SHIFT | (textColour & ~(MAX_ALPHA << ALPHA_SHIFT)),
                     textShadows);
@@ -146,12 +143,39 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return log.row(index);
     }
 
-    private static int rowWidth(final Font font, final ItemChangeLog.Row<Item> row) {
-        return ICON_SIZE
-                + ICON_TEXT_GAP
-                + font.width(formatDelta(row.delta()) + " ")
-                + font.width(row.item().getDefaultInstance().getHoverName());
+    /** The row's drawn form, rebuilt only when its row or the font changes. */
+    private RowView view(final Font font, final ItemChangeLog.Row<Item> row, final int index) {
+        RowView view = this.views[index];
+
+        if (view == null || view.row() != row || view.font() != font) {
+            final ItemStack stack = row.item().getDefaultInstance();
+            final String delta = formatDelta(row.delta());
+            final String name = stack.getHoverName().getString();
+            final int nameOffset = ICON_SIZE + ICON_TEXT_GAP + font.width(delta + " ");
+
+            view =
+                    new RowView(
+                            row,
+                            font,
+                            stack,
+                            delta,
+                            name,
+                            nameOffset,
+                            nameOffset + font.width(name));
+            this.views[index] = view;
+        }
+
+        return view;
     }
+
+    private record RowView(
+            ItemChangeLog.Row<Item> row,
+            Font font,
+            ItemStack stack,
+            String delta,
+            String name,
+            int nameOffset,
+            int width) {}
 
     @Override
     public ItemLogHudConfig getElementConfig() {

@@ -169,6 +169,17 @@ class ItemChangeLogTest {
     }
 
     @Test
+    void itemMovingIntoASlotAddedLaterIsNotAChange() {
+        this.settle("iron", 10);
+        this.log.ensureSlots(SLOTS + 2);
+        this.log.setSlot(0, null, 0);
+        this.log.setSlot(SLOTS + 1, "iron", 10);
+        this.log.commit(WORLD, this.tick++, LIFETIME);
+
+        assertEquals(List.of(), this.rows());
+    }
+
+    @Test
     void invalidSizesAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> new ItemChangeLog<String>(0, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> new ItemChangeLog<String>(1, -1, 1));

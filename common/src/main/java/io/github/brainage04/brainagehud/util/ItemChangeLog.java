@@ -49,13 +49,13 @@ public final class ItemChangeLog<K> {
         }
     }
 
-    private final int slotCount;
+    private int slotCount;
     private final int settleTicks;
     private final int maxRows;
-    private final @Nullable Object[] nextItems;
-    private final int[] nextCounts;
-    private final @Nullable Object[] previousItems;
-    private final int[] previousCounts;
+    private @Nullable Object[] nextItems;
+    private int[] nextCounts;
+    private @Nullable Object[] previousItems;
+    private int[] previousCounts;
     private final List<Row<K>> rows = new ArrayList<>();
     private final Object2IntLinkedOpenHashMap<K> before = new Object2IntLinkedOpenHashMap<>();
     private final Object2IntLinkedOpenHashMap<K> after = new Object2IntLinkedOpenHashMap<>();
@@ -75,6 +75,22 @@ public final class ItemChangeLog<K> {
         this.nextCounts = new int[slotCount];
         this.previousItems = new Object[slotCount];
         this.previousCounts = new int[slotCount];
+    }
+
+    /**
+     * Makes room for at least {@code count} slots. Steady-state calls with the same count allocate
+     * nothing. New slots start empty in both snapshots, so call this before the {@link #commit}
+     * that should take them as baseline.
+     */
+    public void ensureSlots(final int count) {
+        if (count <= this.slotCount) {
+            return;
+        }
+        this.nextItems = Arrays.copyOf(this.nextItems, count);
+        this.nextCounts = Arrays.copyOf(this.nextCounts, count);
+        this.previousItems = Arrays.copyOf(this.previousItems, count);
+        this.previousCounts = Arrays.copyOf(this.previousCounts, count);
+        this.slotCount = count;
     }
 
     /** Sets what a slot holds in the snapshot the next {@link #commit} reads, null when empty. */

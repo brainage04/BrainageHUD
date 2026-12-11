@@ -302,6 +302,67 @@ class EnchantInfoHudTest {
                 rendered(lines));
     }
 
+    @Test
+    void wrappedGroupEndsALineWithASlashOnlyWhenTheSlashFits() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+        final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+
+        // "Sharpness / Smite /" is 19 characters, exactly the width
+        assertEquals(
+                List.of(
+                        "Sharpness / Smite /",
+                        "Bane of Arthropods",
+                        "Unbreaking, Mending",
+                        "Fire Aspect",
+                        "Looting"),
+                rendered(lines(enchantments, sword, config, List.of(), 19 * MONOSPACE_WIDTH)));
+
+        // one character less and the slash after Smite no longer fits, so Smite moves down
+        assertEquals(
+                List.of("Sharpness /", "Smite /", "Bane of Arthropods"),
+                rendered(lines(enchantments, sword, config, List.of(), 18 * MONOSPACE_WIDTH))
+                        .subList(0, 3));
+    }
+
+    @Test
+    void groupThatFitsALineOfItsOwnMovesBelowTheHeaderInsteadOfOverflowing() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+
+        final List<String> rendered =
+                rendered(
+                        lines(
+                                enchantments,
+                                new ItemStack(Items.MACE),
+                                config,
+                                List.of(),
+                                20 * MONOSPACE_WIDTH));
+
+        assertEquals(List.of("Missing: ", "Breach / Density", "Wind Burst, Mending"), rendered);
+    }
+
+    @Test
+    void nameWiderThanALineWrapsBetweenItsWords() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+
+        final TextList lines =
+                lines(
+                        TestEnchantments.crowdedRegistry(1),
+                        new ItemStack(Items.DIAMOND_SWORD),
+                        config,
+                        List.of(),
+                        13 * MONOSPACE_WIDTH);
+
+        assertEquals(List.of("Crowded", "Enchantment 0"), rendered(lines));
+    }
+
     private static TextList lines(
             final HolderLookup.RegistryLookup<Enchantment> registry,
             final ItemStack stack,
