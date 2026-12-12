@@ -1,11 +1,14 @@
 package io.github.brainage04.brainagehud.hud.custom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
+import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud.KeyStrokesItem;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.config.overrides.core.IntegerOverride;
 import java.util.List;
 import java.util.Map;
@@ -148,5 +151,64 @@ class KeystrokesHudTest {
         assertEquals(6, KeystrokesHud.labelY(20, LINE_HEIGHT));
         assertEquals(-1, KeystrokesHud.labelX(64, 67));
         assertEquals(-2, KeystrokesHud.labelX(64, 68));
+    }
+
+    @Test
+    void defaultTopRightHighlightBoxesClearKeystrokesAndEntityHud() {
+        final ModConfig config = new ModConfig();
+        final HudRendererLibConfig libConfig = new HudRendererLibConfig();
+        final int screenWidth = 960;
+        final int keystrokesPadding = defaultPadding();
+        final List<KeyStrokesItem> items = defaultLayout();
+        final KeyStrokesItem last = items.getLast();
+        final int keystrokesContentWidth = last.x() + last.width();
+        final int keystrokesContentHeight = last.y() + last.height();
+
+        // CustomHudLayout.place expands every side of the content by 2 * elementPadding.
+        final int keystrokesLeft =
+                screenWidth
+                        + config.keystrokesHudConfig.coreSettings.x
+                        - keystrokesContentWidth
+                        - keystrokesPadding * 4;
+        final int keystrokesBottom =
+                config.keystrokesHudConfig.coreSettings.y
+                        + keystrokesContentHeight
+                        + keystrokesPadding * 4;
+
+        // HudRenderer.renderElement places TOP_RIGHT right edge at screenWidth + x and top at y.
+        final int dateTimeRight = screenWidth + config.dateTimeHudConfig.coreSettings.x;
+        final int entityTop = config.entityHudConfig.coreSettings.y;
+        final int entityLines = 6;
+        final int entityBottom =
+                entityTop
+                        + (LINE_HEIGHT + GLOBAL_PADDING) * entityLines
+                        + GLOBAL_PADDING
+                        + GLOBAL_PADDING * 2;
+        final int motionTop = config.motionHudConfig.coreSettings.y;
+
+        assertTrue(
+                dateTimeRight < keystrokesLeft,
+                "Date/Time highlight right ("
+                        + dateTimeRight
+                        + ") overlaps Keystrokes left ("
+                        + keystrokesLeft
+                        + ")");
+        assertEquals(libConfig.screenMargin, keystrokesLeft - dateTimeRight);
+        assertTrue(
+                keystrokesBottom < entityTop,
+                "Entity highlight top ("
+                        + entityTop
+                        + ") overlaps Keystrokes bottom ("
+                        + keystrokesBottom
+                        + ")");
+        assertEquals(libConfig.screenMargin, entityTop - keystrokesBottom);
+        assertTrue(
+                entityBottom < motionTop,
+                "Motion highlight top ("
+                        + motionTop
+                        + ") overlaps Entity bottom ("
+                        + entityBottom
+                        + ")");
+        assertEquals(libConfig.screenMargin, motionTop - entityBottom);
     }
 }

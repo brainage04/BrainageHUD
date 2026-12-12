@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import org.junit.jupiter.api.Test;
 
 class ModConfigTest {
@@ -78,5 +79,15 @@ class ModConfigTest {
         assertEquals(12, config.itemLogHudConfig.fadeSeconds);
         assertEquals(10, config.itemLogHudConfig.maxEntries);
         assertEquals(0.5F, config.qualityOfLifeConfig.fullbright);
+    }
+
+    @Test
+    void statusEffectHudDefaultsToCentreLeftAtVerticalOrigin() {
+        final ModConfig config = new ModConfig();
+
+        assertEquals(
+                EnumElementAnchor.LEFT, config.statusEffectHudConfig.coreSettings.elementAnchor);
+        assertEquals(5, config.statusEffectHudConfig.coreSettings.x);
+        assertEquals(0, config.statusEffectHudConfig.coreSettings.y);
     }
 }
