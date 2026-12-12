@@ -1,5 +1,29 @@
 import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestOptions
-import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestProductionRunTask
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientLaunchEnvironment
+import net.fabricmc.loom.task.prod.ClientProductionRunTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.tasks.Classpath
+import org.gradle.process.ExecSpec
+import org.gradle.work.DisableCachingByDefault
+
+// Separate from ClientGameTestProductionRunTask so MultiLoaderModConventions's runAllGameTests
+// (which sweeps all ClientGameTestProductionRunTask instances) does not execute the GPU gallery capture.
+@DisableCachingByDefault(because = 'Runs a production Minecraft client process to capture natural-world gallery screenshots.')
+abstract class NaturalGalleryProductionRunTask extends ClientProductionRunTask {
+	NaturalGalleryProductionRunTask() {
+		outputs.upToDateWhen { false }
+	}
+
+	@Classpath
+	abstract ConfigurableFileCollection getRuntimeLibraries()
+
+	@Override
+	protected void configureCommand(ExecSpec exec) {
+		super.configureCommand(exec)
+		ClientLaunchEnvironment.useX11(exec)
+		exec.environment('ALSOFT_DRIVERS', 'null')
+	}
+}
 
 repositories {
 	exclusiveContent {
@@ -201,18 +225,15 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 		from(layout.projectDirectory.file('src/recording/gallery-mod/fabric.mod.json'))
 	}
 
-	tasks.register('captureNaturalGallery', ClientGameTestProductionRunTask) {
+	tasks.register('captureNaturalGallery', NaturalGalleryProductionRunTask) {
 		group = 'verification'
 		description = 'Captures natural-world 1920x1080 gallery screenshots for BrainageHUD.'
 		dependsOn(verifyManagedGalleryDisplay, naturalGalleryJar, prepareNaturalGalleryRun)
 		runDir.set(galleryRunDir)
 		mods.from(naturalGalleryJar.flatMap { it.archiveFile })
 		runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
-		includeRuntimeLibrariesInClasspath()
-		// ClientGameTestProductionRunTask.configureCommand calls ClientLaunchEnvironment.useX11,
-		// stripping WAYLAND_DISPLAY and setting SDL_VIDEO_DRIVER=x11 on Linux.
+		classpath.from(runtimeLibraries)
 		useXVFB.set(managedDisplay.map { !it })
-		silenceAudio.set(true)
 		programArgs.addAll(['--width', '1920', '--height', '1080'])
 		jvmArgs.add('-Dfabric.client.gametest')
 		jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
