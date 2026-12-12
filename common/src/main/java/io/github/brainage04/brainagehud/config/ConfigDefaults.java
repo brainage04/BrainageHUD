@@ -1,11 +1,11 @@
 package io.github.brainage04.brainagehud.config;
 
 public final class ConfigDefaults {
-    public static final int DATE_TIME_HUD_DEFAULT_X = -77;
+    public static final int DATE_TIME_HUD_DEFAULT_X = -91;
     public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
 
     public static final int ENTITY_HUD_DEFAULT_X = -5;
-    public static final int ENTITY_HUD_DEFAULT_Y = 125;
+    public static final int ENTITY_HUD_DEFAULT_Y = 139;
 
     public static final int FISHING_HUD_DEFAULT_X = 0;
     public static final int FISHING_HUD_DEFAULT_Y = 60;
@@ -14,7 +14,7 @@ public final class ConfigDefaults {
     public static final int FOOD_HUD_DEFAULT_Y = -70;
 
     public static final int MOTION_HUD_DEFAULT_X = -5;
-    public static final int MOTION_HUD_DEFAULT_Y = 200;
+    public static final int MOTION_HUD_DEFAULT_Y = 216;
 
     public static final int NETWORK_HUD_DEFAULT_X = 5;
     public static final int NETWORK_HUD_DEFAULT_Y = 116;
@@ -41,7 +41,7 @@ public final class ConfigDefaults {
     public static final int REACH_HUD_DEFAULT_Y = 30;
 
     public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
-    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 144;
+    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 0;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
