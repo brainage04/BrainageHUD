@@ -64,8 +64,14 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 			def proc = new ProcessBuilder('xprop', '-display', display, '-root', 'GAMESCOPE_PID')
 				.redirectErrorStream(true)
 				.start()
+			if (!proc.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) {
+				proc.destroyForcibly()
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true timed out querying GAMESCOPE_PID on DISPLAY='${display}'."
+				)
+			}
 			def xpropOutput = proc.inputStream.getText('UTF-8').trim()
-			def xpropExit = proc.waitFor()
+			def xpropExit = proc.exitValue()
 			if (xpropExit != 0) {
 				throw new GradleException(
 					"GALLERY_MANAGED_DISPLAY=true failed to query GAMESCOPE_PID on DISPLAY='${display}' (xprop exit ${xpropExit}): ${xpropOutput}"
@@ -86,7 +92,7 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 			def info = handle.info()
 			def currentUser = ProcessHandle.current().info().user().orElse(null)
 			def ownerUser = info.user().orElse(null)
-			if (currentUser != null && ownerUser != currentUser) {
+			if (currentUser == null || ownerUser != currentUser) {
 				throw new GradleException(
 					"GALLERY_MANAGED_DISPLAY=true requires GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}' to be owned by '${currentUser}', not '${ownerUser}'."
 				)
@@ -97,13 +103,21 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 					"GALLERY_MANAGED_DISPLAY=true expected GAMESCOPE_PID=${gamescopePid} to be gamescope, found '${cmd}'."
 				)
 			}
-			def args = info.arguments().orElse(new String[0]) as List<String>
-			def backendIdx = args.indexOf('--backend')
-			def isHeadless = args.contains('--backend=headless') ||
-				(backendIdx >= 0 && backendIdx + 1 < args.size() && args[backendIdx + 1] == 'headless')
-			if (!isHeadless) {
+			def rawArgs = info.arguments().orElse(new String[0]) as List<String>
+			def sepIdx = rawArgs.indexOf('--')
+			def gamescopeArgs = sepIdx >= 0 ? rawArgs.subList(0, sepIdx) : rawArgs
+			def backends = []
+			for (int i = 0; i < gamescopeArgs.size(); i++) {
+				def arg = gamescopeArgs[i]
+				if (arg == '--backend' && i + 1 < gamescopeArgs.size()) {
+					backends.add(gamescopeArgs[++i])
+				} else if (arg.startsWith('--backend=')) {
+					backends.add(arg.substring('--backend='.length()))
+				}
+			}
+			if (backends.isEmpty() || !backends.every { it == 'headless' }) {
 				throw new GradleException(
-					"GALLERY_MANAGED_DISPLAY=true requires GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}' to run with '--backend headless'."
+					"GALLERY_MANAGED_DISPLAY=true requires GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}' to specify only '--backend headless' before '--' (found backends=${backends})."
 				)
 			}
 		}
