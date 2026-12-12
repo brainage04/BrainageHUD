@@ -15,7 +15,7 @@ public class StatusEffectHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.STATUS_EFFECT_HUD_DEFAULT_X,
                     ConfigDefaults.STATUS_EFFECT_HUD_DEFAULT_Y,
-                    EnumElementAnchor.LEFT);
+                    EnumElementAnchor.TOP_LEFT);
 
     @ConfigEntry.Gui.Tooltip public boolean showDurations = true;
     @ConfigEntry.Gui.Tooltip public boolean showIcons = true;

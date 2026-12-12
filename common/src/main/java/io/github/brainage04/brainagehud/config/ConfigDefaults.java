@@ -41,7 +41,7 @@ public final class ConfigDefaults {
     public static final int REACH_HUD_DEFAULT_Y = 30;
 
     public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
-    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 0;
+    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 144;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
