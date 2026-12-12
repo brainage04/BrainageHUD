@@ -51,6 +51,8 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 			def runDirFile = galleryRunDir.get().asFile
 			runDirFile.mkdirs()
 			new File(runDirFile, 'eula.txt').text = 'eula=true\n'
+			// Options.UNLIMITED_FRAMERATE_CUTOFF (Options.java:119); ClientGameTestOptions.UNLIMITED_FRAME_CAP is package-private.
+			def unlimitedMaxFps = 260
 			new File(runDirFile, 'options.txt').text = [
 				"version:${ClientGameTestOptions.OPTIONS_VERSION}",
 				'lang:en_us',
@@ -61,7 +63,7 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 				'fov:0.0',
 				'renderDistance:12',
 				'simulationDistance:8',
-				'maxFps:260',
+				"maxFps:${unlimitedMaxFps}",
 				'enableVsync:false',
 				'inactivityFpsLimit:"minimized"',
 				'graphicsPreset:"fancy"',
@@ -119,11 +121,20 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 			.orElse(false)
 		useXVFB.set(managedDisplay.map { !it })
 		silenceAudio.set(true)
+		doFirst {
+			if (managedDisplay.get()) {
+				def display = System.getenv('DISPLAY')
+				if (display == null || !(display ==~ /^:[1-9][0-9]*(\.[0-9]+)?$/)) {
+					throw new GradleException(
+						"GALLERY_MANAGED_DISPLAY=true requires an isolated local non-zero X11 DISPLAY (for example gamescope --backend headless), not '${display ?: '<unset>'}'."
+					)
+				}
+			}
+		}
 		programArgs.addAll(['--width', '1920', '--height', '1080'])
 		jvmArgs.add('-Dfabric.client.gametest')
 		jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
 		jvmArgs.add('-Dminecraftmodconventions.clientGameTest=false')
-		jvmArgs.add('-Dminecraftmodconventions.clientGameTestRecorder.inputOverlay=false')
 		jvmArgs.add("-Dbrainagehud.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}")
 		def minFps = providers.gradleProperty('galleryMinFps')
 		if (minFps.isPresent()) {

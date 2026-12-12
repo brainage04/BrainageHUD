@@ -20,19 +20,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +51,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -77,17 +80,24 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int CHUNK_WINDOW_TIMEOUT_TICKS = 600;
     private static final int RENDER_SETTLED_IDLE_TICKS = 10;
     private static final int RENDER_SETTLED_TIMEOUT_TICKS = 300;
+    private static final int DEFAULT_MIN_FPS = 500;
+    private static final double DEFAULT_MIN_TPS = 19.5D;
     private static final int FPS_SETTLE_TICKS = 80;
     private static final int FPS_POLL_ATTEMPTS = 25;
-    private static final int FPS_POLL_STEP_TICKS = 20;
+    private static final int FPS_POLL_STEP_TICKS = SharedConstants.TICKS_PER_SECOND;
+    private static final int ITEM_LOG_FPS_WAIT_STEPS = 4;
+    private static final int ITEM_LOG_FPS_STEP_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
+    private static final int SPRINT_CAPTURE_ATTEMPTS = 3;
+    private static final int SPRINT_TICKS = 14;
+    private static final double MIN_SPRINT_SPEED_BPS = 3.5D;
 
     private record Spot(BlockPos stand, float yaw, float pitch, BlockPos focus) {}
 
     @Override
     public void runTest(final ClientGameTestContext context) {
         final Path outputDir = resolveOutputDir();
-        final int minFps = parseNonNegativeIntProperty(MIN_FPS_PROPERTY, 0);
-        final double minTps = parseNonNegativeDoubleProperty(MIN_TPS_PROPERTY, 0.0D);
+        final int minFps = parseNonNegativeIntProperty(MIN_FPS_PROPERTY, DEFAULT_MIN_FPS);
+        final double minTps = parseNonNegativeDoubleProperty(MIN_TPS_PROPERTY, DEFAULT_MIN_TPS);
 
         context.runOnClient(
                 client -> {
@@ -177,8 +187,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             return defaultValue;
         }
         final double value = Double.parseDouble(raw.trim());
-        if (value < 0.0D) {
-            throw new IllegalArgumentException(key + " must be non-negative: " + value);
+        if (!Double.isFinite(value) || value < 0.0D) {
+            throw new IllegalArgumentException(key + " must be finite and non-negative: " + value);
         }
         return value;
     }
@@ -229,40 +239,79 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 context, RENDER_SETTLED_IDLE_TICKS, RENDER_SETTLED_TIMEOUT_TICKS);
         context.waitTicks(FPS_SETTLE_TICKS);
 
-        double[] lastMetrics = readPerformanceMetrics(context);
+        double[] lastMetrics = null;
         for (int attempt = 0; attempt < FPS_POLL_ATTEMPTS; attempt++) {
             lastMetrics = readPerformanceMetrics(context);
-            final boolean fpsOk = minFps == 0 || lastMetrics[0] >= minFps;
-            final boolean tpsOk =
-                    lastMetrics[1] >= 0.0D && (minTps == 0.0D || lastMetrics[1] >= minTps);
-            if (fpsOk && tpsOk) {
+            if (meetsPerformanceFloor(lastMetrics, minFps, minTps)) {
                 break;
             }
-            context.waitTicks(FPS_POLL_STEP_TICKS);
+            if (attempt + 1 < FPS_POLL_ATTEMPTS) {
+                context.waitTicks(FPS_POLL_STEP_TICKS);
+            }
         }
 
         LOGGER.info(
                 "GALLERY_PERF[{}]: fps={} tps={} pingMs={}",
                 shotName,
                 (int) lastMetrics[0],
-                String.format(java.util.Locale.ROOT, "%.1f", lastMetrics[1]),
+                String.format(Locale.ROOT, "%.1f", lastMetrics[1]),
                 (long) lastMetrics[2]);
 
-        if (minFps > 0 && lastMetrics[0] < minFps) {
+        assertPerformanceMetrics(shotName, "settle", lastMetrics, minFps, minTps);
+    }
+
+    private static boolean meetsPerformanceFloor(
+            final double[] metrics, final int minFps, final double minTps) {
+        final boolean fpsOk = minFps == 0 || metrics[0] >= minFps;
+        final boolean tpsOk =
+                Double.isFinite(metrics[1]) && metrics[1] > 0.0D && metrics[1] >= minTps;
+        return fpsOk && tpsOk;
+    }
+
+    private static void waitForCapturePerformance(
+            final ClientGameTestContext context, final int minFps, final double minTps) {
+        for (int step = 0; step < ITEM_LOG_FPS_WAIT_STEPS; step++) {
+            if (meetsPerformanceFloor(readPerformanceMetrics(context), minFps, minTps)) {
+                return;
+            }
+            context.waitTicks(ITEM_LOG_FPS_STEP_TICKS);
+        }
+    }
+
+    private static void assertPerformanceMetrics(
+            final String shotName,
+            final String phase,
+            final double[] metrics,
+            final int minFps,
+            final double minTps) {
+        if (minFps > 0 && metrics[0] < minFps) {
             throw new AssertionError(
                     "Shot "
                             + shotName
-                            + " FPS below target: measured="
-                            + (int) lastMetrics[0]
+                            + " ("
+                            + phase
+                            + ") FPS below target: measured="
+                            + (int) metrics[0]
                             + ", required>="
                             + minFps);
         }
-        if (minTps > 0.0D && lastMetrics[1] < minTps) {
+        if (!Double.isFinite(metrics[1]) || metrics[1] <= 0.0D) {
             throw new AssertionError(
                     "Shot "
                             + shotName
-                            + " TPS below target: measured="
-                            + lastMetrics[1]
+                            + " ("
+                            + phase
+                            + ") TPS unavailable: measured="
+                            + metrics[1]);
+        }
+        if (metrics[1] < minTps) {
+            throw new AssertionError(
+                    "Shot "
+                            + shotName
+                            + " ("
+                            + phase
+                            + ") TPS below target: measured="
+                            + metrics[1]
                             + ", required>="
                             + minTps);
         }
@@ -278,7 +327,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                             ModPacketEvents.getTps(),
                                             client.level != null
                                                     ? client.level.tickRateManager().tickrate()
-                                                    : 20.0D)
+                                                    : SharedConstants.TICKS_PER_SECOND)
                                     : -1.0D;
                     final double ping = ModPacketEvents.getPing();
                     return new double[] {fps, tps, ping};
@@ -299,25 +348,21 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = player.level();
                     prepareDayClear(minecraftServer);
 
-                    Spot spot =
+                    final Spot spot =
                             findScenicDrySpot(
                                     level, Biomes.CHERRY_GROVE, new BlockPos(0, 80, 0), 6400);
                     if (spot == null) {
-                        spot =
-                                findScenicDrySpot(
-                                        level, Biomes.MEADOW, new BlockPos(0, 80, 0), 6400);
-                    }
-                    if (spot == null) {
-                        throw new IllegalStateException("No Cherry Grove or Meadow spot found");
+                        throw new IllegalStateException("No Cherry Grove spot found");
                     }
                     spotRef[0] = spot;
                     placePlayer(player, spot);
+                    player.setXRot(0.0F);
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-                    enchant(ench, sword, "minecraft:sharpness", 4);
-                    enchant(ench, sword, "minecraft:unbreaking", 3);
-                    enchant(ench, sword, "minecraft:mending", 1);
+                    enchant(ench, sword, Enchantments.SHARPNESS, 4);
+                    enchant(ench, sword, Enchantments.UNBREAKING, 3);
+                    enchant(ench, sword, Enchantments.MENDING, 1);
                     sword.setDamageValue(214);
 
                     final ItemStack rod = enchantedRod(ench, 15, true);
@@ -352,10 +397,20 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.removeAllEffects();
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.SPEED, 20 * 102, 1, false, false, true));
+                                    MobEffects.SPEED,
+                                    SharedConstants.TICKS_PER_SECOND * 102,
+                                    1,
+                                    false,
+                                    false,
+                                    true));
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.REGENERATION, 20 * 38, 0, false, false, true));
+                                    MobEffects.REGENERATION,
+                                    SharedConstants.TICKS_PER_SECOND * 38,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                 });
 
         context.runOnClient(
@@ -363,6 +418,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     ConfigUtils.getConfig().waypointConfig.showInWorld = false;
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = true;
                     ModItemLogEvents.log().reset();
+                    client.player.setYRot(spotRef[0].yaw());
+                    client.player.setXRot(0.0F);
                     client.gui.hud.getChat().clearMessages(true);
                 });
         settlePerformanceAndChunks(context, "01-hud-overview", minFps, minTps);
@@ -377,6 +434,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.getInventory().getItem(4).shrink(1);
                 });
         context.waitTicks(12);
+        waitForCapturePerformance(context, minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.player.setYRot(spotRef[0].yaw());
@@ -386,7 +444,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     assertNoHudOverlaps("01-hud-overview");
                 });
         context.waitTicks(2);
-        saveShot(context, outputDir, "01-hud-overview");
+        saveShot(context, outputDir, "01-hud-overview", minFps, minTps);
     }
 
     private static void captureWaypointsSprinting(
@@ -442,8 +500,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.IRON_SWORD);
-                    enchant(ench, sword, "minecraft:sharpness", 3);
-                    enchant(ench, sword, "minecraft:unbreaking", 2);
+                    enchant(ench, sword, Enchantments.SHARPNESS, 3);
+                    enchant(ench, sword, Enchantments.UNBREAKING, 2);
                     sword.setDamageValue(84);
 
                     equipStandardHotbar(
@@ -475,10 +533,20 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.removeAllEffects();
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.SPEED, 20 * 135, 0, false, false, true));
+                                    MobEffects.SPEED,
+                                    SharedConstants.TICKS_PER_SECOND * 135,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.RESISTANCE, 20 * 48, 0, false, false, true));
+                                    MobEffects.RESISTANCE,
+                                    SharedConstants.TICKS_PER_SECOND * 48,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                 });
 
         context.runOnClient(
@@ -488,45 +556,76 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     ConfigUtils.getConfig().waypointConfig.showInWorld = true;
                     ConfigUtils.getConfig().waypointConfig.showWorldCentre = false;
                     ConfigUtils.getConfig().waypointConfig.alwaysShowNames = true;
-                    WaypointStore.current()
-                            .ifPresent(
-                                    list -> {
-                                        list.clear();
-                                        list.addAll(waypoints);
-                                    });
+                    final List<Waypoint> stored =
+                            WaypointStore.current()
+                                    .orElseThrow(
+                                            () ->
+                                                    new IllegalStateException(
+                                                            "WaypointStore.current() was empty for"
+                                                                    + " waypoint gallery shot"));
+                    stored.clear();
+                    stored.addAll(waypoints);
                     client.gui.hud.getChat().clearMessages(true);
                 });
         settlePerformanceAndChunks(context, "02-waypoints-in-the-world", minFps, minTps);
 
-        context.runOnClient(
-                client -> {
-                    client.player.setYRot(spotRef[0].yaw());
-                    client.player.setXRot(spotRef[0].pitch());
-                    client.gui.hud.getChat().clearMessages(true);
-                });
-
-        context.getInput().holdKey(options -> options.keyUp);
-        context.getInput().holdKey(options -> options.keySprint);
         try {
-            context.waitTicks(14);
-            context.runOnClient(
-                    client -> {
-                        final double dx = client.player.getX() - client.player.xo;
-                        final double dz = client.player.getZ() - client.player.zo;
-                        final double speed = Math.hypot(dx, dz) * 20.0D;
-                        LOGGER.info("GALLERY_SPRINT_SPEED={}", speed);
-                        if (speed < 3.5D) {
-                            throw new IllegalStateException(
-                                    "Expected live sprinting speed > 3.5 m/s, got " + speed);
-                        }
-                        client.gui.hud.getChat().clearMessages(true);
-                        client.gui.toastManager().clear();
-                        assertNoHudOverlaps("02-waypoints-in-the-world");
-                    });
-            saveShot(context, outputDir, "02-waypoints-in-the-world");
+            for (int attempt = 0; attempt < SPRINT_CAPTURE_ATTEMPTS; attempt++) {
+                if (attempt > 0) {
+                    server.runOnServer(
+                            minecraftServer -> {
+                                final ServerPlayer player =
+                                        minecraftServer.getPlayerList().getPlayers().getFirst();
+                                placePlayer(player, spotRef[0]);
+                            });
+                    settlePerformanceAndChunks(
+                            context, "02-waypoints-in-the-world", minFps, minTps);
+                }
+                context.runOnClient(
+                        client -> {
+                            client.player.setYRot(spotRef[0].yaw());
+                            client.player.setXRot(spotRef[0].pitch());
+                            client.gui.hud.getChat().clearMessages(true);
+                        });
+                context.getInput().holdKey(options -> options.keyUp);
+                context.getInput().holdKey(options -> options.keySprint);
+                try {
+                    context.waitTicks(SPRINT_TICKS);
+                    final double[] perf = readPerformanceMetrics(context);
+                    if (meetsPerformanceFloor(perf, minFps, minTps)
+                            || attempt + 1 == SPRINT_CAPTURE_ATTEMPTS) {
+                        context.runOnClient(
+                                client -> {
+                                    final double dx = client.player.getX() - client.player.xo;
+                                    final double dz = client.player.getZ() - client.player.zo;
+                                    final double speed =
+                                            Math.hypot(dx, dz) * SharedConstants.TICKS_PER_SECOND;
+                                    LOGGER.info("GALLERY_SPRINT_SPEED={}", speed);
+                                    if (speed < MIN_SPRINT_SPEED_BPS) {
+                                        throw new IllegalStateException(
+                                                "Expected live sprinting speed >= "
+                                                        + MIN_SPRINT_SPEED_BPS
+                                                        + " m/s, got "
+                                                        + speed);
+                                    }
+                                    client.gui.hud.getChat().clearMessages(true);
+                                    client.gui.toastManager().clear();
+                                    assertNoHudOverlaps("02-waypoints-in-the-world");
+                                });
+                        saveShot(context, outputDir, "02-waypoints-in-the-world", minFps, minTps);
+                        break;
+                    }
+                    LOGGER.info(
+                            "Retrying 02-waypoints-in-the-world sprint after FPS/TPS dip:"
+                                    + " fps={} tps={}",
+                            (int) perf[0],
+                            String.format(Locale.ROOT, "%.1f", perf[1]));
+                } finally {
+                    context.getInput().releaseKey(options -> options.keySprint);
+                    context.getInput().releaseKey(options -> options.keyUp);
+                }
+            }
         } finally {
-            context.getInput().releaseKey(options -> options.keySprint);
-            context.getInput().releaseKey(options -> options.keyUp);
             context.runOnClient(
                     client -> {
                         WaypointStore.current().ifPresent(List::clear);
@@ -561,7 +660,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.IRON_SWORD);
-                    enchant(ench, sword, "minecraft:sharpness", 2);
+                    enchant(ench, sword, Enchantments.SHARPNESS, 2);
                     sword.setDamageValue(63);
 
                     final ItemStack unenchantedRod = damaged(Items.FISHING_ROD, 12);
@@ -595,7 +694,12 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.removeAllEffects();
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.NIGHT_VISION, 20 * 252, 0, false, false, true));
+                                    MobEffects.NIGHT_VISION,
+                                    SharedConstants.TICKS_PER_SECOND * 252,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                 });
 
         context.runOnClient(
@@ -613,12 +717,13 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 });
         context.getInput().pressKey(options -> options.keyUse);
         waitForOpenWaterFishing(context, "Chances: Fish 85%, Treasure 5%, Junk 10%");
+        waitForCapturePerformance(context, minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("03-fishing-hud-unenchanted");
                 });
-        saveShot(context, outputDir, "03-fishing-hud-unenchanted");
+        saveShot(context, outputDir, "03-fishing-hud-unenchanted", minFps, minTps);
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(5);
     }
@@ -637,29 +742,20 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = player.level();
                     prepareDayClear(minecraftServer);
 
-                    Spot spot =
+                    final Spot spot =
                             findFishingShoreline(
-                                    level,
-                                    Biomes.LUKEWARM_OCEAN,
-                                    new BlockPos(1800, 63, -1400),
-                                    6400);
+                                    level, Biomes.BEACH, new BlockPos(1800, 63, -1400), 6400);
                     if (spot == null) {
-                        spot =
-                                findFishingShoreline(
-                                        level, Biomes.BEACH, new BlockPos(1800, 63, -1400), 6400);
-                    }
-                    if (spot == null) {
-                        throw new IllegalStateException(
-                                "No open-water Ocean/Beach shoreline found");
+                        throw new IllegalStateException("No open-water Beach shoreline found");
                     }
                     spotRef[0] = spot;
                     placePlayer(player, spot);
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-                    enchant(ench, sword, "minecraft:sharpness", 5);
-                    enchant(ench, sword, "minecraft:unbreaking", 3);
-                    enchant(ench, sword, "minecraft:mending", 1);
+                    enchant(ench, sword, Enchantments.SHARPNESS, 5);
+                    enchant(ench, sword, Enchantments.UNBREAKING, 3);
+                    enchant(ench, sword, Enchantments.MENDING, 1);
                     sword.setDamageValue(96);
 
                     final ItemStack maxRod = enchantedRod(ench, 3, true);
@@ -693,10 +789,20 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.removeAllEffects();
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.WATER_BREATHING, 20 * 318, 0, false, false, true));
+                                    MobEffects.WATER_BREATHING,
+                                    SharedConstants.TICKS_PER_SECOND * 318,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.FIRE_RESISTANCE, 20 * 145, 0, false, false, true));
+                                    MobEffects.FIRE_RESISTANCE,
+                                    SharedConstants.TICKS_PER_SECOND * 145,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                 });
 
         context.runOnClient(
@@ -714,12 +820,13 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 });
         context.getInput().pressKey(options -> options.keyUse);
         waitForOpenWaterFishing(context, "Chances: Fish 85%, Treasure 11%, Junk 4%");
+        waitForCapturePerformance(context, minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("04-fishing-hud-max-enchanted");
                 });
-        saveShot(context, outputDir, "04-fishing-hud-max-enchanted");
+        saveShot(context, outputDir, "04-fishing-hud-max-enchanted", minFps, minTps);
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(5);
     }
@@ -783,10 +890,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-                    enchant(ench, sword, "minecraft:sharpness", 5);
-                    enchant(ench, sword, "minecraft:looting", 3);
-                    enchant(ench, sword, "minecraft:unbreaking", 3);
-                    enchant(ench, sword, "minecraft:mending", 1);
+                    enchant(ench, sword, Enchantments.SHARPNESS, 5);
+                    enchant(ench, sword, Enchantments.LOOTING, 3);
+                    enchant(ench, sword, Enchantments.UNBREAKING, 3);
+                    enchant(ench, sword, Enchantments.MENDING, 1);
                     sword.setDamageValue(219);
 
                     equipStandardHotbar(
@@ -818,16 +925,28 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     player.removeAllEffects();
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.SPEED, 20 * 54, 1, false, false, true));
+                                    MobEffects.SPEED,
+                                    SharedConstants.TICKS_PER_SECOND * 54,
+                                    1,
+                                    false,
+                                    false,
+                                    true));
                     player.addEffect(
                             new MobEffectInstance(
-                                    MobEffects.JUMP_BOOST, 20 * 96, 0, false, false, true));
+                                    MobEffects.JUMP_BOOST,
+                                    SharedConstants.TICKS_PER_SECOND * 96,
+                                    0,
+                                    false,
+                                    false,
+                                    true));
                 });
 
         context.runOnClient(
                 client -> {
                     ModItemLogEvents.log().reset();
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = false;
+                    client.player.setYRot(aimRef[0]);
+                    client.player.setXRot(aimRef[1]);
                     client.gui.hud.getChat().clearMessages(true);
                 });
         settlePerformanceAndChunks(context, "05-pink-sheep-plains", minFps, minTps);
@@ -837,6 +956,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.player.setXRot(aimRef[1]);
                 });
         context.waitTicks(6);
+        waitForCapturePerformance(context, minFps, minTps);
         context.runOnClient(
                 client -> {
                     final var reachLines = new ReachHud().getLines();
@@ -848,7 +968,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("05-pink-sheep-plains");
                 });
-        saveShot(context, outputDir, "05-pink-sheep-plains");
+        saveShot(context, outputDir, "05-pink-sheep-plains", minFps, minTps);
     }
 
     private static void waitForOpenWaterFishing(
@@ -934,14 +1054,19 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     }
 
     private static void saveShot(
-            final ClientGameTestContext context, final Path outputDir, final String name) {
+            final ClientGameTestContext context,
+            final Path outputDir,
+            final String name,
+            final int minFps,
+            final double minTps) {
         final double[] perf = readPerformanceMetrics(context);
         LOGGER.info(
                 "CAPTURING[{}]: fps={} tps={} pingMs={}",
                 name,
                 (int) perf[0],
-                String.format(java.util.Locale.ROOT, "%.1f", perf[1]),
+                String.format(Locale.ROOT, "%.1f", perf[1]),
                 (long) perf[2]);
+        assertPerformanceMetrics(name, "capture", perf, minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.gui.hud.getChat().clearMessages(true);
@@ -974,7 +1099,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             final int x,
             final int z,
             final int colour) {
-        level.getChunk(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+        level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
         final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return new Waypoint(
                 name, new BlockPos(x, y, z), level.dimension().identifier().toString(), colour);
@@ -1001,7 +1126,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     final int x = center.getX() + dx * 4;
                     final int z = center.getZ() + dz * 4;
-                    level.getChunk(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+                    level.getChunk(
+                            SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
                     final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     final BlockPos surface = new BlockPos(x, y - 1, z);
                     final BlockPos stand = surface.above();
@@ -1048,7 +1174,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     final int x = center.getX() + dx * 4;
                     final int z = center.getZ() + dz * 4;
-                    level.getChunk(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+                    level.getChunk(
+                            SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
                     final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     final BlockPos surface = new BlockPos(x, y - 1, z);
                     final BlockPos stand = surface.above();
@@ -1067,7 +1194,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 }
             }
         }
-        return findScenicDrySpot(level, biomeKey, origin, searchRadius);
+        return null;
     }
 
     private static boolean isFlatRunway(
@@ -1078,7 +1205,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         for (int step = 0; step <= length; step++) {
             final int x = (int) Math.floor(stand.getX() + 0.5D + fx * step);
             final int z = (int) Math.floor(stand.getZ() + 0.5D + fz * step);
-            level.getChunk(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+            level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
             final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (Math.abs(y - stand.getY()) > 1) {
                 return false;
@@ -1130,7 +1257,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     final int x = center.getX() + dx * 4;
                     final int z = center.getZ() + dz * 4;
-                    level.getChunk(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+                    level.getChunk(
+                            SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
                     final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (y < sea || y > sea + 3) {
                         continue;
@@ -1150,7 +1278,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         final double fz = Math.cos(rad);
                         final int wx = (int) Math.floor(stand.getX() + 0.5D + fx * 8.0D);
                         final int wz = (int) Math.floor(stand.getZ() + 0.5D + fz * 8.0D);
-                        level.getChunk(Math.floorDiv(wx, 16), Math.floorDiv(wz, 16));
+                        level.getChunk(
+                                SectionPos.blockToSectionCoord(wx),
+                                SectionPos.blockToSectionCoord(wz));
                         final BlockPos waterTop = new BlockPos(wx, sea - 1, wz);
                         if (level.getFluidState(waterTop).is(FluidTags.WATER)
                                 && FishingHud.isOpenWater(level, waterTop)
@@ -1167,11 +1297,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static void enchant(
             final HolderLookup.RegistryLookup<Enchantment> ench,
             final ItemStack stack,
-            final String id,
+            final ResourceKey<Enchantment> key,
             final int level) {
-        stack.enchant(
-                ench.getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(id))),
-                level);
+        stack.enchant(ench.getOrThrow(key), level);
     }
 
     private static ItemStack enchantedRod(
@@ -1179,11 +1307,11 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             final int damage,
             final boolean includeMending) {
         final ItemStack rod = new ItemStack(Items.FISHING_ROD);
-        enchant(ench, rod, "minecraft:luck_of_the_sea", 3);
-        enchant(ench, rod, "minecraft:lure", 3);
-        enchant(ench, rod, "minecraft:unbreaking", 3);
+        enchant(ench, rod, Enchantments.LUCK_OF_THE_SEA, 3);
+        enchant(ench, rod, Enchantments.LURE, 3);
+        enchant(ench, rod, Enchantments.UNBREAKING, 3);
         if (includeMending) {
-            enchant(ench, rod, "minecraft:mending", 1);
+            enchant(ench, rod, Enchantments.MENDING, 1);
         }
         rod.setDamageValue(damage);
         return rod;
@@ -1192,8 +1320,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static ItemStack enchantedBow(
             final HolderLookup.RegistryLookup<Enchantment> ench, final int damage) {
         final ItemStack bow = new ItemStack(Items.BOW);
-        enchant(ench, bow, "minecraft:power", 4);
-        enchant(ench, bow, "minecraft:unbreaking", 3);
+        enchant(ench, bow, Enchantments.POWER, 4);
+        enchant(ench, bow, Enchantments.UNBREAKING, 3);
         bow.setDamageValue(damage);
         return bow;
     }
