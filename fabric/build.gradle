@@ -43,6 +43,61 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 	def galleryRunDir = layout.buildDirectory.dir('run/naturalGallery')
 	def galleryOutputDir = layout.buildDirectory.dir('gallery')
 
+	def managedDisplay = providers.environmentVariable('GALLERY_MANAGED_DISPLAY')
+		.map { Boolean.parseBoolean(it) }
+		.orElse(false)
+
+	def verifyManagedGalleryDisplay = tasks.register('verifyManagedGalleryDisplay') {
+		group = 'verification'
+		description = 'Verifies that GALLERY_MANAGED_DISPLAY=true targets an isolated headless gamescope display.'
+		outputs.upToDateWhen { false }
+		doLast {
+			if (!managedDisplay.get()) {
+				return
+			}
+			def display = System.getenv('DISPLAY')
+			if (display == null || !(display ==~ /^:[1-9][0-9]*(\.[0-9]+)?$/)) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true requires an isolated local non-zero X11 DISPLAY (for example gamescope --backend headless), not '${display ?: '<unset>'}'."
+				)
+			}
+			def waylandDisplay = System.getenv('WAYLAND_DISPLAY')
+			if (waylandDisplay == null || !(waylandDisplay ==~ /^gamescope-[0-9]+$/)) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true requires a headless gamescope WAYLAND_DISPLAY (gamescope-<n>), not '${waylandDisplay ?: '<unset>'}'."
+				)
+			}
+			def runtimeDir = System.getenv('XDG_RUNTIME_DIR')
+			if (runtimeDir == null || runtimeDir.isBlank() || !new File(runtimeDir, waylandDisplay).exists()) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true could not find gamescope socket '${waylandDisplay}' under XDG_RUNTIME_DIR='${runtimeDir ?: '<unset>'}'."
+				)
+			}
+			def currentUser = ProcessHandle.current().info().user().orElse(null)
+			def hasHeadlessGamescope = ProcessHandle.allProcesses().anyMatch { proc ->
+				def info = proc.info()
+				if (currentUser != null && info.user().orElse(null) != currentUser) {
+					return false
+				}
+				def cmd = info.command().orElse('')
+				if (!(cmd == 'gamescope' || cmd.endsWith('/gamescope'))) {
+					return false
+				}
+				def args = info.arguments().orElse(new String[0]) as List<String>
+				if (args.contains('--backend=headless')) {
+					return true
+				}
+				def backendIdx = args.indexOf('--backend')
+				return backendIdx >= 0 && backendIdx + 1 < args.size() && args[backendIdx + 1] == 'headless'
+			}
+			if (!hasHeadlessGamescope) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true requires an active headless gamescope process (--backend headless) owned by the current user."
+				)
+			}
+		}
+	}
+
 	def prepareNaturalGalleryRun = tasks.register('prepareNaturalGalleryRun') {
 		group = 'verification'
 		description = 'Writes EULA and uncapped-FPS 1920x1080 client options for the natural-world gallery capture.'
@@ -111,26 +166,15 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 	tasks.register('captureNaturalGallery', ClientGameTestProductionRunTask) {
 		group = 'verification'
 		description = 'Captures natural-world 1920x1080 gallery screenshots for BrainageHUD.'
-		dependsOn(naturalGalleryJar, prepareNaturalGalleryRun)
+		dependsOn(verifyManagedGalleryDisplay, naturalGalleryJar, prepareNaturalGalleryRun)
 		runDir.set(galleryRunDir)
 		mods.from(naturalGalleryJar.flatMap { it.archiveFile })
 		runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
 		includeRuntimeLibrariesInClasspath()
-		def managedDisplay = providers.environmentVariable('GALLERY_MANAGED_DISPLAY')
-			.map { Boolean.parseBoolean(it) }
-			.orElse(false)
+		// ClientGameTestProductionRunTask.configureCommand calls ClientLaunchEnvironment.useX11,
+		// stripping WAYLAND_DISPLAY and setting SDL_VIDEO_DRIVER=x11 on Linux.
 		useXVFB.set(managedDisplay.map { !it })
 		silenceAudio.set(true)
-		doFirst {
-			if (managedDisplay.get()) {
-				def display = System.getenv('DISPLAY')
-				if (display == null || !(display ==~ /^:[1-9][0-9]*(\.[0-9]+)?$/)) {
-					throw new GradleException(
-						"GALLERY_MANAGED_DISPLAY=true requires an isolated local non-zero X11 DISPLAY (for example gamescope --backend headless), not '${display ?: '<unset>'}'."
-					)
-				}
-			}
-		}
 		programArgs.addAll(['--width', '1920', '--height', '1080'])
 		jvmArgs.add('-Dfabric.client.gametest')
 		jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')

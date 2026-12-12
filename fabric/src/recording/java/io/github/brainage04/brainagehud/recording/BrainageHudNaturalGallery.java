@@ -81,7 +81,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int RENDER_SETTLED_IDLE_TICKS = 10;
     private static final int RENDER_SETTLED_TIMEOUT_TICKS = 300;
     private static final int DEFAULT_MIN_FPS = 500;
-    private static final double DEFAULT_MIN_TPS = 19.5D;
+    // Above 19.95 so MathUtils.roundDecimalPlaces(tps, 1) (HALF_EVEN) always renders "20.0".
+    private static final double DEFAULT_MIN_TPS = 19.96D;
     private static final int FPS_SETTLE_TICKS = 80;
     private static final int FPS_POLL_ATTEMPTS = 25;
     private static final int FPS_POLL_STEP_TICKS = SharedConstants.TICKS_PER_SECOND;
