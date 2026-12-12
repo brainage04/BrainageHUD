@@ -61,38 +61,49 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 					"GALLERY_MANAGED_DISPLAY=true requires an isolated local non-zero X11 DISPLAY (for example gamescope --backend headless), not '${display ?: '<unset>'}'."
 				)
 			}
-			def waylandDisplay = System.getenv('WAYLAND_DISPLAY')
-			if (waylandDisplay == null || !(waylandDisplay ==~ /^gamescope-[0-9]+$/)) {
+			def proc = new ProcessBuilder('xprop', '-display', display, '-root', 'GAMESCOPE_PID')
+				.redirectErrorStream(true)
+				.start()
+			def xpropOutput = proc.inputStream.getText('UTF-8').trim()
+			def xpropExit = proc.waitFor()
+			if (xpropExit != 0) {
 				throw new GradleException(
-					"GALLERY_MANAGED_DISPLAY=true requires a headless gamescope WAYLAND_DISPLAY (gamescope-<n>), not '${waylandDisplay ?: '<unset>'}'."
+					"GALLERY_MANAGED_DISPLAY=true failed to query GAMESCOPE_PID on DISPLAY='${display}' (xprop exit ${xpropExit}): ${xpropOutput}"
 				)
 			}
-			def runtimeDir = System.getenv('XDG_RUNTIME_DIR')
-			if (runtimeDir == null || runtimeDir.isBlank() || !new File(runtimeDir, waylandDisplay).exists()) {
+			def pidMatcher = (xpropOutput =~ /GAMESCOPE_PID\(CARDINAL\)\s*=\s*(\d+)/)
+			if (!pidMatcher.find()) {
 				throw new GradleException(
-					"GALLERY_MANAGED_DISPLAY=true could not find gamescope socket '${waylandDisplay}' under XDG_RUNTIME_DIR='${runtimeDir ?: '<unset>'}'."
+					"GALLERY_MANAGED_DISPLAY=true requires DISPLAY='${display}' to be owned by gamescope (xprop reported: ${xpropOutput})."
 				)
 			}
+			def gamescopePid = Long.parseLong(pidMatcher.group(1))
+			def handle = ProcessHandle.of(gamescopePid).orElseThrow {
+				new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true resolved GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}', but no such process exists."
+				)
+			}
+			def info = handle.info()
 			def currentUser = ProcessHandle.current().info().user().orElse(null)
-			def hasHeadlessGamescope = ProcessHandle.allProcesses().anyMatch { proc ->
-				def info = proc.info()
-				if (currentUser != null && info.user().orElse(null) != currentUser) {
-					return false
-				}
-				def cmd = info.command().orElse('')
-				if (!(cmd == 'gamescope' || cmd.endsWith('/gamescope'))) {
-					return false
-				}
-				def args = info.arguments().orElse(new String[0]) as List<String>
-				if (args.contains('--backend=headless')) {
-					return true
-				}
-				def backendIdx = args.indexOf('--backend')
-				return backendIdx >= 0 && backendIdx + 1 < args.size() && args[backendIdx + 1] == 'headless'
-			}
-			if (!hasHeadlessGamescope) {
+			def ownerUser = info.user().orElse(null)
+			if (currentUser != null && ownerUser != currentUser) {
 				throw new GradleException(
-					"GALLERY_MANAGED_DISPLAY=true requires an active headless gamescope process (--backend headless) owned by the current user."
+					"GALLERY_MANAGED_DISPLAY=true requires GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}' to be owned by '${currentUser}', not '${ownerUser}'."
+				)
+			}
+			def cmd = info.command().orElse('')
+			if (!(cmd == 'gamescope' || cmd.endsWith('/gamescope') || cmd.endsWith('/.gamescope-wrapped'))) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true expected GAMESCOPE_PID=${gamescopePid} to be gamescope, found '${cmd}'."
+				)
+			}
+			def args = info.arguments().orElse(new String[0]) as List<String>
+			def backendIdx = args.indexOf('--backend')
+			def isHeadless = args.contains('--backend=headless') ||
+				(backendIdx >= 0 && backendIdx + 1 < args.size() && args[backendIdx + 1] == 'headless')
+			if (!isHeadless) {
+				throw new GradleException(
+					"GALLERY_MANAGED_DISPLAY=true requires GAMESCOPE_PID=${gamescopePid} on DISPLAY='${display}' to run with '--backend headless'."
 				)
 			}
 		}
