@@ -169,8 +169,7 @@ class KeystrokesHudTest {
         final int keystrokesContentHeight = last.y() + last.height();
 
         assertEquals(
-                EnumElementAnchor.TOP_RIGHT,
-                config.keystrokesHudConfig.coreSettings.elementAnchor);
+                EnumElementAnchor.TOP_RIGHT, config.keystrokesHudConfig.coreSettings.elementAnchor);
         assertEquals(
                 EnumElementAnchor.TOP_RIGHT, config.dateTimeHudConfig.coreSettings.elementAnchor);
         assertEquals(
