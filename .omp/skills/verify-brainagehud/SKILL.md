@@ -14,7 +14,7 @@ sibling=/srv/agent-ssd1/verify-siblings/hudrendererlib-main/HudRendererLib
 test -x ./gradlew && test -x "$sibling/gradlew" && test ! -e waypoint-proof && nomad-heavy --status
 ```
 
-Require a ready node that can fit the 12G GameTest gate. After a failure, check the log below and repeat Doctor in a new checkout.
+Check the 12G reservation against the `gametests` gate in `~/agent-work/verify/repos/BrainageHUD.toml`. Require a ready node that can fit it. After a failure, check the log below and repeat Doctor in a new checkout.
 
 ## Launch
 
@@ -33,9 +33,11 @@ nomad-heavy --mem 12G --checkout "$PWD" --sibling "$sibling" --fetch waypoint-pr
 
 ## Drive
 
-Follow `BrainageHUDClientGameTest.java:294-430` in order. The client presses `B` and `U`, changes World Centre visibility, runs chat commands and views the markers. Keep the same world throughout.
+Follow `waypoints`, `chat-feedback` and `waypoints-in-world` in `BrainageHUDClientGameTest.java`. The client presses `B` and `U`, changes World Centre visibility, runs chat commands and views the markers. Keep the same world throughout.
 
 ## Evidence
+
+If the copy fails, read the absolute paths in the screenshot messages. The reference run wrote numbered files under `fabric/build/run/clientGameTest/screenshots/` (`~/agent-work/ui-prompts-5654/verify/BrainageHUD/run.log:248,361,367,379,442`).
 
 Require exit zero. Check `run.log` for the join, `Waypoints screen screenshot`, `Chat feedback screenshot`, `Waypoints in world screenshot` and `BUILD SUCCESSFUL` in order. Open each numbered image and compare it with its recipe. Report missing images separately from failed game assertions.
 
