@@ -75,7 +75,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int SCREENSHOT_WIDTH = 1920;
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 2;
-    private static final int GALLERY_RENDER_DISTANCE = 12;
+    private static final int GALLERY_RENDER_DISTANCE = 32;
+    private static final int GALLERY_SIMULATION_DISTANCE = 8;
+    private static final int GALLERY_DAYTIME_TICKS = 6000;
     private static final int CHUNK_WINDOW_RADIUS = 8;
     private static final int CHUNK_WINDOW_TIMEOUT_TICKS = 600;
     private static final int RENDER_SETTLED_IDLE_TICKS = 10;
@@ -119,7 +121,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         properties.setProperty("level-type", "minecraft:normal");
         properties.setProperty("level-seed", WORLD_SEED);
         properties.setProperty("generate-structures", "true");
-        properties.setProperty("view-distance", "10");
+        properties.setProperty("view-distance", Integer.toString(GALLERY_RENDER_DISTANCE));
+        properties.setProperty("simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("max-tick-time", "-1");
 
         try (TestDedicatedServerContext server =
@@ -1083,7 +1086,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
     private static void prepareDayClear(final MinecraftServer minecraftServer) {
         final var src = minecraftServer.createCommandSourceStack().withSuppressedOutput();
-        minecraftServer.getCommands().performPrefixedCommand(src, "time set 4500");
+        minecraftServer.getCommands().performPrefixedCommand(src, "time set " + GALLERY_DAYTIME_TICKS);
         minecraftServer.getCommands().performPrefixedCommand(src, "weather clear");
     }
 

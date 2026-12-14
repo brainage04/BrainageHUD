@@ -178,7 +178,7 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 				'overrideHeight:1080',
 				'guiScale:2',
 				'fov:0.0',
-				'renderDistance:12',
+				'renderDistance:32',
 				'simulationDistance:8',
 				"maxFps:${unlimitedMaxFps}",
 				'enableVsync:false',
