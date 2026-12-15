@@ -179,6 +179,7 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 				'guiScale:2',
 				'fov:0.0',
 				'renderDistance:32',
+				'chatWidth:1.0',
 				'simulationDistance:8',
 				"maxFps:${unlimitedMaxFps}",
 				'enableVsync:false',

@@ -19,9 +19,12 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
+import java.util.SplittableRandom;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -71,7 +74,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "brainagehud.gallery.outputDir";
     private static final String MIN_FPS_PROPERTY = "brainagehud.gallery.minFps";
     private static final String MIN_TPS_PROPERTY = "brainagehud.gallery.minTps";
-    private static final String WORLD_SEED = "424242";
+    private static final String WORLD_SEED = System.getProperty("gallery.seed");
     // Scouting tests the eight 45-degree headings; each shot then turns a few degrees off that
     // axis.
     private static final float SCENIC_YAW_OFFSET = 6.3F;
@@ -81,6 +84,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final float RUNWAY_PITCH = 4.6F;
     private static final float SHORE_PITCH = 15.3F;
     private static final float LEVEL_PITCH = 1.7F;
+    private static final float AIM_JITTER_DEGREES = 0.4F;
+    private static final int HUD_PRECISION = 100;
     private static final float SHEEP_BODY_YAW_OFFSET = 143.6F;
     private static final float SHEEP_HEAD_YAW_OFFSET = 152.9F;
     private static final int SCREENSHOT_WIDTH = 1920;
@@ -106,6 +111,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final double MIN_SPRINT_SPEED_BPS = 3.5D;
 
     private record Spot(BlockPos stand, float yaw, float pitch, BlockPos focus) {}
+
+    private final Map<String, String> rejected = new LinkedHashMap<>();
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -157,11 +164,19 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     context, server, "BrainageHUD natural gallery");
             try {
                 applyBaseHudConfig(context);
+                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                        .runTest(context);
                 captureOverview(context, server, outputDir, minFps, minTps);
                 captureWaypointsSprinting(context, server, outputDir, minFps, minTps);
                 captureFishingUnenchanted(context, server, outputDir, minFps, minTps);
                 captureFishingMaxEnchanted(context, server, outputDir, minFps, minTps);
                 capturePinkSheepPlains(context, server, outputDir, minFps, minTps);
+                if (!rejected.isEmpty()) {
+                    throw new AssertionError("Rejected gallery shots: " + rejected);
+                }
             } finally {
                 ClientGameTestServers.disconnectFromDedicatedServer(context);
             }
@@ -244,7 +259,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 });
     }
 
-    private static void settlePerformanceAndChunks(
+    private void settlePerformanceAndChunks(
             final ClientGameTestContext context,
             final String shotName,
             final int minFps,
@@ -273,7 +288,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 String.format(Locale.ROOT, "%.1f", lastMetrics[1]),
                 (long) lastMetrics[2]);
 
-        assertPerformanceMetrics(shotName, "settle", lastMetrics, minFps, minTps);
+        checkPerformance(shotName, "settle", lastMetrics, minFps, minTps);
     }
 
     private static boolean meetsPerformanceFloor(
@@ -291,6 +306,19 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 return;
             }
             context.waitTicks(ITEM_LOG_FPS_STEP_TICKS);
+        }
+    }
+
+    private void checkPerformance(
+            final String shotName,
+            final String phase,
+            final double[] metrics,
+            final int minFps,
+            final double minTps) {
+        try {
+            assertPerformanceMetrics(shotName, phase, metrics, minFps, minTps);
+        } catch (AssertionError failure) {
+            rejected.put(shotName, failure.getMessage());
         }
     }
 
@@ -350,7 +378,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 });
     }
 
-    private static void captureOverview(
+    private void captureOverview(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Path outputDir,
@@ -463,7 +491,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         saveShot(context, outputDir, "01-hud-overview", minFps, minTps);
     }
 
-    private static void captureWaypointsSprinting(
+    private void captureWaypointsSprinting(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Path outputDir,
@@ -651,7 +679,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    private static void captureFishingUnenchanted(
+    private void captureFishingUnenchanted(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Path outputDir,
@@ -744,7 +772,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    private static void captureFishingMaxEnchanted(
+    private void captureFishingMaxEnchanted(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Path outputDir,
@@ -847,7 +875,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    private static void capturePinkSheepPlains(
+    private void capturePinkSheepPlains(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Path outputDir,
@@ -1069,12 +1097,31 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    private static void saveShot(
+    private static boolean displaysWholeDegrees(final float angle) {
+        return Math.round(angle * HUD_PRECISION) % HUD_PRECISION == 0;
+    }
+
+    private static float jitter(final SplittableRandom random, final float angle) {
+        float result;
+        do {
+            result = angle + random.nextFloat(-AIM_JITTER_DEGREES, AIM_JITTER_DEGREES);
+        } while (displaysWholeDegrees(result));
+        return result;
+    }
+
+    private void saveShot(
             final ClientGameTestContext context,
             final Path outputDir,
             final String name,
             final int minFps,
             final double minTps) {
+        context.runOnClient(
+                client -> {
+                    final var random = new SplittableRandom(name.hashCode());
+                    client.player.setYRot(jitter(random, client.player.getYRot()));
+                    client.player.setXRot(jitter(random, client.player.getXRot()));
+                });
+        context.waitTick();
         final double[] perf = readPerformanceMetrics(context);
         LOGGER.info(
                 "CAPTURING[{}]: fps={} tps={} pingMs={}",
@@ -1082,9 +1129,16 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 (int) perf[0],
                 String.format(Locale.ROOT, "%.1f", perf[1]),
                 (long) perf[2]);
-        assertPerformanceMetrics(name, "capture", perf, minFps, minTps);
+        checkPerformance(name, "capture", perf, minFps, minTps);
         context.runOnClient(
                 client -> {
+                    final float yaw = client.player.getYRot();
+                    final float pitch = client.player.getXRot();
+                    if (displaysWholeDegrees(yaw) || displaysWholeDegrees(pitch)) {
+                        throw new IllegalStateException(
+                                name + ": round rotation " + yaw + "/" + pitch);
+                    }
+                    LOGGER.info("{} yaw={} pitch={}", name, yaw, pitch);
                     client.gui.hud.getChat().clearMessages(true);
                     client.gui.toastManager().clear();
                 });
@@ -1092,7 +1146,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 TestScreenshotOptions.of(name)
                         .disableCounterPrefix()
                         .withSize(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT)
-                        .withDestinationDir(outputDir);
+                        .withDestinationDir(
+                                rejected.containsKey(name)
+                                        ? outputDir.resolve("rejected")
+                                        : outputDir);
         context.takeScreenshot(options);
     }
 
