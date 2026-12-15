@@ -103,7 +103,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int RENDER_SETTLED_TIMEOUT_TICKS = 300;
     private static final int DEFAULT_MIN_FPS = 0;
     private static final double DEFAULT_MIN_TPS = 19.9D;
-    private static final int FPS_SETTLE_TICKS = 80;
+    private static final int TERRAIN_SETTLE_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
     private static final int FPS_POLL_ATTEMPTS = 25;
     private static final int FPS_POLL_STEP_TICKS = SharedConstants.TICKS_PER_SECOND;
     private static final int ITEM_LOG_FPS_WAIT_STEPS = 4;
@@ -287,7 +287,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 context, CHUNK_WINDOW_RADIUS, CHUNK_WINDOW_TIMEOUT_TICKS);
         ClientGameTestWaits.waitForRenderSettled(
                 context, RENDER_SETTLED_IDLE_TICKS, RENDER_SETTLED_TIMEOUT_TICKS);
-        context.waitTicks(FPS_SETTLE_TICKS);
+        context.waitTicks(TERRAIN_SETTLE_TICKS);
 
         double[] lastMetrics = null;
         for (int attempt = 0; attempt < FPS_POLL_ATTEMPTS; attempt++) {
@@ -413,7 +413,11 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final Spot spot =
                             findScenicDrySpot(
-                                    level, Biomes.CHERRY_GROVE, new BlockPos(0, 80, 0), 6400, false);
+                                    level,
+                                    Biomes.CHERRY_GROVE,
+                                    new BlockPos(0, 80, 0),
+                                    6400,
+                                    false);
                     if (spot == null) {
                         throw new IllegalStateException("No Cherry Grove spot found");
                     }
@@ -911,7 +915,11 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final Spot spot =
                             findScenicDrySpot(
-                                    level, Biomes.PLAINS, new BlockPos(-1800, 64, 1600), 6400, true);
+                                    level,
+                                    Biomes.PLAINS,
+                                    new BlockPos(-1800, 64, 1600),
+                                    6400,
+                                    true);
                     if (spot == null) {
                         throw new IllegalStateException("No Plains spot found");
                     }
