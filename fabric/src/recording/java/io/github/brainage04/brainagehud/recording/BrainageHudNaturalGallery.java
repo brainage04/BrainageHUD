@@ -72,6 +72,17 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final String MIN_FPS_PROPERTY = "brainagehud.gallery.minFps";
     private static final String MIN_TPS_PROPERTY = "brainagehud.gallery.minTps";
     private static final String WORLD_SEED = "424242";
+    // Scouting tests the eight 45-degree headings; each shot then turns a few degrees off that
+    // axis.
+    private static final float SCENIC_YAW_OFFSET = 6.3F;
+    private static final float RUNWAY_YAW_OFFSET = -3.7F;
+    private static final float SHORE_YAW_OFFSET = 4.8F;
+    private static final float SCENIC_PITCH = 7.4F;
+    private static final float RUNWAY_PITCH = 4.6F;
+    private static final float SHORE_PITCH = 15.3F;
+    private static final float LEVEL_PITCH = 1.7F;
+    private static final float SHEEP_BODY_YAW_OFFSET = 143.6F;
+    private static final float SHEEP_HEAD_YAW_OFFSET = 152.9F;
     private static final int SCREENSHOT_WIDTH = 1920;
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 2;
@@ -361,7 +372,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     spotRef[0] = spot;
                     placePlayer(player, spot);
-                    player.setXRot(0.0F);
+                    player.setXRot(LEVEL_PITCH);
 
                     final var ench = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                     final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
@@ -424,7 +435,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = true;
                     ModItemLogEvents.log().reset();
                     client.player.setYRot(spotRef[0].yaw());
-                    client.player.setXRot(0.0F);
+                    client.player.setXRot(LEVEL_PITCH);
                     client.gui.hud.getChat().clearMessages(true);
                 });
         settlePerformanceAndChunks(context, "01-hud-overview", minFps, minTps);
@@ -443,7 +454,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     client.player.setYRot(spotRef[0].yaw());
-                    client.player.setXRot(0.0F);
+                    client.player.setXRot(LEVEL_PITCH);
                     client.gui.hud.getChat().clearMessages(true);
                     client.gui.toastManager().clear();
                     assertNoHudOverlaps("01-hud-overview");
@@ -875,8 +886,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     sheep.setColor(DyeColor.PINK);
                     sheep.setPos(sx, sy, sz);
-                    sheep.setYRot(spot.yaw() + 145.0F);
-                    sheep.setYHeadRot(spot.yaw() + 155.0F);
+                    sheep.setYRot(spot.yaw() + SHEEP_BODY_YAW_OFFSET);
+                    sheep.setYHeadRot(spot.yaw() + SHEEP_HEAD_YAW_OFFSET);
                     sheep.setNoAi(true);
                     level.addFreshEntity(sheep);
 
@@ -1150,7 +1161,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         final int score = clearSightline(level, stand, yawDeg, 18);
                         if (score > bestScore) {
                             bestScore = score;
-                            best = new Spot(stand, yawDeg, 8.0F, stand);
+                            best = new Spot(stand, yawDeg + SCENIC_YAW_OFFSET, SCENIC_PITCH, stand);
                         }
                     }
                     if (bestScore >= 18) {
@@ -1195,7 +1206,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     for (int yawDeg = 0; yawDeg < 360; yawDeg += 45) {
                         if (isFlatRunway(level, stand, yawDeg, 14)
                                 && clearSightline(level, stand, yawDeg, 22) >= 20) {
-                            return new Spot(stand, yawDeg, 4.0F, stand);
+                            return new Spot(stand, yawDeg + RUNWAY_YAW_OFFSET, RUNWAY_PITCH, stand);
                         }
                     }
                 }
@@ -1292,7 +1303,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         if (level.getFluidState(waterTop).is(FluidTags.WATER)
                                 && FishingHud.isOpenWater(level, waterTop)
                                 && clearSightline(level, stand, yawDeg, 12) >= 12) {
-                            return new Spot(stand, yawDeg, 16.0F, waterTop);
+                            return new Spot(
+                                    stand, yawDeg + SHORE_YAW_OFFSET, SHORE_PITCH, waterTop);
                         }
                     }
                 }
