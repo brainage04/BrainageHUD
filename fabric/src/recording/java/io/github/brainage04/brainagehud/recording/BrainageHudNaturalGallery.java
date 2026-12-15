@@ -81,6 +81,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final float SCENIC_YAW_OFFSET = 6.3F;
     private static final int RUNWAY_GRID_BLOCKS = 8;
     private static final float RUNWAY_YAW_OFFSET = -3.7F;
+    private static final int SHORE_SEARCH_BLOCKS = 96;
     private static final float SHORE_YAW_OFFSET = 4.8F;
     private static final float SCENIC_PITCH = 7.4F;
     private static final float RUNWAY_PITCH = 4.6F;
@@ -458,7 +459,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     player.setExperienceLevels(27);
                     player.experienceProgress = 0.65F;
-                    player.setHealth(18.0F);
                     player.setAbsorptionAmount(0.0F);
                     player.getFoodData().setFoodLevel(17);
                     player.removeAllEffects();
@@ -495,6 +495,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 minecraftServer -> {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
+                    player.setHealth(18.0F);
                     player.getInventory().setItem(12, new ItemStack(Items.DIAMOND, 4));
                     player.getInventory().setItem(13, new ItemStack(Items.IRON_ORE, 12));
                     player.getInventory().setItem(14, new ItemStack(Items.CHERRY_LOG, 16));
@@ -594,8 +595,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     player.setExperienceLevels(14);
                     player.experienceProgress = 0.30F;
-                    player.setHealth(16.0F);
-                    player.setAbsorptionAmount(4.0F);
                     player.getFoodData().setFoodLevel(19);
                     player.removeAllEffects();
                     player.addEffect(
@@ -653,6 +652,16 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                             client.player.setYRot(spotRef[0].yaw());
                             client.player.setXRot(spotRef[0].pitch());
                             client.gui.hud.getChat().clearMessages(true);
+                        });
+                server.runOnServer(
+                        minecraftServer -> {
+                            final ServerPlayer player =
+                                    minecraftServer.getPlayerList().getPlayers().getFirst();
+                            player.setHealth(16.0F);
+                            player.addEffect(
+                                    new MobEffectInstance(
+                                            MobEffects.ABSORPTION,
+                                            SharedConstants.TICKS_PER_SECOND * 48));
                         });
                 context.getInput().holdKey(options -> options.keyUp);
                 context.getInput().holdKey(options -> options.keySprint);
@@ -991,7 +1000,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     player.setExperienceLevels(19);
                     player.experienceProgress = 0.52F;
-                    player.setHealth(17.0F);
                     player.setAbsorptionAmount(0.0F);
                     player.getFoodData().setFoodLevel(18);
                     player.removeAllEffects();
@@ -1022,6 +1030,12 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.getChat().clearMessages(true);
                 });
         this.settlePerformanceAndChunks(context, "05-pink-sheep-plains", minFps, minTps);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player =
+                            minecraftServer.getPlayerList().getPlayers().getFirst();
+                    player.setHealth(17.0F);
+                });
         context.runOnClient(
                 client -> {
                     client.player.setYRot(aimRef[0]);
@@ -1374,14 +1388,12 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         }
         final BlockPos center = found.getFirst();
         final int sea = level.getSeaLevel();
-        for (int radius = 0; radius <= 24; radius += 2) {
-            for (int dx = -radius; dx <= radius; dx += 2) {
-                for (int dz = -radius; dz <= radius; dz += 2) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
-                        continue;
-                    }
-                    final int x = center.getX() + dx * 4;
-                    final int z = center.getZ() + dz * 4;
+        for (int radius = 0; radius <= SHORE_SEARCH_BLOCKS; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                final int step = Math.abs(dx) == radius ? 1 : 2 * radius;
+                for (int dz = -radius; dz <= radius; dz += step) {
+                    final int x = center.getX() + dx;
+                    final int z = center.getZ() + dz;
                     level.getChunk(
                             SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
                     final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -1390,7 +1402,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     }
                     final BlockPos surface = new BlockPos(x, y - 1, z);
                     final BlockPos stand = surface.above();
-                    if (!level.getFluidState(surface).isEmpty()
+                    if (!level.getBiome(stand).is(biomeKey)
+                            || !level.getFluidState(surface).isEmpty()
                             || !level.getBlockState(surface).isSolidRender()
                             || !level.canSeeSky(stand)
                             || !level.getBlockState(stand).isAir()
