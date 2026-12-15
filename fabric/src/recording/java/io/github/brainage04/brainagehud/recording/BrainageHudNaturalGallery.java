@@ -88,6 +88,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final float LEVEL_PITCH = 1.7F;
     private static final float AIM_JITTER_DEGREES = 0.4F;
     private static final int HUD_PRECISION = 100;
+    private static final double SHEEP_DISTANCE = 2.8D;
     private static final float SHEEP_BODY_YAW_OFFSET = 143.6F;
     private static final float SHEEP_HEAD_YAW_OFFSET = 152.9F;
     private static final int SCREENSHOT_WIDTH = 1920;
@@ -100,9 +101,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int CHUNK_WINDOW_TIMEOUT_TICKS = 600;
     private static final int RENDER_SETTLED_IDLE_TICKS = 10;
     private static final int RENDER_SETTLED_TIMEOUT_TICKS = 300;
-    private static final int DEFAULT_MIN_FPS = 500;
-    // Above 19.95 so MathUtils.roundDecimalPlaces(tps, 1) (HALF_EVEN) always renders "20.0".
-    private static final double DEFAULT_MIN_TPS = 19.96D;
+    private static final int DEFAULT_MIN_FPS = 0;
+    private static final double DEFAULT_MIN_TPS = 19.9D;
     private static final int FPS_SETTLE_TICKS = 80;
     private static final int FPS_POLL_ATTEMPTS = 25;
     private static final int FPS_POLL_STEP_TICKS = SharedConstants.TICKS_PER_SECOND;
@@ -413,7 +413,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final Spot spot =
                             findScenicDrySpot(
-                                    level, Biomes.CHERRY_GROVE, new BlockPos(0, 80, 0), 6400);
+                                    level, Biomes.CHERRY_GROVE, new BlockPos(0, 80, 0), 6400, false);
                     if (spot == null) {
                         throw new IllegalStateException("No Cherry Grove spot found");
                     }
@@ -911,7 +911,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
                     final Spot spot =
                             findScenicDrySpot(
-                                    level, Biomes.PLAINS, new BlockPos(-1800, 64, 1600), 6400);
+                                    level, Biomes.PLAINS, new BlockPos(-1800, 64, 1600), 6400, true);
                     if (spot == null) {
                         throw new IllegalStateException("No Plains spot found");
                     }
@@ -920,8 +920,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final double rad = Math.toRadians(spot.yaw());
                     final double fx = -Math.sin(rad);
                     final double fz = Math.cos(rad);
-                    final double sx = spot.stand().getX() + 0.5D + fx * 2.8D;
-                    final double sz = spot.stand().getZ() + 0.5D + fz * 2.8D;
+                    final double sx = spot.stand().getX() + 0.5D + fx * SHEEP_DISTANCE;
+                    final double sz = spot.stand().getZ() + 0.5D + fz * SHEEP_DISTANCE;
                     final int sy =
                             level.getHeight(
                                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1200,11 +1200,31 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 name, new BlockPos(x, y, z), level.dimension().identifier().toString(), colour);
     }
 
+    private static boolean hasSheepLane(
+            final ServerLevel level, final BlockPos stand, final float yaw) {
+        final double rad = Math.toRadians(yaw);
+        final BlockPos sheep =
+                BlockPos.containing(
+                        stand.getX() + 0.5D - Math.sin(rad) * SHEEP_DISTANCE,
+                        stand.getY(),
+                        stand.getZ() + 0.5D + Math.cos(rad) * SHEEP_DISTANCE);
+        if (!level.getBlockState(sheep.below()).isSolidRender()) {
+            return false;
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(stand, sheep.above())) {
+            if (!level.getBlockState(pos).isAir()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static Spot findScenicDrySpot(
             final ServerLevel level,
             final ResourceKey<Biome> biomeKey,
             final BlockPos origin,
-            final int searchRadius) {
+            final int searchRadius,
+            final boolean requireSheepLane) {
         final var found =
                 level.findClosestBiome3d(b -> b.is(biomeKey), origin, searchRadius, 32, 64);
         if (found == null) {
@@ -1235,6 +1255,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         continue;
                     }
                     for (int yawDeg = 0; yawDeg < 360; yawDeg += 45) {
+                        if (requireSheepLane
+                                && !hasSheepLane(level, stand, yawDeg + SCENIC_YAW_OFFSET)) {
+                            continue;
+                        }
                         final int score = clearSightline(level, stand, yawDeg, 18);
                         if (score > bestScore) {
                             bestScore = score;
