@@ -79,6 +79,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     // Scouting tests the eight 45-degree headings; each shot then turns a few degrees off that
     // axis.
     private static final float SCENIC_YAW_OFFSET = 6.3F;
+    private static final int RUNWAY_GRID_BLOCKS = 8;
     private static final float RUNWAY_YAW_OFFSET = -3.7F;
     private static final float SHORE_YAW_OFFSET = 4.8F;
     private static final float SCENIC_PITCH = 7.4F;
@@ -1260,14 +1261,12 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             return null;
         }
         final BlockPos center = found.getFirst();
-        for (int radius = 0; radius <= 16; radius += 2) {
-            for (int dx = -radius; dx <= radius; dx += 2) {
-                for (int dz = -radius; dz <= radius; dz += 2) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
-                        continue;
-                    }
-                    final int x = center.getX() + dx * 4;
-                    final int z = center.getZ() + dz * 4;
+        for (int radius = 0; radius <= searchRadius; radius += RUNWAY_GRID_BLOCKS) {
+            for (int dx = -radius; dx <= radius; dx += RUNWAY_GRID_BLOCKS) {
+                final int step = Math.abs(dx) == radius ? RUNWAY_GRID_BLOCKS : 2 * radius;
+                for (int dz = -radius; dz <= radius; dz += step) {
+                    final int x = center.getX() + dx;
+                    final int z = center.getZ() + dz;
                     level.getChunk(
                             SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
                     final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
