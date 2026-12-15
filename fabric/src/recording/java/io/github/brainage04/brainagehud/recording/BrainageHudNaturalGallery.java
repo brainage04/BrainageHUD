@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.ServiceLoader;
 import java.util.SplittableRandom;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -116,6 +117,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (WORLD_SEED == null || WORLD_SEED.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing gallery.seed: run with MMC gallery.init.gradle");
+        }
         final Path outputDir = resolveOutputDir();
         final int minFps = parseNonNegativeIntProperty(MIN_FPS_PROPERTY, DEFAULT_MIN_FPS);
         final double minTps = parseNonNegativeDoubleProperty(MIN_TPS_PROPERTY, DEFAULT_MIN_TPS);
@@ -164,18 +169,31 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     context, server, "BrainageHUD natural gallery");
             try {
                 applyBaseHudConfig(context);
-                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                final long actualSeed = server.computeOnServer(s -> s.overworld().getSeed());
+                if (actualSeed != Long.parseLong(WORLD_SEED)) {
+                    throw new IllegalStateException("Wrong gallery world seed: " + actualSeed);
+                }
+                ServiceLoader.load(FabricClientGameTest.class).stream()
+                        .filter(
+                                provider ->
+                                        provider.type()
+                                                .getName()
+                                                .equals(
+                                                        "io.github.brainage04.gallery.GalleryTerrain"))
                         .findFirst()
                         .orElseThrow(
-                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                                () ->
+                                        new IllegalStateException(
+                                                "Missing GalleryTerrain: run with MMC gallery.init.gradle"))
+                        .get()
                         .runTest(context);
-                captureOverview(context, server, outputDir, minFps, minTps);
-                captureWaypointsSprinting(context, server, outputDir, minFps, minTps);
-                captureFishingUnenchanted(context, server, outputDir, minFps, minTps);
-                captureFishingMaxEnchanted(context, server, outputDir, minFps, minTps);
-                capturePinkSheepPlains(context, server, outputDir, minFps, minTps);
-                if (!rejected.isEmpty()) {
-                    throw new AssertionError("Rejected gallery shots: " + rejected);
+                this.captureOverview(context, server, outputDir, minFps, minTps);
+                this.captureWaypointsSprinting(context, server, outputDir, minFps, minTps);
+                this.captureFishingUnenchanted(context, server, outputDir, minFps, minTps);
+                this.captureFishingMaxEnchanted(context, server, outputDir, minFps, minTps);
+                this.capturePinkSheepPlains(context, server, outputDir, minFps, minTps);
+                if (!this.rejected.isEmpty()) {
+                    throw new AssertionError("Rejected gallery shots: " + this.rejected);
                 }
             } finally {
                 ClientGameTestServers.disconnectFromDedicatedServer(context);
@@ -288,7 +306,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 String.format(Locale.ROOT, "%.1f", lastMetrics[1]),
                 (long) lastMetrics[2]);
 
-        checkPerformance(shotName, "settle", lastMetrics, minFps, minTps);
+        this.checkPerformance(shotName, "settle", lastMetrics, minFps, minTps);
     }
 
     private static boolean meetsPerformanceFloor(
@@ -318,7 +336,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         try {
             assertPerformanceMetrics(shotName, phase, metrics, minFps, minTps);
         } catch (AssertionError failure) {
-            rejected.put(shotName, failure.getMessage());
+            this.rejected.put(shotName, failure.getMessage());
         }
     }
 
@@ -466,7 +484,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.player.setXRot(LEVEL_PITCH);
                     client.gui.hud.getChat().clearMessages(true);
                 });
-        settlePerformanceAndChunks(context, "01-hud-overview", minFps, minTps);
+        this.settlePerformanceAndChunks(context, "01-hud-overview", minFps, minTps);
 
         server.runOnServer(
                 minecraftServer -> {
@@ -488,7 +506,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     assertNoHudOverlaps("01-hud-overview");
                 });
         context.waitTicks(2);
-        saveShot(context, outputDir, "01-hud-overview", minFps, minTps);
+        this.saveShot(context, outputDir, "01-hud-overview", minFps, minTps);
     }
 
     private void captureWaypointsSprinting(
@@ -611,7 +629,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     stored.addAll(waypoints);
                     client.gui.hud.getChat().clearMessages(true);
                 });
-        settlePerformanceAndChunks(context, "02-waypoints-in-the-world", minFps, minTps);
+        this.settlePerformanceAndChunks(context, "02-waypoints-in-the-world", minFps, minTps);
 
         try {
             for (int attempt = 0; attempt < SPRINT_CAPTURE_ATTEMPTS; attempt++) {
@@ -622,7 +640,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                         minecraftServer.getPlayerList().getPlayers().getFirst();
                                 placePlayer(player, spotRef[0]);
                             });
-                    settlePerformanceAndChunks(
+                    this.settlePerformanceAndChunks(
                             context, "02-waypoints-in-the-world", minFps, minTps);
                 }
                 context.runOnClient(
@@ -656,7 +674,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                     client.gui.toastManager().clear();
                                     assertNoHudOverlaps("02-waypoints-in-the-world");
                                 });
-                        saveShot(context, outputDir, "02-waypoints-in-the-world", minFps, minTps);
+                        this.saveShot(
+                                context, outputDir, "02-waypoints-in-the-world", minFps, minTps);
                         break;
                     }
                     LOGGER.info(
@@ -752,7 +771,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = false;
                     client.gui.hud.getChat().clearMessages(true);
                 });
-        settlePerformanceAndChunks(context, "03-fishing-hud-unenchanted", minFps, minTps);
+        this.settlePerformanceAndChunks(context, "03-fishing-hud-unenchanted", minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.player.setYRot(spotRef[0].yaw());
@@ -767,7 +786,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("03-fishing-hud-unenchanted");
                 });
-        saveShot(context, outputDir, "03-fishing-hud-unenchanted", minFps, minTps);
+        this.saveShot(context, outputDir, "03-fishing-hud-unenchanted", minFps, minTps);
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(5);
     }
@@ -855,7 +874,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = false;
                     client.gui.hud.getChat().clearMessages(true);
                 });
-        settlePerformanceAndChunks(context, "04-fishing-hud-max-enchanted", minFps, minTps);
+        this.settlePerformanceAndChunks(context, "04-fishing-hud-max-enchanted", minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.player.setYRot(spotRef[0].yaw());
@@ -870,7 +889,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("04-fishing-hud-max-enchanted");
                 });
-        saveShot(context, outputDir, "04-fishing-hud-max-enchanted", minFps, minTps);
+        this.saveShot(context, outputDir, "04-fishing-hud-max-enchanted", minFps, minTps);
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(5);
     }
@@ -993,7 +1012,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.player.setXRot(aimRef[1]);
                     client.gui.hud.getChat().clearMessages(true);
                 });
-        settlePerformanceAndChunks(context, "05-pink-sheep-plains", minFps, minTps);
+        this.settlePerformanceAndChunks(context, "05-pink-sheep-plains", minFps, minTps);
         context.runOnClient(
                 client -> {
                     client.player.setYRot(aimRef[0]);
@@ -1012,7 +1031,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.getChat().clearMessages(true);
                     assertNoHudOverlaps("05-pink-sheep-plains");
                 });
-        saveShot(context, outputDir, "05-pink-sheep-plains", minFps, minTps);
+        this.saveShot(context, outputDir, "05-pink-sheep-plains", minFps, minTps);
     }
 
     private static void waitForOpenWaterFishing(
@@ -1129,7 +1148,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 (int) perf[0],
                 String.format(Locale.ROOT, "%.1f", perf[1]),
                 (long) perf[2]);
-        checkPerformance(name, "capture", perf, minFps, minTps);
+        this.checkPerformance(name, "capture", perf, minFps, minTps);
         context.runOnClient(
                 client -> {
                     final float yaw = client.player.getYRot();
@@ -1147,7 +1166,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         .disableCounterPrefix()
                         .withSize(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT)
                         .withDestinationDir(
-                                rejected.containsKey(name)
+                                this.rejected.containsKey(name)
                                         ? outputDir.resolve("rejected")
                                         : outputDir);
         context.takeScreenshot(options);

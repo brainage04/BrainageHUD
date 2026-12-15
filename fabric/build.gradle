@@ -163,6 +163,8 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 	def prepareNaturalGalleryRun = tasks.register('prepareNaturalGalleryRun') {
 		group = 'verification'
 		description = 'Writes EULA and uncapped-FPS 1920x1080 client options for the natural-world gallery capture.'
+		outputs.file(galleryRunDir.map { it.file('options.txt') })
+		outputs.file(galleryRunDir.map { it.file('eula.txt') })
 		outputs.upToDateWhen { false }
 		doLast {
 			def runDirFile = galleryRunDir.get().asFile
@@ -229,6 +231,11 @@ sourceSets.matching { it.name == 'recording' }.all { SourceSet recordingSourceSe
 	tasks.register('captureNaturalGallery', NaturalGalleryProductionRunTask) {
 		group = 'verification'
 		description = 'Captures natural-world 1920x1080 gallery screenshots for BrainageHUD.'
+		doFirst {
+			if (!project.ext.has('galleryTerrain')) {
+				throw new GradleException('Use -I ../MinecraftModConventions/scripts/gallery.init.gradle')
+			}
+		}
 		dependsOn(verifyManagedGalleryDisplay, naturalGalleryJar, prepareNaturalGalleryRun)
 		runDir.set(galleryRunDir)
 		mods.from(naturalGalleryJar.flatMap { it.archiveFile })
