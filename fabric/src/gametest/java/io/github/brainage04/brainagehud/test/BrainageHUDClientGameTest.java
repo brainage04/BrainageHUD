@@ -346,7 +346,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Expected Show on the World Centre to turn Show World Centre back on.");
                                     }
                                 });
-                        exerciseWaypointDeleteKey(context);
                         context.runOnClient(client -> client.gui.setScreen(null));
                         context.waitTicks(20);
 
@@ -407,6 +406,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         System.out.println(
                                 "[STDOUT]: Chat feedback screenshot: "
                                         + context.takeScreenshot("chat-feedback"));
+                        exerciseWaypointDeleteKey(context);
                         exerciseWaypointCommands(context);
 
                         ClientGameTestRecorder.showStep(
@@ -1587,6 +1587,10 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 "waypoint-delete-key",
                 "Delete a waypoint",
                 "The Delete key leaves the built-in World Centre alone and removes the selected waypoint.");
+        context.getInput().pressKey(KeyMapping.get("key.brainagehud.manageWaypoints"));
+        context.waitForScreen(WaypointsScreen.class);
+        context.waitTicks(5);
+        clickWaypointRow(context, 0);
         context.getInput().pressKey(InputConstants.KEY_DELETE);
         context.waitTicks(40);
         context.runOnClient(client -> assertButtons(client, Map.of("Hide", true)));
@@ -1600,10 +1604,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         context.waitForScreen(WaypointsScreen.class);
         context.waitTicks(20);
         assertWaypointNames(context, List.of("Waypoint 1", "Waypoint 2"));
-        clickAt(
-                context,
-                context.computeOnClient(client -> client.getWindow().getGuiScaledWidth() / 2),
-                WAYPOINT_LIST_TOP + WAYPOINT_ROW_HEIGHT * 2 + WAYPOINT_ROW_HEIGHT / 2);
+        clickWaypointRow(context, 2);
         context.runOnClient(client -> assertButtons(client, Map.of("Delete", true)));
         context.getInput().pressKey(InputConstants.KEY_DELETE);
         context.waitTicks(40);
@@ -1613,6 +1614,15 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_DELETE);
         context.waitTicks(5);
         assertWaypointNames(context, List.of("Waypoint 1"));
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+    }
+
+    private static void clickWaypointRow(final ClientGameTestContext context, final int row) {
+        clickAt(
+                context,
+                context.computeOnClient(client -> client.getWindow().getGuiScaledWidth() / 2),
+                WAYPOINT_LIST_TOP + WAYPOINT_ROW_HEIGHT * row + WAYPOINT_ROW_HEIGHT / 2);
     }
 
     private static void assertWaypointNames(
