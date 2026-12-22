@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -74,8 +75,10 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
 
         final int[] chances = getChances(openWater, getLuck(player));
         lines.add(
-                "Chances: Fish %d%%, Treasure %d%%, Junk %d%%"
-                        .formatted(chances[0], chances[1], chances[2]));
+                FixedNumbers.line(
+                        "Chances: Fish %d%%, Treasure %d%%, Junk %d%%"
+                                .formatted(chances[0], chances[1], chances[2]),
+                        FixedNumbers.WIDEST_PERCENTAGE));
         return lines;
     }
 

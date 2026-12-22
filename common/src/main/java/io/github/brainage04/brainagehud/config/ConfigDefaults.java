@@ -1,15 +1,14 @@
 package io.github.brainage04.brainagehud.config;
 
 /**
- * The default positions tile a 480x270 GUI (1920x1080 at the largest GUI scale) with every element
- * on, and a 426x240 GUI (1280x720 or 2560x1440 at theirs) with one status effect, one kind of food
- * and one kind of projectile.
+ * With every element on, the default positions keep the elements apart from a 427x240 GUI up, the
+ * least a 16:9 window gives. HudLayoutClientGameTest checks them in four sizes.
  */
 public final class ConfigDefaults {
     public static final int DATE_TIME_HUD_DEFAULT_X = -91;
     public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
 
-    public static final int ENTITY_HUD_DEFAULT_X = 100;
+    public static final int ENTITY_HUD_DEFAULT_X = 113;
     public static final int ENTITY_HUD_DEFAULT_Y = 99;
 
     public static final int FISHING_HUD_DEFAULT_X = 0;

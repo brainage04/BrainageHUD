@@ -10,12 +10,12 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
 public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
-    /** From 1,000 entities on a count takes one more digit, and then keeps it. */
-    static final String WIDEST_COUNT = "999";
+    static final String WIDEST_COUNT = "9999";
 
     enum EnumGroup {
         CREATURES("Creatures"),
@@ -59,8 +59,11 @@ public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
 
         final EntityHudConfig config = this.getElementConfig();
         lines.add(
-                FixedNumbers.endingInNumber(
-                        config.coreSettings, "Entities: %d".formatted(total), WIDEST_COUNT));
+                FixedNumbers.endingIn(
+                        config.coreSettings,
+                        Component.literal("Entities: "),
+                        Integer.toString(total),
+                        WIDEST_COUNT));
         this.addGroup(lines, counts, EnumGroup.CREATURES, config.showCreatures);
         this.addGroup(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
         this.addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
@@ -76,9 +79,10 @@ public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
             final boolean shown) {
         if (shown) {
             lines.add(
-                    FixedNumbers.endingInNumber(
+                    FixedNumbers.endingIn(
                             this.getElementConfig().coreSettings,
-                            "  %s: %d".formatted(group.label, counts.getOrDefault(group, 0)),
+                            Component.literal("  %s: ".formatted(group.label)),
+                            Integer.toString(counts.getOrDefault(group, 0)),
                             WIDEST_COUNT));
         }
     }

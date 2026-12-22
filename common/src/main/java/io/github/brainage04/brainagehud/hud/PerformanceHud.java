@@ -11,6 +11,7 @@ import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig> {
     private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
@@ -24,9 +25,10 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
 
         if (this.getElementConfig().showFps) {
             lines.add(
-                    FixedNumbers.endingInNumber(
+                    FixedNumbers.endingIn(
                             this.getElementConfig().coreSettings,
-                            "FPS: %d".formatted(Minecraft.getInstance().getFps()),
+                            Component.literal("FPS: "),
+                            Integer.toString(Minecraft.getInstance().getFps()),
                             WIDEST_FPS));
         }
 

@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import com.google.common.collect.Ordering;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
 import io.github.brainage04.brainagehud.util.FixedNumbers;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -25,6 +26,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import org.jetbrains.annotations.Nullable;
 
 public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     /**
@@ -39,8 +41,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     private static final int SECONDS_PER_HOUR = SECONDS_PER_MINUTE * SECONDS_PER_MINUTE;
 
     private static final int ICON_TEXT_OFFSET = ICON_SIZE + ICON_TEXT_GAP;
-    private static final String WIDEST_MINUTES = "59";
-    private static final String WIDEST_DURATION = "59:59";
+    private static final String WIDEST_DURATION = "9:59:59";
 
     /**
      * The sprite's art sits a pixel low in its 18x18 frame, so drawing it this much higher centres
@@ -104,6 +105,20 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         }
 
         final int elementWidth = ICON_TEXT_OFFSET + textWidth;
+        final int room = HudSpace.heightAboveNext(coreSettings, elementWidth);
+        if (elementHeight > room) {
+            // the last line says how many effects are left out, unless only the first one fits
+            final int countHeight = renderer.lineHeight + elementPadding;
+            while (entries.size() > 1 && elementHeight + countHeight > room) {
+                elementHeight -= entries.removeLast().height(renderer) + elementPadding;
+            }
+            if (elementHeight + countHeight <= room) {
+                final FormattedCharSequence leftOut =
+                        HudSpace.leftOut(effects.size() - entries.size()).getVisualOrderText();
+                entries.add(new Entry(null, List.of(leftOut), renderer.width(leftOut)));
+                elementHeight += countHeight;
+            }
+        }
         final int posX = HudRenderer.getPosX(coreSettings, elementWidth);
         final int posY = HudRenderer.getPosY(coreSettings, elementHeight);
 
@@ -124,7 +139,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                     HudRenderer.alignContentX(
                             coreSettings, posX, elementWidth, ICON_TEXT_OFFSET + entry.textWidth());
             // effects that hide their icon keep its column, so their text lines up with the rest
-            if (entry.effect().showIcon()) {
+            if (entry.effect() != null && entry.effect().showIcon()) {
                 drawContext.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
                         Hud.getMobEffectSprite(entry.effect().getEffect()),
@@ -137,7 +152,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             // the glyphs'
             // shadow row, which puts as many empty rows above the text as below it
             final int textHeight = renderer.lineHeight * entry.rows().size();
-            int rowPosY = entryPosY + Math.max(0, (ICON_SIZE - textHeight + 1) / 2);
+            int rowPosY = entryPosY + (entry.height(renderer) - textHeight + 1) / 2;
             for (FormattedCharSequence row : entry.rows()) {
                 drawContext.text(
                         renderer,
@@ -152,10 +167,12 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         }
     }
 
+    /** An effect, or the count of the ones left out, which has no effect and no icon. */
     private record Entry(
-            MobEffectInstance effect, List<FormattedCharSequence> rows, int textWidth) {
+            @Nullable MobEffectInstance effect, List<FormattedCharSequence> rows, int textWidth) {
         int height(final Font renderer) {
-            return Math.max(ICON_SIZE, renderer.lineHeight * this.rows.size());
+            final int textHeight = renderer.lineHeight * this.rows.size();
+            return this.effect == null ? textHeight : Math.max(ICON_SIZE, textHeight);
         }
     }
 
@@ -178,19 +195,20 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
 
     private TextList getLines(final LocalPlayer player, final List<MobEffectInstance> effects) {
         final TextList lines = new TextList();
-        final boolean showDurations = this.getElementConfig().showDurations;
+        final StatusEffectHudConfig config = this.getElementConfig();
         final float tickRate = player.level().tickRateManager().tickrate();
         for (MobEffectInstance effect : effects) {
             final MutableComponent line = getEffectName(effect);
-            if (showDurations) {
-                line.append(": ")
-                        .append(
-                                FixedNumbers.line(
-                                        formatDuration(effect, tickRate), WIDEST_MINUTES));
+            if (config.showDurations) {
+                FixedNumbers.endingIn(
+                        config.coreSettings,
+                        line.append(": "),
+                        formatDuration(effect, tickRate),
+                        WIDEST_DURATION);
             }
             lines.add(line);
         }
-        return lines;
+        return HudSpace.linesAboveNext(config.coreSettings, lines);
     }
 
     /** The name the inventory gives the effect: its level is shown from II to X. */

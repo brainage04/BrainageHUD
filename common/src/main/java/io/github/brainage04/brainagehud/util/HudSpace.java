@@ -1,15 +1,22 @@
 package io.github.brainage04.brainagehud.util;
 
+import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.util.TextList;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import org.joml.Vector2i;
 
 /**
  * Works out how wide a HUD element's text may be before its backdrop would touch another element
@@ -25,6 +32,8 @@ public final class HudSpace {
     public static final int STOP_FIT = -1;
 
     static final int MAX_FIT_PASSES = 8;
+
+    private static final int PLACE_STEP = 8;
 
     private HudSpace() {}
 
@@ -216,18 +225,25 @@ public final class HudSpace {
         return lines;
     }
 
-    /** Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. */
+    /**
+     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. The
+     * item log makes room for every other element, so it is never one of them.
+     */
     public static void collectNeighbours(
             final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
         neighbours.clear();
 
+        final int itemLogId = ConfigUtils.getConfig().itemLogHudConfig.coreSettings.elementId;
         final int elementCount = HudRenderer.REGISTERED_ELEMENTS.size();
         for (int i = 0; i < elementCount; i++) {
             final CoreSettings other =
                     HudRenderer.REGISTERED_ELEMENTS.get(i).getElementConfig().getCoreSettings();
             final CoreSettingsElement bounds =
                     HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
-            if (other.elementId != coreSettings.elementId && other.enabled && bounds != null) {
+            if (other.elementId != coreSettings.elementId
+                    && other.elementId != itemLogId
+                    && other.enabled
+                    && bounds != null) {
                 neighbours.add(bounds.corners);
             }
         }
@@ -258,6 +274,112 @@ public final class HudSpace {
         return freeTop;
     }
 
+    /**
+     * The height an element's content may have above the next element below it. Only an element
+     * that is anchored to the top grows towards one.
+     */
+    public static int heightAboveNext(final CoreSettings coreSettings, final int contentWidth) {
+        if (!isAnchoredToTop(coreSettings.elementAnchor)) {
+            return Integer.MAX_VALUE;
+        }
+        final List<ElementCorners> neighbours = new ArrayList<>();
+        collectNeighbours(coreSettings, neighbours);
+        final int backdropPadding = HudRendererLib.getPadding(coreSettings) * 2;
+        final int left = HudRenderer.getPosX(coreSettings, contentWidth) - backdropPadding;
+        final int contentTop = HudRenderer.getPosY(coreSettings, 0);
+        return freeBottom(
+                        left,
+                        left + contentWidth + backdropPadding * 2,
+                        contentTop - backdropPadding,
+                        HudRenderer.getScaledHeight(),
+                        neighbours)
+                - contentTop;
+    }
+
+    /**
+     * The lines that fit above the next element, where the last one says how many are left out. The
+     * first line and that count always stay.
+     */
+    public static TextList linesAboveNext(final CoreSettings coreSettings, final TextList lines) {
+        final Font font = Minecraft.getInstance().font;
+        int width = 0;
+        for (Component line : lines) {
+            width = Math.max(width, font.width(line));
+        }
+        final int padding = HudRendererLib.getPadding(coreSettings);
+        final int fitting =
+                Math.max(
+                        2,
+                        (heightAboveNext(coreSettings, width) - padding)
+                                / (font.lineHeight + padding));
+        if (lines.size() <= fitting) {
+            return lines;
+        }
+        final TextList shown = new TextList();
+        shown.addAll(lines.subList(0, fitting - 1));
+        shown.add(leftOut(lines.size() - shown.size()));
+        return shown;
+    }
+
+    public static Component leftOut(final int count) {
+        return Component.literal("+%d more".formatted(count));
+    }
+
+    public static boolean isAnchoredToTop(final EnumElementAnchor anchor) {
+        return switch (anchor) {
+            case TOP_LEFT, TOP, TOP_RIGHT -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * The place nearest to {@code homeX}, {@code homeY}, and no lower, where a box clears every
+     * shown element by {@code margin}, or the one that covers the least of them.
+     */
+    public static Vector2i vacantPlace(
+            final int width,
+            final int height,
+            final int homeX,
+            final int homeY,
+            final int margin,
+            final int screenWidth) {
+        int bestX = homeX;
+        int bestY = homeY;
+        int bestArea = coveredArea(homeX, homeY, width, height, margin);
+        int bestDistance = 0;
+        for (int y = homeY; y >= margin && bestArea + bestDistance > 0; y -= PLACE_STEP) {
+            for (int x = margin; x + width + margin <= screenWidth; x += PLACE_STEP) {
+                final int area = coveredArea(x, y, width, height, margin);
+                final int distance = Math.abs(x - homeX) + homeY - y;
+                if (area < bestArea || area == bestArea && distance < bestDistance) {
+                    bestX = x;
+                    bestY = y;
+                    bestArea = area;
+                    bestDistance = distance;
+                }
+            }
+        }
+        return new Vector2i(bestX, bestY);
+    }
+
+    private static int coveredArea(
+            final int x, final int y, final int width, final int height, final int margin) {
+        int area = 0;
+        for (CoreSettingsElement element : HudElementEditor.CORE_SETTINGS_ELEMENTS.values()) {
+            final ElementCorners corners = element.corners;
+            if (element.coreSettings.enabled) {
+                final int coveredWidth =
+                        Math.min(x + width + margin, corners.right)
+                                - Math.max(x - margin, corners.left);
+                final int coveredHeight =
+                        Math.min(y + height + margin, corners.bottom)
+                                - Math.max(y - margin, corners.top);
+                area += Math.max(0, coveredWidth) * Math.max(0, coveredHeight);
+            }
+        }
+        return area;
+    }
+
     /** How far down a box that starts at {@code top} can grow before a neighbour or the edge. */
     public static int freeBottom(
             final int left,
@@ -271,6 +393,7 @@ public final class HudSpace {
             final ElementCorners corners = neighbours.get(i);
             if (corners.left < right
                     && corners.right > left
+                    && corners.top > top
                     && overlapsBand(corners, top, bottom)) {
                 bottom = corners.top;
             }

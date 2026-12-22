@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Entity;
  * movement, this is what actually happened after collisions, friction and vehicles.
  */
 public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
-    // Falling tops out at 78 m/s. Fireworks and knockback add to that, but stay below 1000 m/s.
     private static final int WIDEST_METRES_PER_SECOND = -999;
     private static final int WIDEST_METRES_PER_TICK = -99;
 

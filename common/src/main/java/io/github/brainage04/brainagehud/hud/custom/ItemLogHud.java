@@ -8,11 +8,11 @@ import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
 import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
-import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
@@ -44,8 +44,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     private static final int ALPHA_SHIFT = 24;
     private static final int MAX_ALPHA = 0xFF;
 
-    /** Fifteen full stacks of one item within the few seconds that a row stays. */
-    private static final String WIDEST_DELTA = "+999";
+    private static final String WIDEST_DELTA = "+" + InventoryCounter.WIDEST_COUNT;
 
     /** How long the end of a row's life takes to fade out. */
     static final int FADE_OUT_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
@@ -103,7 +102,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         }
         final int scaledWidth = (int) Math.ceil(contentWidth * scale);
         int shiftDown = 0;
-        if (isAnchoredToTop(coreSettings.elementAnchor)) {
+        if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
             HudSpace.collectNeighbours(coreSettings, this.neighbours);
             final int backdropPadding = elementPadding * 2;
             final int left = HudRenderer.getPosX(coreSettings, scaledWidth) - backdropPadding;
@@ -193,13 +192,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
     private static int scaledHeight(final int rows, final int elementPadding, final float scale) {
         return (int) Math.ceil((ICON_SIZE * rows + elementPadding * (rows - 1)) * scale);
-    }
-
-    private static boolean isAnchoredToTop(final EnumElementAnchor anchor) {
-        return switch (anchor) {
-            case TOP_LEFT, TOP, TOP_RIGHT -> true;
-            default -> false;
-        };
     }
 
     private static ItemChangeLog.Row<Item> row(

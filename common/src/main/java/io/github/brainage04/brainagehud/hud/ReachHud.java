@@ -3,12 +3,16 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -72,7 +76,7 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
                     }
 
                     if (config.showCoordinates) {
-                        lines.add(blockHitResult.getBlockPos().toShortString());
+                        lines.add(coordinates(player, blockHitResult.getBlockPos()));
                     }
                 }
             } else if (hitResult.getType() == HitResult.Type.ENTITY) {
@@ -84,20 +88,43 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
                 }
 
                 if (config.showCoordinates) {
-                    lines.add(entity.blockPosition().toShortString());
+                    lines.add(coordinates(player, entity.blockPosition()));
                 }
             }
 
             lines.add(
-                    "%s blocks"
-                            .formatted(
-                                    MathUtils.roundDecimalPlaces(
-                                            player.getEyePosition()
-                                                    .distanceTo(hitResult.getLocation()),
-                                            config.decimalPlaces)));
+                    FixedNumbers.line(
+                            "%s blocks"
+                                    .formatted(
+                                            MathUtils.roundDecimalPlaces(
+                                                    player.getEyePosition()
+                                                            .distanceTo(hitResult.getLocation()),
+                                                    config.decimalPlaces)),
+                            MathUtils.roundDecimalPlaces(range(player), config.decimalPlaces)));
         }
 
         return lines;
+    }
+
+    private static double range(final LocalPlayer player) {
+        return Math.max(player.blockInteractionRange(), player.entityInteractionRange());
+    }
+
+    /** Each coordinate is as wide as the widest one the player can reach from where they stand. */
+    private static Component coordinates(final LocalPlayer player, final BlockPos target) {
+        final int range = Mth.ceil(range(player));
+        final BlockPos eyes = BlockPos.containing(player.getEyePosition());
+        return FixedNumbers.line(
+                target.toShortString(),
+                widest(eyes.getX(), range),
+                widest(eyes.getY(), range),
+                widest(eyes.getZ(), range));
+    }
+
+    private static String widest(final int centre, final int range) {
+        final String lowest = Integer.toString(centre - range);
+        final String highest = Integer.toString(centre + range);
+        return lowest.length() > highest.length() ? lowest : highest;
     }
 
     @Override

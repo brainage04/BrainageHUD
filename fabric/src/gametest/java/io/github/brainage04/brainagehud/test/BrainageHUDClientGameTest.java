@@ -1517,8 +1517,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertFishingHudLines(final List<String> expected) {
-        final List<String> lines =
-                new FishingHud().getLines().stream().map(line -> line.getString()).toList();
+        final List<String> lines = words(new FishingHud().getLines());
         if (!lines.equals(expected)) {
             throw new AssertionError(
                     "Expected the Fishing HUD to show " + expected + ", but got " + lines + ".");

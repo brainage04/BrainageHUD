@@ -1,8 +1,8 @@
 package io.github.brainage04.brainagehud.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsIdAssigner;
-import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
@@ -14,7 +14,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
-import org.joml.Vector2i;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,8 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Keeps the editor's own text and buttons off the elements: the help is the tooltip of a Help
- * button, the details of an element are a tooltip beside it, and the buttons share the width of the
- * hotbar.
+ * button, the details of an element are a tooltip in free space, and the buttons share the width of
+ * the hotbar.
  */
 @Mixin(HudElementEditor.class)
 abstract class MixinHudElementEditor extends Screen {
@@ -114,26 +113,18 @@ abstract class MixinHudElementEditor extends Screen {
         if (element == CoreSettingsIdAssigner.INVALID_ID) {
             return;
         }
-        final ElementCorners corners = HudElementEditor.CORE_SETTINGS_ELEMENTS.get(element).corners;
         final List<Component> details = lines.subList(separator + 1, lines.size());
         graphics.setTooltipForNextFrame(
                 this.font,
                 details.stream().map(Component::getVisualOrderText).toList(),
-                (screenWidth, screenHeight, _, _, width, height) -> {
-                    final int right = corners.right + brainagehud$TOOLTIP_MARGIN;
-                    return new Vector2i(
-                            right + width + brainagehud$TOOLTIP_MARGIN <= screenWidth
-                                    ? right
-                                    : Math.max(
-                                            brainagehud$TOOLTIP_MARGIN,
-                                            corners.left - brainagehud$TOOLTIP_MARGIN - width),
-                            Math.clamp(
-                                    corners.top + brainagehud$TOOLTIP_MARGIN,
-                                    brainagehud$TOOLTIP_MARGIN,
-                                    Math.max(
-                                            brainagehud$TOOLTIP_MARGIN,
-                                            screenHeight - brainagehud$TOOLTIP_MARGIN - height)));
-                },
+                (screenWidth, _, _, _, width, height) ->
+                        HudSpace.vacantPlace(
+                                width,
+                                height,
+                                (screenWidth - width) / 2,
+                                this.button1.getY() - brainagehud$TOOLTIP_MARGIN - height,
+                                brainagehud$TOOLTIP_MARGIN,
+                                screenWidth),
                 mouseX,
                 mouseY,
                 false);

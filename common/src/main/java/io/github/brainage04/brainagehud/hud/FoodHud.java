@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FoodHudConfig;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -36,7 +37,7 @@ public class FoodHud implements IBasicCoreHudElement<FoodHudConfig> {
 
         lines.add(InventoryCounter.header("Food:", rows.isEmpty()));
         lines.addAll(rows);
-        return lines;
+        return HudSpace.linesAboveNext(this.getElementConfig().coreSettings, lines);
     }
 
     @Override

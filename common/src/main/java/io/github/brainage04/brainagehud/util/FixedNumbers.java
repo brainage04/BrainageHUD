@@ -34,19 +34,19 @@ public final class FixedNumbers {
     private FixedNumbers() {}
 
     /**
-     * A line that ends in its only number. In an element on the left of the screen the number stays
-     * next to its label and the spare width follows it.
+     * A line that ends in a value. In an element on the left of the screen the value stays next to
+     * its label and the spare width follows it.
      */
-    public static MutableComponent endingInNumber(
-            final CoreSettings settings, final String text, final String widest) {
-        final MutableComponent line = line(text, widest);
+    public static MutableComponent endingIn(
+            final CoreSettings settings,
+            final MutableComponent label,
+            final String value,
+            final String widest) {
+        final Font font = Minecraft.getInstance().font;
+        final Component spacing = spacing(Math.max(0, font.width(widest) - font.width(value)));
         return switch (settings.elementAnchor) {
-            case TOP_LEFT, LEFT, BOTTOM_LEFT -> {
-                final Font font = Minecraft.getInstance().font;
-                final int spare = font.width(line) - font.width(text);
-                yield spare > 0 ? Component.literal(text).append(spacing(spare)) : line;
-            }
-            default -> line;
+            case TOP_LEFT, LEFT, BOTTOM_LEFT -> label.append(value).append(spacing);
+            default -> label.append(spacing).append(value);
         };
     }
 

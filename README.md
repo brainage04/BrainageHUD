@@ -266,6 +266,8 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 
 Dragging and nudging elements in the element editor is explained in [HudRendererLib's README](https://github.com/brainage04/HudRendererLib#commandskeybinds). The editor's Help button lists the controls.
 
+The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. Food and status effects that don't fit above the next element are counted in a last line such as "+2 more".
+
 ## For Minecraft 1.8.9
 
 Sister mod for Minecraft 1.8.9 Forge: [Toggle Sprint](https://github.com/brainage04/ToggleSprint).

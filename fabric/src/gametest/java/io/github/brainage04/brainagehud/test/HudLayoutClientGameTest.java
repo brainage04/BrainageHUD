@@ -81,6 +81,22 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int SPAWNED_ENTITIES = 10;
 
+    private static final List<String> CROWD_EFFECTS =
+            List.of("fire_resistance", "night_vision", "jump_boost", "strength", "luck");
+    private static final List<String> CROWD_ITEMS =
+            List.of(
+                    "golden_carrot",
+                    "cooked_beef",
+                    "apple",
+                    "cookie",
+                    "snowball",
+                    "egg",
+                    "ender_pearl",
+                    "wind_charge");
+
+    /** From this GUI height on, the boxes the editor highlights are apart as well. */
+    private static final int ROOMY_HEIGHT = 270;
+
     private final List<String> faults = new ArrayList<>();
 
     @Override
@@ -129,6 +145,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
+                        this.checkReachAndDuration(context, server::runCommand);
                     } finally {
                         context.runOnClient(
                                 _ -> {
@@ -185,7 +202,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                                 HudRenderer.getScaledHeight()));
         final String picture = "hud-layout-" + where.replace(' ', '-').toLowerCase();
         context.takeScreenshot(picture);
-        context.runOnClient(_ -> this.checkOverlaps(where));
+        context.runOnClient(
+                _ -> {
+                    this.checkOverlaps(where, contents(1));
+                    this.checkEverythingShows(where);
+                    if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
+                        this.checkOverlaps(where + " with backdrops", contents(0));
+                    }
+                });
 
         final Map<String, Placement> before = context.computeOnClient(_ -> placements());
         commands.accept("tp @a 1234.5 -60 -1234.5 0 0");
@@ -205,13 +229,38 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-editor");
         context.runOnClient(client -> this.checkEditor(client, where));
         context.runOnClient(client -> ((HudElementEditor) client.gui.screen()).onClose());
-        context.waitTicks(3);
+
+        CROWD_EFFECTS.forEach(effect -> commands.accept("effect give @a " + effect + " 600"));
+        CROWD_ITEMS.forEach(item -> commands.accept("give @a " + item + " 3"));
+        context.waitTicks(SETTLE_TICKS);
+        context.takeScreenshot(picture + "-crowded");
+        context.runOnClient(
+                _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
+        CROWD_EFFECTS.forEach(effect -> commands.accept("effect clear @a " + effect));
+        CROWD_ITEMS.forEach(item -> commands.accept("clear @a " + item));
     }
 
-    private void checkOverlaps(final String where) {
+    private void checkReachAndDuration(
+            final ClientGameTestContext context, final Consumer<String> commands) {
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a luck 3700");
+        commands.accept("tp @a 8.5 -60 8.5 0 60");
+        context.waitTicks(SETTLE_TICKS);
+        final Map<String, Placement> before = context.computeOnClient(_ -> placements());
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a luck 500");
+        commands.accept("tp @a 8.5 -60 8.5 0 35");
+        context.waitTicks(SETTLE_TICKS);
+        final Map<String, Placement> after = context.computeOnClient(_ -> placements());
+        if (!before.containsKey("Reach HUD")) {
+            this.faults.add("The Reach HUD shows nothing");
+        }
+        this.checkStillness("the next block and the last hour of an effect", before, after);
+    }
+
+    private void checkOverlaps(final String where, final List<Box> boxes) {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
-        final List<Box> boxes = contents();
         for (Box box : boxes) {
             if (box.left < 0 || box.top < 0 || box.right > width || box.bottom > height) {
                 this.faults.add("%s: %s leaves the screen".formatted(where, box));
@@ -232,6 +281,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 }
             }
         }
+    }
+
+    private void checkEverythingShows(final String where) {
+        final List<Box> boxes = contents(1);
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             if (settings.enabled
@@ -263,7 +316,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private void checkEditor(final Minecraft client, final String where) {
         final Screen editor = client.gui.screen();
-        final List<Box> elements = contents();
+        final List<Box> elements = contents(1);
         final List<Box> controls = new ArrayList<>();
         for (var child : editor.children()) {
             if (child instanceof AbstractWidget widget) {
@@ -276,28 +329,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 widget.getBottom()));
             }
         }
-        // away from every element, then over the first one, which adds that element's details
-        final Box first = elements.getFirst();
-        for (int[] mouse : new int[][] {{0, 0}, {(first.left + first.right) / 2, first.top + 1}}) {
-            final GuiRenderState drawn = new GuiRenderState();
-            editor.extractRenderState(
-                    new GuiGraphicsExtractor(client, drawn, mouse[0], mouse[1]),
-                    mouse[0],
-                    mouse[1],
-                    0);
-            drawn.forEachText(
-                    text -> {
-                        final ScreenRectangle bounds = text.bounds();
-                        if (bounds != null) {
-                            controls.add(
-                                    new Box(
-                                            "text",
-                                            bounds.left(),
-                                            bounds.top(),
-                                            bounds.right(),
-                                            bounds.bottom()));
-                        }
-                    });
+        // away from every element, then over each one, which adds its details
+        this.addTexts(client, editor, 0, 0, controls);
+        for (Box element : elements) {
+            this.addTexts(
+                    client,
+                    editor,
+                    (element.left + element.right) / 2,
+                    (element.top + element.bottom) / 2,
+                    controls);
         }
         for (Box control : controls) {
             for (Box element : elements) {
@@ -309,14 +349,40 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** What each shown element draws, without the padding of its backdrop. */
-    private static List<Box> contents() {
+    private void addTexts(
+            final Minecraft client,
+            final Screen editor,
+            final int mouseX,
+            final int mouseY,
+            final List<Box> controls) {
+        final GuiRenderState drawn = new GuiRenderState();
+        final GuiGraphicsExtractor graphics =
+                new GuiGraphicsExtractor(client, drawn, mouseX, mouseY);
+        editor.extractRenderState(graphics, mouseX, mouseY, 0);
+        graphics.extractDeferredElements(mouseX, mouseY, 0);
+        drawn.forEachText(
+                text -> {
+                    final ScreenRectangle bounds = text.bounds();
+                    if (bounds != null) {
+                        controls.add(
+                                new Box(
+                                        "text",
+                                        bounds.left(),
+                                        bounds.top(),
+                                        bounds.right(),
+                                        bounds.bottom()));
+                    }
+                });
+    }
+
+    /** The shown elements' boxes, without {@code paddings} times the padding of their backdrops. */
+    private static List<Box> contents(final int paddings) {
         final List<Box> boxes = new ArrayList<>();
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             final ElementCorners corners = corners(settings);
             if (settings.enabled && corners.right > corners.left) {
-                final int inset = HudRendererLib.getPadding(settings) * 2;
+                final int inset = HudRendererLib.getPadding(settings) * 2 * paddings;
                 boxes.add(
                         new Box(
                                 settings.elementName,

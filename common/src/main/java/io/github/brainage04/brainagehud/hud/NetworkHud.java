@@ -23,7 +23,7 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     private static final double GOOD_TPS_THRESHOLD = 18.0D;
     private static final double MODERATE_TPS_THRESHOLD = 15.0D;
     private static final double LOW_TPS_THRESHOLD = 10.0D;
-    private static final String WIDEST_PING = "999";
+    private static final String WIDEST_PING = "9999";
     private static final int WIDEST_TPS = 20;
 
     @Override
