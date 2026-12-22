@@ -3,7 +3,7 @@
 	"id": "${mod_id}",
 	"version": "${mod_version}",
 	"name": "${mod_name}",
-	"description": "A Fabric mod that adds useful HUD elements to Minecraft.",
+	"description": "Adds HUD elements, waypoints and enchantment info",
 	"authors": [
 		"brainage04"
 	],
