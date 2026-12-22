@@ -1,0 +1,379 @@
+package io.github.brainage04.brainagehud.test;
+
+import io.github.brainage04.brainagehud.event.ModItemLogEvents;
+import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
+import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+/**
+ * Checks the default HUD layout in every GUI size a 1280x720 or larger screen gives with Auto GUI
+ * scale, once with the default elements and once with every element on: nothing covers another
+ * element or the hotbar, no box or label moves while only numbers change, and the HUD editor's own
+ * text and buttons stay clear of the elements. Every fault of a run is reported together.
+ */
+@SuppressWarnings("UnstableApiUsage")
+public final class HudLayoutClientGameTest implements FabricClientGameTest {
+    private record GuiSize(int windowWidth, int windowHeight, int scale) {}
+
+    private record Box(String name, int left, int top, int right, int bottom) {
+        boolean overlaps(final Box other) {
+            return this.left < other.right
+                    && other.left < this.right
+                    && this.top < other.bottom
+                    && other.top < this.bottom;
+        }
+
+        @Override
+        public String toString() {
+            return "%s [%d,%d to %d,%d]"
+                    .formatted(this.name, this.left, this.top, this.right, this.bottom);
+        }
+    }
+
+    /** An element's box and the place of every character of its lines that is not in a number. */
+    private record Placement(Box box, String labels, List<Integer> labelColumns) {}
+
+    private static final List<GuiSize> SIZES =
+            List.of(
+                    new GuiSize(1280, 720, 3),
+                    new GuiSize(960, 540, 2),
+                    new GuiSize(1280, 720, 2),
+                    new GuiSize(1280, 720, 1));
+
+    // Hud.extractItemHotbar draws the 182x22 bar at the bottom centre (26.3 Hud.java:575).
+    private static final int HOTBAR_WIDTH = 182;
+    private static final int HOTBAR_HEIGHT = 22;
+
+    /** They only show something while the player looks at a target or fishes. */
+    private static final Set<String> SOMETIMES_EMPTY = Set.of("Reach HUD", "Fishing HUD");
+
+    /** Longer than the item log takes to see the inventory settle. */
+    private static final int SETTLE_TICKS = 15;
+
+    private static final int SPAWNED_ENTITIES = 10;
+
+    private final List<String> faults = new ArrayList<>();
+
+    @Override
+    public void runTest(final ClientGameTestContext context) {
+        if (ClientGameTestRecordingSession.isEnabled()) {
+            return;
+        }
+        ClientGameTestServers.withDedicatedServer(
+                context,
+                ClientGameTestServers.flatServerProperties(),
+                "BrainageHUD layout GameTest",
+                server -> {
+                    ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
+                    server.runCommand("gamerule doMobSpawning false");
+                    server.runCommand("clear @a");
+                    server.runCommand("give @a minecraft:diamond_pickaxe[damage=5]");
+                    server.runCommand("item replace entity @a armor.chest with minecraft:iron_chestplate");
+                    server.runCommand("item replace entity @a armor.legs with minecraft:iron_leggings");
+                    server.runCommand("item replace entity @a armor.feet with minecraft:iron_boots");
+                    server.runCommand("effect give @a minecraft:speed 9999 1");
+                    final int[] original =
+                            context.computeOnClient(
+                                    client ->
+                                            new int[] {
+                                                client.getWindow().getWidth(),
+                                                client.getWindow().getHeight(),
+                                                client.options.guiScale().get()
+                                            });
+                    final List<CoreSettings> hidden = new ArrayList<>();
+                    for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+                        final CoreSettings settings = element.getElementConfig().getCoreSettings();
+                        if (!settings.enabled) {
+                            hidden.add(settings);
+                        }
+                    }
+                    try {
+                        for (GuiSize size : SIZES) {
+                            resize(context, size.windowWidth(), size.windowHeight(), size.scale());
+                            this.check(context, server::runCommand, "default elements");
+                            context.runOnClient(
+                                    _ -> hidden.forEach(settings -> settings.enabled = true));
+                            this.check(context, server::runCommand, "every element");
+                            context.runOnClient(
+                                    _ -> hidden.forEach(settings -> settings.enabled = false));
+                        }
+                    } finally {
+                        context.runOnClient(
+                                _ -> hidden.forEach(settings -> settings.enabled = false));
+                        resize(context, original[0], original[1], original[2]);
+                    }
+                });
+        if (!this.faults.isEmpty()) {
+            throw new AssertionError(
+                    this.faults.size() + " layout faults:\n" + String.join("\n", this.faults));
+        }
+    }
+
+    private static void resize(
+            final ClientGameTestContext context,
+            final int width,
+            final int height,
+            final int scale) {
+        context.getInput().resizeWindow(width, height);
+        context.runOnClient(
+                client -> {
+                    client.options.guiScale().set(scale);
+                    client.resizeGui();
+                });
+        context.waitTicks(5);
+    }
+
+    private void check(
+            final ClientGameTestContext context, final Commands commands, final String shown) {
+        commands.run("tp @a 8.5 -60 8.5 0 0");
+        commands.run("clear @a minecraft:arrow");
+        commands.run("clear @a minecraft:bread");
+        commands.run("item replace entity @a armor.head with minecraft:iron_helmet[damage=60]");
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(_ -> ModItemLogEvents.log().reset());
+        context.waitTicks(SETTLE_TICKS);
+        commands.run("give @a minecraft:arrow 5");
+        commands.run("give @a minecraft:bread 5");
+        context.waitTicks(SETTLE_TICKS);
+
+        final String where =
+                context.computeOnClient(
+                        _ ->
+                                "%s at GUI %dx%d"
+                                        .formatted(
+                                                shown,
+                                                HudRenderer.getScaledWidth(),
+                                                HudRenderer.getScaledHeight()));
+        final String picture = "hud-layout-" + where.replace(' ', '-').toLowerCase();
+        context.takeScreenshot(picture);
+        context.runOnClient(_ -> this.checkOverlaps(where));
+
+        final Map<String, Placement> before = context.computeOnClient(_ -> placements());
+        commands.run("tp @a 1234.5 -60 -1234.5 0 0");
+        commands.run("give @a minecraft:arrow 5");
+        commands.run("give @a minecraft:bread 5");
+        commands.run("item replace entity @a armor.head with minecraft:iron_helmet[damage=160]");
+        for (int i = 0; i < SPAWNED_ENTITIES; i++) {
+            commands.run("execute at @p run summon minecraft:armor_stand ~ ~ ~-5");
+        }
+        context.waitTicks(SETTLE_TICKS);
+        final Map<String, Placement> after = context.computeOnClient(_ -> placements());
+        commands.run("kill @e[type=minecraft:armor_stand]");
+        this.checkStillness(where, before, after);
+
+        context.setScreen(HudElementEditor::new);
+        context.waitTicks(3);
+        context.takeScreenshot(picture + "-editor");
+        context.runOnClient(client -> this.checkEditor(client, where));
+        context.runOnClient(client -> ((HudElementEditor) client.gui.screen()).onClose());
+        context.waitTicks(3);
+    }
+
+    @FunctionalInterface
+    private interface Commands {
+        void run(String command);
+    }
+
+    private void checkOverlaps(final String where) {
+        final int width = HudRenderer.getScaledWidth();
+        final int height = HudRenderer.getScaledHeight();
+        final List<Box> boxes = contents();
+        for (Box box : boxes) {
+            if (box.left < 0 || box.top < 0 || box.right > width || box.bottom > height) {
+                this.faults.add("%s: %s leaves the screen".formatted(where, box));
+            }
+        }
+        final int hotbarLeft = (width - HOTBAR_WIDTH) / 2;
+        boxes.add(
+                new Box(
+                        "the hotbar",
+                        hotbarLeft,
+                        height - HOTBAR_HEIGHT,
+                        hotbarLeft + HOTBAR_WIDTH,
+                        height));
+        for (int i = 0; i < boxes.size(); i++) {
+            for (Box other : boxes.subList(i + 1, boxes.size())) {
+                if (boxes.get(i).overlaps(other)) {
+                    this.faults.add("%s: %s overlaps %s".formatted(where, boxes.get(i), other));
+                }
+            }
+        }
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            if (settings.enabled
+                    && !SOMETIMES_EMPTY.contains(settings.elementName)
+                    && boxes.stream().noneMatch(box -> box.name.equals(settings.elementName))) {
+                this.faults.add("%s: %s shows nothing".formatted(where, settings.elementName));
+            }
+        }
+    }
+
+    private void checkStillness(
+            final String where,
+            final Map<String, Placement> before,
+            final Map<String, Placement> after) {
+        before.forEach(
+                (name, from) -> {
+                    final Placement to = after.get(name);
+                    if (to == null || !from.labels.equals(to.labels)) {
+                        this.faults.add(
+                                "%s: %s changed its words from %s to %s"
+                                        .formatted(where, name, from, to));
+                    } else if (!from.equals(to)) {
+                        this.faults.add(
+                                "%s: %s moved with its numbers from %s to %s"
+                                        .formatted(where, name, from, to));
+                    }
+                });
+    }
+
+    private void checkEditor(final Minecraft client, final String where) {
+        final Screen editor = client.gui.screen();
+        final List<Box> elements = contents();
+        final List<Box> controls = new ArrayList<>();
+        for (var child : editor.children()) {
+            if (child instanceof AbstractWidget widget) {
+                controls.add(
+                        new Box(
+                                "button \"" + widget.getMessage().getString() + "\"",
+                                widget.getX(),
+                                widget.getY(),
+                                widget.getRight(),
+                                widget.getBottom()));
+            }
+        }
+        // away from every element, then over the first one, which adds that element's details
+        final Box first = elements.getFirst();
+        for (int[] mouse :
+                new int[][] {{0, 0}, {(first.left + first.right) / 2, first.top + 1}}) {
+            final GuiRenderState drawn = new GuiRenderState();
+            editor.extractRenderState(
+                    new GuiGraphicsExtractor(client, drawn, mouse[0], mouse[1]),
+                    mouse[0],
+                    mouse[1],
+                    0);
+            drawn.forEachText(
+                    text -> {
+                        final ScreenRectangle bounds = text.bounds();
+                        if (bounds != null) {
+                            controls.add(
+                                    new Box(
+                                            "text",
+                                            bounds.left(),
+                                            bounds.top(),
+                                            bounds.right(),
+                                            bounds.bottom()));
+                        }
+                    });
+        }
+        for (Box control : controls) {
+            for (Box element : elements) {
+                if (control.overlaps(element)) {
+                    this.faults.add(
+                            "%s: the editor's %s covers %s".formatted(where, control, element));
+                }
+            }
+        }
+    }
+
+    /** What each shown element draws, without the padding of its backdrop. */
+    private static List<Box> contents() {
+        final List<Box> boxes = new ArrayList<>();
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            final ElementCorners corners = corners(settings);
+            if (settings.enabled && corners.right > corners.left) {
+                final int inset = HudRendererLib.getPadding(settings) * 2;
+                boxes.add(
+                        new Box(
+                                settings.elementName,
+                                corners.left + inset,
+                                corners.top + inset,
+                                corners.right - inset,
+                                corners.bottom - inset));
+            }
+        }
+        return boxes;
+    }
+
+    private static Map<String, Placement> placements() {
+        final Font font = Minecraft.getInstance().font;
+        final Map<String, Placement> placements = new LinkedHashMap<>();
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            final ElementCorners corners = corners(settings);
+            if (!settings.enabled || corners.right <= corners.left) {
+                continue;
+            }
+            final StringBuilder labels = new StringBuilder();
+            final List<Integer> columns = new ArrayList<>();
+            if (element instanceof IBasicCoreHudElement<?> text) {
+                for (Component line : text.getLines()) {
+                    addLabels(font, line.getVisualOrderText(), settings, labels, columns);
+                }
+            }
+            placements.put(
+                    settings.elementName,
+                    new Placement(
+                            new Box(
+                                    settings.elementName,
+                                    corners.left,
+                                    corners.top,
+                                    corners.right,
+                                    corners.bottom),
+                            labels.toString(),
+                            columns));
+        }
+        return placements;
+    }
+
+    private static void addLabels(
+            final Font font,
+            final FormattedCharSequence line,
+            final CoreSettings settings,
+            final StringBuilder labels,
+            final List<Integer> columns) {
+        final int[] x = {0};
+        if (settings.elementAnchor == EnumElementAnchor.TOP_RIGHT
+                || settings.elementAnchor == EnumElementAnchor.RIGHT
+                || settings.elementAnchor == EnumElementAnchor.BOTTOM_RIGHT) {
+            x[0] = -font.width(line);
+        }
+        line.accept(
+                (_, style, character) -> {
+                    if (Character.isLetter(character) || "[](),:/%".indexOf(character) >= 0) {
+                        labels.appendCodePoint(character);
+                        columns.add(x[0]);
+                    }
+                    x[0] += font.width(FormattedCharSequence.codepoint(character, style));
+                    return true;
+                });
+        labels.append('\n');
+    }
+
+    private static ElementCorners corners(final CoreSettings settings) {
+        return HudElementEditor.CORE_SETTINGS_ELEMENTS.get(settings.elementId).corners;
+    }
+}
