@@ -6,7 +6,9 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -14,8 +16,6 @@ import net.minecraft.world.entity.Entity;
  * movement, this is what actually happened after collisions, friction and vehicles.
  */
 public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
-    private static final double TICKS_PER_SECOND = 20.0D;
-
     @Override
     public TextList getLines() {
         final TextList lines = new TextList();
@@ -28,27 +28,37 @@ public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
         final double dx = entity.getX() - entity.xo;
         final double dy = entity.getY() - entity.yo;
         final double dz = entity.getZ() - entity.zo;
+        final float tickRate = clientTickRate(entity.level().tickRateManager());
 
         if (config.showAxes) {
-            lines.add(speed("Motion X", dx, config));
-            lines.add(speed("Motion Y", dy, config));
-            lines.add(speed("Motion Z", dz, config));
+            lines.add(speed("Motion X", dx, tickRate, config));
+            lines.add(speed("Motion Y", dy, tickRate, config));
+            lines.add(speed("Motion Z", dz, tickRate, config));
         }
         if (config.showHorizontalSpeed) {
-            lines.add(speed("Speed", Math.sqrt(dx * dx + dz * dz), config));
+            lines.add(speed("Speed", Math.sqrt(dx * dx + dz * dz), tickRate, config));
         }
 
         return lines;
     }
 
+    /** The client slows down with {@code /tick rate} but never speeds up or freezes with it. */
+    static float clientTickRate(final TickRateManager manager) {
+        return manager.runsNormally()
+                ? Math.min(SharedConstants.TICKS_PER_SECOND, manager.tickrate())
+                : SharedConstants.TICKS_PER_SECOND;
+    }
+
     static String speed(
-            final String label, final double blocksPerTick, final MotionHudConfig config) {
+            final String label,
+            final double blocksPerTick,
+            final float tickRate,
+            final MotionHudConfig config) {
         String line =
                 "%s: %s m/s"
                         .formatted(
                                 label,
-                                roundDecimalPlaces(
-                                        blocksPerTick * TICKS_PER_SECOND, config.decimalPlaces));
+                                roundDecimalPlaces(blocksPerTick * tickRate, config.decimalPlaces));
         if (config.showBlocksPerTick) {
             line +=
                     " (%s m/tick)"

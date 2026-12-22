@@ -10,7 +10,6 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -148,9 +147,7 @@ public class WaypointsScreen extends Screen {
 
     @Override
     public boolean keyPressed(final KeyEvent event) {
-        if (event.key() == InputConstants.KEY_DELETE
-                && !(this.getFocused() instanceof EditBox)
-                && this.deleteSelected()) {
+        if (event.key() == InputConstants.KEY_DELETE && this.deleteSelected()) {
             return true;
         }
         return super.keyPressed(event);
