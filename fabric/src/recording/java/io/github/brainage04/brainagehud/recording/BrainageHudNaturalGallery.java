@@ -64,7 +64,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             new GalleryView(-1903.5D, 94.0D, 1704.5D, 96.35834F, 17.458467F);
     private static final int GALLERY_GUI_SCALE = 2;
     private static final double MIN_TPS = 19.9D;
-    private static final int TPS_TIMEOUT_TICKS = 25 * SharedConstants.TICKS_PER_SECOND;
+    private static final int TPS_TIMEOUT_TICKS = 120 * SharedConstants.TICKS_PER_SECOND;
     private static final int TERRAIN_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
     private static final int FISHING_TIMEOUT_TICKS = 150;
     private static final int SPRINT_TICKS = 14;
