@@ -1,9 +1,11 @@
 package io.github.brainage04.brainagehud.recording;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksPerSecondFormat;
+import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.EntityHud;
 import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
@@ -55,6 +57,7 @@ import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -166,6 +169,7 @@ public final class BrainageHudShowcase {
     private static final int FIRST_HOTBAR_MENU_SLOT = 36;
     private static final int HELMET_MENU_SLOT = 5;
     private static final int FIRST_BACKPACK_SLOT = 9;
+    private static final int DROPPED_ITEMS = 7;
 
     private static final int WAYPOINT_LIST_TOP = 32;
     private static final int WAYPOINT_ROW_HEIGHT = 24;
@@ -498,7 +502,9 @@ public final class BrainageHudShowcase {
                             TIMEOUT_TICKS);
                     this.rest(SLOW_TICK_RATE);
                 });
-        this.server.runOnServer(minecraftServer -> run(minecraftServer, "tick rate 20"));
+        this.server.runOnServer(
+                minecraftServer ->
+                        run(minecraftServer, "tick rate " + SharedConstants.TICKS_PER_SECOND));
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_RIGHT);
     }
@@ -751,6 +757,9 @@ public final class BrainageHudShowcase {
                     this.pickItemsUp();
                     this.expect(new ProjectileHud(), "Arrows: 80 [");
                     this.expect(new FoodHud(), "Bread: 69 [");
+                    this.context.waitFor(
+                            client -> ModItemLogEvents.log().size() == DROPPED_ITEMS,
+                            TIMEOUT_TICKS);
                 });
         this.stage(
                 "items.use",
@@ -1105,6 +1114,7 @@ public final class BrainageHudShowcase {
         config.keystrokesHudConfig.clicksPerSecondFormat = EnumClicksPerSecondFormat.BOTH;
         config.enchantInfoHudConfig.compactMode = true;
         config.projectileHudConfig.showSlotCounts = true;
+        config.itemLogHudConfig.maxEntries = ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES;
         config.foodHudConfig.showSlotCounts = true;
         config.motionHudConfig.showAxes = true;
         config.motionHudConfig.showHorizontalSpeed = true;
@@ -1156,7 +1166,6 @@ public final class BrainageHudShowcase {
         this.mouse.openConfig(key("key.brainagehud.openConfig"));
     }
 
-    /** Opens the config editor, clicks each element's Enabled button and saves. */
     private void switchElements(final String... elements) {
         this.openConfig();
         this.toggleElements(elements);

@@ -52,12 +52,10 @@ final class ScreenMouse {
                 this.context.computeOnClient(client -> centre(button(client, label))));
     }
 
-    /** Clicks the open screen's button with this label. */
     void clickButton(final String label) {
         this.click(this.context.computeOnClient(client -> centre(button(client, label))));
     }
 
-    /** Opens the mod's config editor with its key. */
     void openConfig(final KeyMapping key) {
         this.context.getInput().pressKey(key);
         this.context.waitFor(
