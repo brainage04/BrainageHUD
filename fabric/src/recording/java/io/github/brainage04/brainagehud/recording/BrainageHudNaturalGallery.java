@@ -53,15 +53,15 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     // The places are picked for the clearing-frozen-peak-ring world in gallery-worlds.json, and
     // the angles are uneven so the position HUD shows no round numbers.
     private static final GalleryView CHERRY_GROVE =
-            new GalleryView(0.5D, 0.0D, 0.5D, 6.66866F, 1.4540625F);
+            new GalleryView(40.5D, 118.0D, -7.5D, 6.66866F, 1.4540625F);
     private static final GalleryView SAVANNA =
-            new GalleryView(0.5D, 0.0D, 0.5D, 131.58163F, 4.374067F);
+            new GalleryView(-10.5D, 120.0D, -290.5D, 131.58163F, 4.374067F);
     private static final GalleryView RIVER =
-            new GalleryView(0.5D, 0.0D, 0.5D, 49.419395F, 15.661558F);
+            new GalleryView(-1291.5D, 63.0D, -1264.5D, 49.419395F, 15.661558F);
     private static final GalleryView BEACH =
-            new GalleryView(0.5D, 0.0D, 0.5D, 184.75105F, 15.131161F);
+            new GalleryView(1748.5D, 63.0D, -643.5D, 184.75105F, 15.131161F);
     private static final GalleryView PLAINS =
-            new GalleryView(0.5D, 0.0D, 0.5D, 96.35834F, 17.458467F);
+            new GalleryView(-1903.5D, 94.0D, 1704.5D, 96.35834F, 17.458467F);
     private static final int GALLERY_GUI_SCALE = 2;
     private static final double MIN_TPS = 19.9D;
     private static final int TPS_TIMEOUT_TICKS = 25 * SharedConstants.TICKS_PER_SECOND;
