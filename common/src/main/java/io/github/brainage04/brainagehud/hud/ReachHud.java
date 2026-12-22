@@ -10,6 +10,9 @@ import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -65,6 +68,9 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
         }
 
         if (hitResult.getType() != HitResult.Type.MISS) {
+            final double range =
+                    Math.max(player.blockInteractionRange(), player.entityInteractionRange());
+            reserveCoordinates(player, Mth.ceil(range));
             if (hitResult.getType() == HitResult.Type.BLOCK) {
                 final BlockHitResult blockHitResult = (BlockHitResult) hitResult;
                 final Block block = world.getBlockState(blockHitResult.getBlockPos()).getBlock();
@@ -104,14 +110,20 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
                                                     player.getEyePosition()
                                                             .distanceTo(hitResult.getLocation()),
                                                     config.decimalPlaces)),
-                            MathUtils.roundDecimalPlaces(
-                                    Math.max(
-                                            player.blockInteractionRange(),
-                                            player.entityInteractionRange()),
-                                    config.decimalPlaces)));
+                            MathUtils.roundDecimalPlaces(range, config.decimalPlaces)));
         }
 
         return lines;
+    }
+
+    /** Widens the coordinates before a target needs it, for everything the player can reach. */
+    private static void reserveCoordinates(final LocalPlayer player, final int range) {
+        final BlockPos feet = player.blockPosition();
+        for (Direction.Axis axis : Direction.Axis.VALUES) {
+            final int coordinate = feet.get(axis);
+            FixedNumbers.columnWidth(Integer.toString(coordinate - range), WIDEST_COORDINATE);
+            FixedNumbers.columnWidth(Integer.toString(coordinate + range), WIDEST_COORDINATE);
+        }
     }
 
     @Override

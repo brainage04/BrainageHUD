@@ -310,8 +310,13 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             if (keyStrokesItem.key == null) {
                 // The clicks row is centred with a one-digit first number, and more digits grow to
                 // the left, so CPS stays in place.
-                label = FixedNumbers.line(name, "0", WIDEST_CLICKS);
-                growth = renderer.width(name.substring(1, name.indexOf(' ')));
+                final int numberEnd = name.indexOf(' ');
+                label =
+                        Component.literal(name.substring(0, numberEnd))
+                                .append(
+                                        FixedNumbers.line(
+                                                name.substring(numberEnd), WIDEST_CLICKS));
+                growth = renderer.width(name.substring(1, numberEnd));
             }
             final int labelWidth = renderer.width(label) - growth;
             drawContext.text(

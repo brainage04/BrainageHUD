@@ -18,7 +18,7 @@ abstract class NaturalGalleryProductionRunTask extends ClientProductionRunTask {
 	abstract ConfigurableFileCollection getRuntimeLibraries()
 
 	@Override
-	protected void configureCommand(ExecSpec exec) {
+	protected void configureCommand(final ExecSpec exec) {
 		super.configureCommand(exec)
 		ClientLaunchEnvironment.useX11(exec)
 		exec.environment('ALSOFT_DRIVERS', 'null')

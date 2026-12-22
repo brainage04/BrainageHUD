@@ -1,6 +1,8 @@
 package io.github.brainage04.brainagehud.test;
 
+import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
+import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -19,6 +21,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -100,6 +104,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** From this GUI height on, the boxes the editor highlights are apart as well. */
     private static final int ROOMY_HEIGHT = 270;
 
+    /** With every element on, smaller screens have no free space for the editor's help. */
+    private static final int HELP_FITS_HEIGHT = 360;
+
+    /** Enough attack clicks within a second for a second digit. */
+    private static final int CLICKS = 12;
+
     private final List<String> faults = new ArrayList<>();
 
     @Override
@@ -148,6 +158,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
+                        this.checkClicksPerSecond(context);
                     } finally {
                         context.runOnClient(
                                 _ -> {
@@ -266,6 +277,45 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 _ -> this.checkOverlaps(shown + " while looking at a block", contents(1)));
     }
 
+    private void checkClicksPerSecond(final ClientGameTestContext context) {
+        context.waitTicks(SharedConstants.TICKS_PER_SECOND + 1);
+        final int idle = context.computeOnClient(HudLayoutClientGameTest::clicksRowEnd);
+        for (int i = 0; i < CLICKS; i++) {
+            context.getInput().pressKey(options -> options.keyAttack);
+        }
+        final int counted = context.computeOnClient(_ -> ModClickEvents.getAttackClicksPerSecond());
+        if (counted < 10) {
+            this.faults.add("Only %d clicks were counted, so CPS has one digit".formatted(counted));
+        }
+        final int clicking = context.computeOnClient(HudLayoutClientGameTest::clicksRowEnd);
+        context.waitTicks(SharedConstants.TICKS_PER_SECOND + 1);
+        final int after = context.computeOnClient(HudLayoutClientGameTest::clicksRowEnd);
+        if (idle != clicking || idle != after) {
+            this.faults.add(
+                    "CPS ends at %d, at %d with two digits, then at %d"
+                            .formatted(idle, clicking, after));
+        }
+    }
+
+    /** The right edge of the last text the Keystrokes HUD draws, which is its clicks row. */
+    private static int clicksRowEnd(final Minecraft client) {
+        final GuiRenderState drawn = new GuiRenderState();
+        final int[] end = {0};
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            if (element instanceof KeystrokesHud) {
+                element.extractRenderState(
+                        new GuiGraphicsExtractor(client, drawn, 0, 0), DeltaTracker.ZERO);
+            }
+        }
+        drawn.forEachText(
+                text -> {
+                    if (text.bounds() != null) {
+                        end[0] = text.bounds().right();
+                    }
+                });
+        return end[0];
+    }
+
     private void checkOverlaps(final String where, final List<Box> boxes) {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
@@ -338,8 +388,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             }
         }
         // away from every element, over Help, then over each element, which adds its details
-        if (elements.size() < HudRenderer.REGISTERED_ELEMENTS.size() - SOMETIMES_EMPTY.size()) {
-            // with every element on, the smallest screens have no free space for the help
+        final boolean everyElement =
+                elements.size() >= HudRenderer.REGISTERED_ELEMENTS.size() - SOMETIMES_EMPTY.size();
+        if (!everyElement || HudRenderer.getScaledHeight() >= HELP_FITS_HEIGHT) {
             final AbstractWidget help = (AbstractWidget) editor.children().getLast();
             this.addTexts(client, editor, help.getX() + 1, help.getY() + 1, controls);
         }
