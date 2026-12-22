@@ -394,7 +394,7 @@ public final class BrainageHudShowcase {
                             player,
                             new ItemStack(Items.COD_SPAWN_EGG),
                             new ItemStack(Items.COW_SPAWN_EGG),
-                            new ItemStack(Items.HUSK_SPAWN_EGG),
+                            new ItemStack(Items.SHULKER_SPAWN_EGG),
                             new ItemStack(Items.STICK),
                             new ItemStack(Items.BAT_SPAWN_EGG),
                             new ItemStack(Items.IRON_HOE));
@@ -441,7 +441,7 @@ public final class BrainageHudShowcase {
                     this.expect(new ReachHud(), "Cow");
                     this.rest(16);
                     this.click(options -> options.keyHotbarSlots[2]);
-                    this.spawn(EntityTypes.HUSK, MOBS.add(1.0D, 0.0D, 3.2D));
+                    this.spawn(EntityTypes.SHULKER, MOBS.add(1.0D, 0.0D, 3.2D));
                     this.click(options -> options.keyHotbarSlots[3]);
                     this.click(options -> options.keyDrop);
                     this.click(options -> options.keyHotbarSlots[4]);
