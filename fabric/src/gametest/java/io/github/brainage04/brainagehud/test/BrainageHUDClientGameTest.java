@@ -31,6 +31,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -645,6 +647,34 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private static void assertEnchantedToolIsReadable(
+            final Minecraft client, final Set<Component> chat) {
+        final Component tool =
+                chat.stream()
+                        .filter(line -> line.getString().startsWith("Slot 0: "))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("Slot 0 is missing from " + chat));
+        final String text = tool.getString();
+        if (!text.startsWith("Slot 0: 1 × [Diamond Pickaxe] ")
+                || !Set.of(text.substring(text.indexOf(']') + 2).split(", "))
+                        .equals(Set.of("Efficiency III", "Unbreaking III", "Mending"))) {
+            throw new AssertionError("Inventory Stats is hard to read: " + text);
+        }
+        final Set<TextColor> colours = new HashSet<>();
+        tool.visit(
+                (style, part) -> {
+                    colours.add(style.getColor());
+                    return Optional.empty();
+                },
+                Style.EMPTY);
+        if (colours.size() < 3) {
+            throw new AssertionError("Inventory Stats needs colours, but has only " + colours);
+        }
+        if (client.font.split(tool, ChatComponent.getWidth(1)).size() > 2) {
+            throw new AssertionError("Inventory Stats needs more than two lines for " + text);
+        }
+    }
+
     private static void exerciseInventoryStats(final ClientGameTestContext context) {
         ClientGameTestRecorder.showStep(
                 context,
@@ -673,13 +703,14 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.runOnClient(
                     client -> {
+                        assertEnchantedToolIsReadable(client, chat);
                         for (String expected :
                                 List.of(
-                                        "Feet: 1 × minecraft:diamond_boots",
-                                        "Legs: 1 × minecraft:diamond_leggings",
-                                        "Chest: 1 × minecraft:diamond_chestplate",
-                                        "Head: 1 × minecraft:diamond_helmet",
-                                        "Off hand: 1 × minecraft:shield")) {
+                                        "Feet: 1 × [Diamond Boots]",
+                                        "Legs: 1 × [Diamond Leggings]",
+                                        "Chest: 1 × [Diamond Chestplate]",
+                                        "Head: 1 × [Diamond Helmet]",
+                                        "Off hand: 1 × [Shield]")) {
                             if (chat.stream()
                                     .noneMatch(line -> line.getString().equals(expected))) {
                                 throw new AssertionError(
