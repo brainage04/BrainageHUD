@@ -70,6 +70,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int TPS_TIMEOUT_TICKS = 120 * SharedConstants.TICKS_PER_SECOND;
     private static final int TERRAIN_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
     private static final int FISHING_TIMEOUT_TICKS = 150;
+    private static final int CAST_TICKS = 20;
     private static final int SPRINT_TICKS = 14;
     private static final int ITEM_LOG_TICKS = 12;
     // FixedNumbers pads numbers with narrow spaces.
@@ -325,6 +326,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                             && lines.contains(unpadded(chances));
                 },
                 FISHING_TIMEOUT_TICKS);
+        context.waitTicks(CAST_TICKS);
         capture(shot, shore);
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(5);
