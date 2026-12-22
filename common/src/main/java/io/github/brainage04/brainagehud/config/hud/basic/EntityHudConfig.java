@@ -15,7 +15,7 @@ public class EntityHudConfig implements ICoreSettingsContainer {
                     false,
                     ConfigDefaults.ENTITY_HUD_DEFAULT_X,
                     ConfigDefaults.ENTITY_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                    EnumElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showCreatures = true;
     @ConfigEntry.Gui.Tooltip public boolean showWaterCreatures = true;

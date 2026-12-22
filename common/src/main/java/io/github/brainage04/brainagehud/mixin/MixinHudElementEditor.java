@@ -92,7 +92,7 @@ abstract class MixinHudElementEditor extends Screen {
             @Local final TextList lines) {
         // the editor lists its help, an empty line, then the details of the element, if any
         final int separator = lines.indexOf(Component.empty());
-        final boolean help = this.brainagehud$helpButton.isHoveredOrFocused();
+        final boolean help = this.brainagehud$helpButton.isHovered();
         final List<Component> shown =
                 help ? lines.subList(0, separator) : lines.subList(separator + 1, lines.size());
         graphics.setTooltipForNextFrame(

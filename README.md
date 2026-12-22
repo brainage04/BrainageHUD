@@ -266,7 +266,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 
 Dragging and nudging elements in the element editor is explained in [HudRendererLib's README](https://github.com/brainage04/HudRendererLib#commandskeybinds). The editor's Help button lists the controls.
 
-The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off. Food, status effects and entity groups that don't fit above the next element are counted, such as "+2 more".
+The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off. Food, status effects and entity groups that don't fit above the next element are counted, such as "+2 more". With every element on, a GUI less than 360 units high has no room for the Motion HUD and the item log, and one less than 270 units high has none for the Entity HUD.
 
 ## For Minecraft 1.8.9
 

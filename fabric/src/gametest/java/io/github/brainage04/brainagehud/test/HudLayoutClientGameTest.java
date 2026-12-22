@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.test;
 
+import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
@@ -87,6 +88,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int SPAWNED_ENTITIES = 10;
 
+    private static final String EVERY_ELEMENT = "every element";
+
+    // ChatComponent.java:47, 148, 416-428 and ChatScreen.java:275 (26.3), at the default options.
+    private static final int CHAT_WIDTH = 328;
+    private static final int CHAT_BOTTOM = 40;
+    private static final int OPEN_CHAT_HEIGHT = 180;
+    private static final int CHAT_INPUT_HEIGHT = 14;
+
     private static final List<String> CROWD_EFFECTS =
             List.of("fire_resistance", "night_vision", "jump_boost", "strength", "luck");
     private static final List<String> CROWD_ITEMS =
@@ -154,7 +163,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             this.check(context, server::runCommand, "default elements");
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = true));
-                            this.check(context, server::runCommand, "every element");
+                            this.check(context, server::runCommand, EVERY_ELEMENT);
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
@@ -219,8 +228,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 _ -> {
                     this.checkOverlaps(where, contents(1));
                     this.checkEverythingShows(where);
+                    this.checkChat(where);
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
-                        this.checkOverlaps(where + " with backdrops", contents(0));
+                        final List<Box> boxes = contents(0);
+                        // the log's own backdrop may reach into the padding of the next one
+                        boxes.removeIf(box -> box.name.equals("Item Log HUD"));
+                        this.checkOverlaps(where + " with backdrops", boxes);
                     }
                 });
 
@@ -250,9 +263,59 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.runOnClient(
                 _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
         this.checkReachAndDuration(context, commands, where);
+        this.checkAllOptions(context, picture, where);
         commands.accept("effect clear @a");
         commands.accept("effect give @a minecraft:speed 9999 1");
         CROWD_ITEMS.forEach(item -> commands.accept("clear @a " + item));
+    }
+
+    /** The open chat must not cover Motion, Entity or Toggle Sprint. */
+    private void checkChat(final String where) {
+        final int width = HudRenderer.getScaledWidth();
+        final int height = HudRenderer.getScaledHeight();
+        final Box history =
+                new Box(
+                        "the chat history",
+                        0,
+                        height - CHAT_BOTTOM - OPEN_CHAT_HEIGHT,
+                        CHAT_WIDTH,
+                        height - CHAT_BOTTOM);
+        final Box input = new Box("the chat input", 0, height - CHAT_INPUT_HEIGHT, width, height);
+        for (Box box : contents(1)) {
+            final boolean besideChat =
+                    box.name.equals("Entity HUD") || box.name.equals("Motion HUD");
+            if (box.name.equals("Toggle Sprint HUD") && box.overlaps(input)
+                    || (besideChat || box.name.equals("Toggle Sprint HUD"))
+                            && box.overlaps(history)) {
+                this.faults.add("%s: %s is under the chat".formatted(where, box));
+            }
+        }
+    }
+
+    private void checkAllOptions(
+            final ClientGameTestContext context, final String picture, final String where) {
+        final ModConfig config =
+                context.computeOnClient(
+                        _ -> io.github.brainage04.brainagehud.util.ConfigUtils.getConfig());
+        context.runOnClient(_ -> setExtraOptions(config, true));
+        context.waitTicks(3);
+        context.takeScreenshot(picture + "-options");
+        context.runOnClient(_ -> this.checkOverlaps(where + " with every line on", contents(1)));
+        context.runOnClient(_ -> setExtraOptions(config, false));
+        context.waitTicks(3);
+    }
+
+    /** The options that add a line or widen one, all off by default. */
+    private static void setExtraOptions(final ModConfig config, final boolean on) {
+        config.performanceHudConfig.showRamUsage = on;
+        config.performanceHudConfig.showGpuUsage = on;
+        config.performanceHudConfig.showGpuFrameTime = on;
+        config.performanceHudConfig.showCpuUsage = on;
+        config.toggleSprintHudConfig.showInternalValues = on;
+        config.motionHudConfig.showBlocksPerTick = on;
+        config.positionHudConfig.showTrueYaw = on;
+        config.projectileHudConfig.showSlotCounts = on;
+        config.foodHudConfig.showSlotCounts = on;
     }
 
     private void checkReachAndDuration(
@@ -341,12 +404,23 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
+    /** The right column has no room for these below the Food HUD of a low screen. */
+    private static boolean isLeftOutWhenLow(final String name) {
+        final int height = HudRenderer.getScaledHeight();
+        return switch (name) {
+            case "Motion HUD", "Item Log HUD" -> height < HELP_FITS_HEIGHT;
+            case "Entity HUD" -> height < ROOMY_HEIGHT;
+            default -> false;
+        };
+    }
+
     private void checkEverythingShows(final String where) {
         final List<Box> boxes = contents(1);
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             if (settings.enabled
                     && !SOMETIMES_EMPTY.contains(settings.elementName)
+                    && !(where.startsWith(EVERY_ELEMENT) && isLeftOutWhenLow(settings.elementName))
                     && boxes.stream().noneMatch(box -> box.name.equals(settings.elementName))) {
                 this.faults.add("%s: %s shows nothing".formatted(where, settings.elementName));
             }
@@ -388,8 +462,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             }
         }
         // away from every element, over Help, then over each element, which adds its details
-        final boolean everyElement =
-                elements.size() >= HudRenderer.REGISTERED_ELEMENTS.size() - SOMETIMES_EMPTY.size();
+        final boolean everyElement = where.startsWith(EVERY_ELEMENT);
         if (!everyElement || HudRenderer.getScaledHeight() >= HELP_FITS_HEIGHT) {
             final AbstractWidget help = (AbstractWidget) editor.children().getLast();
             this.addTexts(client, editor, help.getX() + 1, help.getY() + 1, controls);

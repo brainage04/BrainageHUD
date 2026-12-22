@@ -9,13 +9,16 @@ import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.EnumMap;
 import java.util.Map;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
-public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
+public class EntityHud
+        implements IBasicCoreHudElement<EntityHudConfig>, IYieldingHudElement<EntityHudConfig> {
     static final String WIDEST_COUNT = "9999";
 
     enum EnumGroup {
@@ -86,6 +89,18 @@ public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
                             Integer.toString(counts.getOrDefault(group, 0)),
                             WIDEST_COUNT));
         }
+    }
+
+    @Override
+    public Size size() {
+        final TextList lines = this.getLines();
+        return HudSpace.textSize(this.getElementConfig().coreSettings, lines, 2);
+    }
+
+    @Override
+    public void extractRenderState(
+            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
+        IYieldingHudElement.super.extractRenderState(graphics, deltaTracker);
     }
 
     @Override

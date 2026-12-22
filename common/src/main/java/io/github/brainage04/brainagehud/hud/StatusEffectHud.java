@@ -10,7 +10,6 @@ import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
-import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +27,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
 
-public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
+public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfig> {
     /**
      * The vanilla effect sprite's size: exactly two text lines, so the name and time left span the
      * icon.
@@ -250,6 +249,11 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             return "%d:%02d:%02d".formatted(hours, minutes, seconds);
         }
         return "%d:%02d".formatted(minutes, seconds);
+    }
+
+    @Override
+    public Size size() {
+        return HudSpace.textSize(this.getElementConfig().coreSettings, this.getLines(), 2);
     }
 
     @Override

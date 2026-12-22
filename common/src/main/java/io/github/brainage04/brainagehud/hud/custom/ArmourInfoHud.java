@@ -4,12 +4,11 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
+import io.github.brainage04.brainagehud.hud.IYieldingHudElement;
 import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
-import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
-import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -24,12 +23,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
+public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
     private static final int MAX_DISPLAYED_ITEMS = 6;
     private static final int ITEM_ICON_SIZE = 16;
     private static final int TEXT_OFFSET_Y = 5;
     private static final int DURABILITY_BAR_OFFSET_Y = 8;
-    private static final TextList NO_LINES = new TextList();
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
@@ -89,38 +87,19 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
 
         final Font renderer = Minecraft.getInstance().font;
         final ArmourInfoHudConfig config = this.getElementConfig();
-        final List<ItemInfo> items = new ArrayList<>(MAX_DISPLAYED_ITEMS);
-
-        if (config.showOffHand) {
-            addItem(items, player.getOffhandItem(), config, renderer);
-        }
-        if (config.showMainHand) {
-            addItem(items, player.getMainHandItem(), config, renderer);
-        }
-        if (config.showArmour) {
-            addItem(items, player.getItemBySlot(EquipmentSlot.HEAD), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.CHEST), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.LEGS), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.FEET), config, renderer);
-        }
+        final List<ItemInfo> items = items(player, config, renderer);
         if (items.isEmpty()) {
             HudRenderer.renderElement(renderer, drawContext, NO_LINES, config.coreSettings);
             return;
         }
 
         final int elementPadding = HudRendererLib.getPadding(config.coreSettings);
-        int maxLineWidth = 0;
-        for (ItemInfo item : items) {
-            maxLineWidth = Math.max(maxLineWidth, item.textWidth());
-        }
-
+        final Size size = size(items, elementPadding);
         final int itemTextOffset = ITEM_ICON_SIZE + elementPadding * 2;
-        final int elementWidth = itemTextOffset + maxLineWidth;
-        final int elementHeight =
-                ITEM_ICON_SIZE * items.size() + elementPadding * (items.size() - 1);
+        final int elementWidth = size.width();
         final CustomHudLayout.Origin origin =
                 CustomHudLayout.place(
-                        drawContext, config.coreSettings, elementWidth, elementHeight);
+                        drawContext, config.coreSettings, elementWidth, size.leastHeight());
         final int posX = origin.x();
         final int posY = origin.y();
 
@@ -166,6 +145,46 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                     HudRendererLib.getTextColour(config.coreSettings),
                     HudRendererLib.getTextShadows(config.coreSettings));
         }
+    }
+
+    private static List<ItemInfo> items(
+            final LocalPlayer player, final ArmourInfoHudConfig config, final Font renderer) {
+        final List<ItemInfo> items = new ArrayList<>(MAX_DISPLAYED_ITEMS);
+
+        if (config.showOffHand) {
+            addItem(items, player.getOffhandItem(), config, renderer);
+        }
+        if (config.showMainHand) {
+            addItem(items, player.getMainHandItem(), config, renderer);
+        }
+        if (config.showArmour) {
+            addItem(items, player.getItemBySlot(EquipmentSlot.HEAD), config, renderer);
+            addItem(items, player.getItemBySlot(EquipmentSlot.CHEST), config, renderer);
+            addItem(items, player.getItemBySlot(EquipmentSlot.LEGS), config, renderer);
+            addItem(items, player.getItemBySlot(EquipmentSlot.FEET), config, renderer);
+        }
+        return items;
+    }
+
+    private static Size size(final List<ItemInfo> items, final int elementPadding) {
+        int maxLineWidth = 0;
+        for (ItemInfo item : items) {
+            maxLineWidth = Math.max(maxLineWidth, item.textWidth());
+        }
+        return new Size(
+                ITEM_ICON_SIZE + elementPadding * 2 + maxLineWidth,
+                ITEM_ICON_SIZE * items.size() + elementPadding * Math.max(0, items.size() - 1));
+    }
+
+    @Override
+    public Size size() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final ArmourInfoHudConfig config = this.getElementConfig();
+        return minecraft.player == null
+                ? new Size(0, 0)
+                : size(
+                        items(minecraft.player, config, minecraft.font),
+                        HudRendererLib.getPadding(config.coreSettings));
     }
 
     private static void addItem(

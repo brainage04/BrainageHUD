@@ -1,5 +1,7 @@
 package io.github.brainage04.brainagehud.util;
 
+import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.hud.IYieldingHudElement;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
@@ -34,6 +36,9 @@ public final class HudSpace {
     static final int MAX_FIT_PASSES = 8;
 
     private static final int PLACE_STEP = 8;
+
+    /** Returned by {@link #shiftDown} when no place below has room. */
+    public static final int NO_ROOM = -1;
 
     // The hotbar, the hearts 39 above the bottom and the armour 10 above those (26.3
     // Hud.java:575, 787-799). The game has no value to ask for them.
@@ -231,14 +236,25 @@ public final class HudSpace {
     }
 
     /**
-     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. An
-     * item log that is anchored to the top makes room for the others, so it is not one of them.
+     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at.
+     * Elements that yield do so to those before them in the list, and an item log at the top to
+     * everyone.
      */
     public static void collectNeighbours(
             final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
         neighbours.clear();
 
-        final int itemLogId = ConfigUtils.getConfig().itemLogHudConfig.coreSettings.elementId;
+        final ModConfig config = ConfigUtils.getConfig();
+        final List<CoreSettings> yielding =
+                List.of(
+                        config.armourInfoHudConfig.coreSettings,
+                        config.networkHudConfig.coreSettings,
+                        config.statusEffectHudConfig.coreSettings,
+                        config.foodHudConfig.coreSettings,
+                        config.entityHudConfig.coreSettings,
+                        config.motionHudConfig.coreSettings,
+                        config.itemLogHudConfig.coreSettings);
+        final int rank = yielding.indexOf(coreSettings);
         final int elementCount = HudRenderer.REGISTERED_ELEMENTS.size();
         for (int i = 0; i < elementCount; i++) {
             final CoreSettings other =
@@ -246,12 +262,56 @@ public final class HudSpace {
             final CoreSettingsElement bounds =
                     HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
             if (other.elementId != coreSettings.elementId
-                    && (other.elementId != itemLogId || !isAnchoredToTop(other.elementAnchor))
+                    && !(rank >= 0
+                            && yielding.indexOf(other) > rank
+                            && isAnchoredToTop(other.elementAnchor))
+                    && !(other == config.itemLogHudConfig.coreSettings
+                            && isAnchoredToTop(other.elementAnchor))
                     && other.enabled
                     && bounds != null) {
                 neighbours.add(bounds.corners);
             }
         }
+    }
+
+    /**
+     * How far down an element must start to clear the elements it yields to, or {@link #NO_ROOM}.
+     */
+    public static int shiftDown(
+            final CoreSettings coreSettings, final int contentWidth, final int leastHeight) {
+        if (!isAnchoredToTop(coreSettings.elementAnchor)) {
+            return 0;
+        }
+        final List<ElementCorners> obstacles = new ArrayList<>();
+        collectObstacles(coreSettings, obstacles);
+        final int backdropPadding = HudRendererLib.getPadding(coreSettings) * 2;
+        final int left = HudRenderer.getPosX(coreSettings, contentWidth) - backdropPadding;
+        final int top = HudRenderer.getPosY(coreSettings, 0) - backdropPadding;
+        final int height = backdropPadding + leastHeight;
+        final int freeTop =
+                firstFreeTop(
+                        left, left + contentWidth + backdropPadding * 2, top, height, obstacles);
+        return freeTop > top && freeTop + height > HudRenderer.getScaledHeight()
+                ? NO_ROOM
+                : freeTop - top;
+    }
+
+    /** The width of the widest line and the height of the first {@code leastLines} lines. */
+    public static IYieldingHudElement.Size textSize(
+            final CoreSettings coreSettings, final TextList lines, final int leastLines) {
+        final Font font = Minecraft.getInstance().font;
+        return new IYieldingHudElement.Size(
+                widestLine(lines),
+                panelHeight(font.lineHeight, HudRendererLib.getPadding(coreSettings), leastLines));
+    }
+
+    private static int widestLine(final TextList lines) {
+        final Font font = Minecraft.getInstance().font;
+        int width = 0;
+        for (Component line : lines) {
+            width = Math.max(width, font.width(line));
+        }
+        return width;
     }
 
     /** The neighbours and the game's own bars, which an element that grows down must clear. */
@@ -321,10 +381,7 @@ public final class HudSpace {
      */
     public static TextList linesAboveNext(final CoreSettings coreSettings, final TextList lines) {
         final Font font = Minecraft.getInstance().font;
-        int width = 0;
-        for (Component line : lines) {
-            width = Math.max(width, font.width(line));
-        }
+        final int width = widestLine(lines);
         final int padding = HudRendererLib.getPadding(coreSettings);
         final int fitting =
                 Math.max(
