@@ -2,18 +2,14 @@ package io.github.brainage04.brainagehud.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.brainage04.brainagehud.util.HudSpace;
-import io.github.brainage04.hudrendererlib.config.core.CoreSettingsIdAssigner;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentUtils;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -34,16 +30,15 @@ abstract class MixinHudElementEditor extends Screen {
     @Unique private static final int brainagehud$HELP_BUTTON_WIDTH = 36;
     @Unique private static final int brainagehud$BUTTON_GAP = 4;
 
+    @Unique private static final int brainagehud$TOOLTIP_TEXT_WIDTH = 170;
+
     /** The space a tooltip's frame takes around its text. */
     @Unique private static final int brainagehud$TOOLTIP_MARGIN = 6;
 
     @Shadow @Final public Button button1;
     @Shadow @Final public Button button2;
-    @Shadow public int selectedElementIndex;
-    @Shadow public int highlightedElementIndex;
 
     @Unique private Button brainagehud$helpButton;
-    @Unique private boolean brainagehud$needsHelpText;
 
     private MixinHudElementEditor(final Component title) {
         super(title);
@@ -70,7 +65,6 @@ abstract class MixinHudElementEditor extends Screen {
                                         brainagehud$HELP_BUTTON_WIDTH,
                                         Button.DEFAULT_HEIGHT)
                                 .build());
-        this.brainagehud$needsHelpText = true;
     }
 
     @Redirect(
@@ -98,25 +92,18 @@ abstract class MixinHudElementEditor extends Screen {
             @Local final TextList lines) {
         // the editor lists its help, an empty line, then the details of the element, if any
         final int separator = lines.indexOf(Component.empty());
-        if (this.brainagehud$needsHelpText) {
-            this.brainagehud$needsHelpText = false;
-            this.brainagehud$helpButton.setTooltip(
-                    Tooltip.create(
-                            ComponentUtils.formatList(
-                                    lines.subList(0, separator), CommonComponents.NEW_LINE)));
-        }
-
-        final int element =
-                this.highlightedElementIndex != CoreSettingsIdAssigner.INVALID_ID
-                        ? this.highlightedElementIndex
-                        : this.selectedElementIndex;
-        if (element == CoreSettingsIdAssigner.INVALID_ID) {
-            return;
-        }
-        final List<Component> details = lines.subList(separator + 1, lines.size());
+        final boolean help = this.brainagehud$helpButton.isHoveredOrFocused();
+        final List<Component> shown =
+                help ? lines.subList(0, separator) : lines.subList(separator + 1, lines.size());
         graphics.setTooltipForNextFrame(
                 this.font,
-                details.stream().map(Component::getVisualOrderText).toList(),
+                shown.stream()
+                        .flatMap(
+                                line ->
+                                        this.font
+                                                .split(line, brainagehud$TOOLTIP_TEXT_WIDTH)
+                                                .stream())
+                        .toList(),
                 (screenWidth, _, _, _, width, height) ->
                         HudSpace.vacantPlace(
                                 width,

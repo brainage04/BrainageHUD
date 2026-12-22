@@ -94,7 +94,11 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                         maxWidth,
                         wrapWidth);
             }
-            int entryTextWidth = config.showDurations ? renderer.width(WIDEST_DURATION) : 0;
+            int entryTextWidth =
+                    config.showDurations
+                            ? FixedNumbers.columnWidth(
+                                    formatDuration(effect, tickRate), WIDEST_DURATION)
+                            : 0;
             for (FormattedCharSequence row : rows) {
                 entryTextWidth = Math.max(entryTextWidth, renderer.width(row));
             }
@@ -104,19 +108,29 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             elementHeight += entry.height(renderer) + elementPadding;
         }
 
-        final int elementWidth = ICON_TEXT_OFFSET + textWidth;
+        int elementWidth = ICON_TEXT_OFFSET + textWidth;
         final int room = HudSpace.heightAboveNext(coreSettings, elementWidth);
-        if (elementHeight > room) {
-            // the last line says how many effects are left out, unless only the first one fits
+        if (elementHeight > room && entries.size() > 1) {
             final int countHeight = renderer.lineHeight + elementPadding;
             while (entries.size() > 1 && elementHeight + countHeight > room) {
                 elementHeight -= entries.removeLast().height(renderer) + elementPadding;
             }
+            final Component leftOut = HudSpace.leftOut(effects.size() - entries.size());
             if (elementHeight + countHeight <= room) {
-                final FormattedCharSequence leftOut =
-                        HudSpace.leftOut(effects.size() - entries.size()).getVisualOrderText();
-                entries.add(new Entry(null, List.of(leftOut), renderer.width(leftOut)));
+                final FormattedCharSequence row = leftOut.getVisualOrderText();
+                entries.add(new Entry(null, List.of(row), renderer.width(row)));
                 elementHeight += countHeight;
+            } else {
+                // there is only room for the first effect, so its name line also holds the count
+                final Entry first = entries.removeFirst();
+                final FormattedCharSequence name =
+                        FormattedCharSequence.composite(
+                                first.rows().getFirst(),
+                                Component.literal(" ").append(leftOut).getVisualOrderText());
+                first.rows().set(0, name);
+                final int width = Math.max(first.textWidth(), renderer.width(name));
+                entries.add(new Entry(first.effect(), first.rows(), width));
+                elementWidth = Math.max(elementWidth, ICON_TEXT_OFFSET + width);
             }
         }
         final int posX = HudRenderer.getPosX(coreSettings, elementWidth);

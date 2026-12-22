@@ -231,8 +231,8 @@ public final class HudSpace {
     }
 
     /**
-     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. The
-     * item log makes room for every other element, so it is never one of them.
+     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. An
+     * item log that is anchored to the top makes room for the others, so it is not one of them.
      */
     public static void collectNeighbours(
             final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
@@ -246,7 +246,7 @@ public final class HudSpace {
             final CoreSettingsElement bounds =
                     HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
             if (other.elementId != coreSettings.elementId
-                    && other.elementId != itemLogId
+                    && (other.elementId != itemLogId || !isAnchoredToTop(other.elementAnchor))
                     && other.enabled
                     && bounds != null) {
                 neighbours.add(bounds.corners);

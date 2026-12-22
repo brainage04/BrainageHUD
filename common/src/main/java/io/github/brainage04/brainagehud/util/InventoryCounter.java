@@ -15,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class InventoryCounter {
-    /** 41 slots of 64 items are 2,624. */
     public static final String WIDEST_COUNT = "9999";
 
     private static final String WIDEST_SLOT_COUNT = Integer.toString(Item.ABSOLUTE_MAX_STACK_SIZE);

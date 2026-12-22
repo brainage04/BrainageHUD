@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
 import io.github.brainage04.brainagehud.util.FixedNumbers;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.EnumMap;
@@ -69,7 +70,7 @@ public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
         this.addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
         this.addGroup(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
         this.addGroup(lines, counts, EnumGroup.OTHERS, config.showOthers);
-        return lines;
+        return HudSpace.linesAboveNext(config.coreSettings, lines);
     }
 
     private void addGroup(

@@ -148,7 +148,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
-                        this.checkReachAndDuration(context, server::runCommand);
                     } finally {
                         context.runOnClient(
                                 _ -> {
@@ -239,12 +238,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-crowded");
         context.runOnClient(
                 _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
-        CROWD_EFFECTS.forEach(effect -> commands.accept("effect clear @a " + effect));
+        this.checkReachAndDuration(context, commands, where);
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a minecraft:speed 9999 1");
         CROWD_ITEMS.forEach(item -> commands.accept("clear @a " + item));
     }
 
     private void checkReachAndDuration(
-            final ClientGameTestContext context, final Consumer<String> commands) {
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String shown) {
         commands.accept("effect clear @a");
         commands.accept("effect give @a luck 3700");
         commands.accept("tp @a 8.5 -60 8.5 0 60");
@@ -259,6 +262,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             this.faults.add("The Reach HUD shows nothing");
         }
         this.checkStillness("the next block and the last hour of an effect", before, after);
+        context.runOnClient(
+                _ -> this.checkOverlaps(shown + " while looking at a block", contents(1)));
     }
 
     private void checkOverlaps(final String where, final List<Box> boxes) {
@@ -332,7 +337,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 widget.getBottom()));
             }
         }
-        // away from every element, then over each one, which adds its details
+        // away from every element, over Help, then over each element, which adds its details
+        if (elements.size() < HudRenderer.REGISTERED_ELEMENTS.size() - SOMETIMES_EMPTY.size()) {
+            // with every element on, the smallest screens have no free space for the help
+            final AbstractWidget help = (AbstractWidget) editor.children().getLast();
+            this.addTexts(client, editor, help.getX() + 1, help.getY() + 1, controls);
+        }
         this.addTexts(client, editor, 0, 0, controls);
         for (Box element : elements) {
             this.addTexts(

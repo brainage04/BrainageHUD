@@ -2,6 +2,8 @@ package io.github.brainage04.brainagehud.util;
 
 import io.github.brainage04.brainagehud.BrainageHUD;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -32,6 +34,9 @@ public final class FixedNumbers {
     private static final int SPACES = 7;
     private static final int MAX_SPACING = (1 << SPACES) - 1;
 
+    /** The width of the widest value of each column that outgrew its {@code widest}. */
+    private static final Object2IntMap<String> OUTGROWN = new Object2IntOpenHashMap<>();
+
     private FixedNumbers() {}
 
     /**
@@ -43,8 +48,7 @@ public final class FixedNumbers {
             final MutableComponent label,
             final String value,
             final String widest) {
-        final Font font = Minecraft.getInstance().font;
-        final Component spacing = spacing(Math.max(0, font.width(widest) - font.width(value)));
+        final Component spacing = spacing(spareWidth(value, widest));
         return switch (settings.elementAnchor) {
             case TOP_LEFT, LEFT, BOTTOM_LEFT -> label.append(value).append(spacing);
             default -> label.append(spacing).append(value);
@@ -53,9 +57,8 @@ public final class FixedNumbers {
 
     /** The label with a dash in the column of a value that is not known yet. */
     public static MutableComponent missing(final String label, final String widest) {
-        final Font font = Minecraft.getInstance().font;
         return Component.literal(label)
-                .append(spacing(Math.max(0, font.width(widest) - font.width(MISSING))))
+                .append(spacing(spareWidth(MISSING, widest)))
                 .append(MISSING);
     }
 
@@ -66,20 +69,36 @@ public final class FixedNumbers {
      *     goes for every number after it
      */
     public static MutableComponent line(final String text, final String... widest) {
-        final Font font = Minecraft.getInstance().font;
         final MutableComponent line = Component.empty();
         final Matcher numbers = NUMBER.matcher(text);
         int written = 0;
         for (int i = 0; numbers.find(); i++) {
-            final int spare =
-                    font.width(widest[Math.min(i, widest.length - 1)])
-                            - font.width(numbers.group());
+            final int spare = spareWidth(numbers.group(), widest[Math.min(i, widest.length - 1)]);
             if (spare > 0) {
                 line.append(text.substring(written, numbers.start())).append(spacing(spare));
                 written = numbers.start();
             }
         }
         return line.append(text.substring(written));
+    }
+
+    /**
+     * The width of a value's column: that of {@code widest}, or of the widest value so far when one
+     * was wider, so that a column never shrinks again.
+     */
+    public static int columnWidth(final String value, final String widest) {
+        final Font font = Minecraft.getInstance().font;
+        final int width = font.width(value);
+        final int reserved = Math.max(font.width(widest), OUTGROWN.getInt(widest));
+        if (width > reserved) {
+            OUTGROWN.put(widest, width);
+            return width;
+        }
+        return reserved;
+    }
+
+    private static int spareWidth(final String value, final String widest) {
+        return columnWidth(value, widest) - Minecraft.getInstance().font.width(value);
     }
 
     private static Component spacing(final int width) {
