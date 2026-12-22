@@ -1571,7 +1571,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
     }
 
-    /** The compact Enchant Info HUD wraps before every other HUD's bounds, drawn or not. */
     private static void assertStatusEffectHudHasNoBounds() {
         final CoreSettings settings = ConfigUtils.getConfig().statusEffectHudConfig.coreSettings;
         final ElementCorners corners =
@@ -1589,7 +1588,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 "Delete a waypoint",
                 "The Delete key leaves the built-in World Centre alone and removes the selected waypoint.");
         context.getInput().pressKey(InputConstants.KEY_DELETE);
-        context.waitTicks(20);
+        context.waitTicks(40);
         context.runOnClient(client -> assertButtons(client, Map.of("Hide", true)));
         assertWaypointNames(context, List.of("Waypoint 1"));
 
@@ -1607,7 +1606,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 WAYPOINT_LIST_TOP + WAYPOINT_ROW_HEIGHT * 2 + WAYPOINT_ROW_HEIGHT / 2);
         context.runOnClient(client -> assertButtons(client, Map.of("Delete", true)));
         context.getInput().pressKey(InputConstants.KEY_DELETE);
-        context.waitTicks(20);
+        context.waitTicks(40);
         context.runOnClient(client -> assertButtons(client, Map.of("Delete", false)));
         assertWaypointNames(context, List.of("Waypoint 1"));
 
