@@ -15,7 +15,7 @@ public class EnchantInfoHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_X,
                     ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                    EnumElementAnchor.TOP_RIGHT);
 
     public boolean showItemName = true;
     @ConfigEntry.Gui.Tooltip public boolean compactMode = true;

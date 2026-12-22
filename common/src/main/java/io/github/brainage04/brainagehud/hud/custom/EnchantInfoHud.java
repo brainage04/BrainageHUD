@@ -7,13 +7,9 @@ import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
-import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
-import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
-import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -102,7 +98,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int lineHeight = font.lineHeight;
         final int screenWidth = HudRenderer.getScaledWidth();
 
-        this.collectNeighbours(coreSettings);
+        HudSpace.collectNeighbours(coreSettings, this.neighbours);
         final int firstRoom = this.panelRoom(coreSettings, padding, lineHeight, 1, screenWidth);
         final int settledRoom =
                 this.cachedLineCount <= 1
@@ -299,22 +295,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     /** Compact lines wrap to the room, so they are left out when neighbours leave too little. */
     static boolean isWithheld(final boolean compactMode, final int neighbourRoom) {
         return compactMode && neighbourRoom < HudSpace.MIN_TEXT_WIDTH;
-    }
-
-    private void collectNeighbours(final CoreSettings coreSettings) {
-        this.neighbours.clear();
-
-        final int elementCount = HudRenderer.REGISTERED_ELEMENTS.size();
-        for (int i = 0; i < elementCount; i++) {
-            final ICoreHudElement<? extends ICoreSettingsContainer> element =
-                    HudRenderer.REGISTERED_ELEMENTS.get(i);
-            final CoreSettings other = element.getElementConfig().getCoreSettings();
-            final CoreSettingsElement bounds =
-                    HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
-            if (other.elementId != coreSettings.elementId && other.enabled && bounds != null) {
-                this.neighbours.add(bounds.corners);
-            }
-        }
     }
 
     private int panelRoom(

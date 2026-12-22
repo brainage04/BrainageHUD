@@ -8,7 +8,8 @@
       "project_slug": "cloth-config"
     },
     "hudrendererlib": {
-      "project_id": "ZxwKDNSk"
+      "project_id": "ZxwKDNSk",
+      "project_slug": "hud-renderer-lib"
     }
   },
   "wiki_url": "https://github.com/brainage04/BrainageHUD#readme"

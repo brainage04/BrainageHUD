@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.regex.Pattern;
@@ -19,10 +20,19 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.lighting.LightEngine;
 
 public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final float FULL_TURN_DEGREES = 360.0F;
     private static final float HALF_TURN_DEGREES = 180.0F;
+    private static final float QUARTER_TURN_DEGREES = 90.0F;
+
+    private static final int WIDEST_COORDINATE = -99_999;
+    private static final int WIDEST_TRUE_YAW = -9999;
+    private static final String WIDEST_IN_SECTION = Integer.toString(SectionPos.SECTION_MAX_INDEX);
+    private static final String WIDEST_SIMULATION_DISTANCE = "32";
+    private static final String WIDEST_LIGHT = Integer.toString(LightEngine.MAX_LEVEL);
+
     private static final float YAW_SECTOR_DEGREES = 45.0F;
     private static final float YAW_SECTOR_OFFSET_DEGREES = 22.5F;
 
@@ -103,9 +113,12 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                 z += " [%d]".formatted(SectionPos.sectionRelative(player.blockPosition().getZ()));
             }
 
-            lines.add(x);
-            lines.add(y);
-            lines.add(z);
+            final String widest =
+                    roundDecimalPlaces(
+                            WIDEST_COORDINATE, this.getElementConfig().positionDecimalPlaces);
+            lines.add(FixedNumbers.line(x, widest, WIDEST_IN_SECTION));
+            lines.add(FixedNumbers.line(y, widest, WIDEST_IN_SECTION));
+            lines.add(FixedNumbers.line(z, widest, WIDEST_IN_SECTION));
         }
 
         final var levelExtractor = Minecraft.getInstance().levelExtractor;
@@ -119,16 +132,23 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                 final int totalChunks = viewArea.size();
 
                 lines.add(
-                        "C: %d/%d%s"
-                                .formatted(
-                                        completedChunks,
-                                        totalChunks,
-                                        Minecraft.getInstance().smartCull ? " (s)" : ""));
+                        FixedNumbers.line(
+                                "C: %d/%d%s"
+                                        .formatted(
+                                                completedChunks,
+                                                totalChunks,
+                                                Minecraft.getInstance().smartCull ? " (s)" : ""),
+                                Integer.toString(totalChunks)));
             }
         }
 
         if (this.getElementConfig().eCounter) {
-            lines.add(levelExtractor.entityStatistics());
+            lines.add(
+                    FixedNumbers.line(
+                            levelExtractor.entityStatistics(),
+                            EntityHud.WIDEST_COUNT,
+                            EntityHud.WIDEST_COUNT,
+                            WIDEST_SIMULATION_DISTANCE));
         }
 
         if (this.getElementConfig().showDirection) {
@@ -167,7 +187,18 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                 }
             }
 
-            lines.add(yawString);
+            lines.add(
+                    FixedNumbers.line(
+                            yawString,
+                            roundDecimalPlaces(
+                                    -HALF_TURN_DEGREES,
+                                    this.getElementConfig().rotationDecimalPlaces),
+                            roundDecimalPlaces(
+                                    -QUARTER_TURN_DEGREES,
+                                    this.getElementConfig().rotationDecimalPlaces),
+                            roundDecimalPlaces(
+                                    WIDEST_TRUE_YAW,
+                                    this.getElementConfig().rotationDecimalPlaces)));
         }
 
         if (this.getElementConfig().showLight) {
@@ -177,10 +208,14 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
             }
 
             lines.add(
-                    "Light: %s sky, %s block"
-                            .formatted(
-                                    level.getBrightness(LightLayer.SKY, player.blockPosition()),
-                                    level.getBrightness(LightLayer.BLOCK, player.blockPosition())));
+                    FixedNumbers.line(
+                            "Light: %s sky, %s block"
+                                    .formatted(
+                                            level.getBrightness(
+                                                    LightLayer.SKY, player.blockPosition()),
+                                            level.getBrightness(
+                                                    LightLayer.BLOCK, player.blockPosition())),
+                            WIDEST_LIGHT));
         }
 
         if (this.getElementConfig().showBiome) {

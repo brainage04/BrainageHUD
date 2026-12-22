@@ -16,7 +16,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,
-                    EnumElementAnchor.BOTTOM_RIGHT);
+                    EnumElementAnchor.TOP_LEFT);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;

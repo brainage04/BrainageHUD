@@ -16,9 +16,18 @@ final class CustomHudLayout {
             final CoreSettings coreSettings,
             final int contentWidth,
             final int contentHeight) {
+        return place(drawContext, coreSettings, contentWidth, contentHeight, 0);
+    }
+
+    static Origin place(
+            final GuiGraphicsExtractor drawContext,
+            final CoreSettings coreSettings,
+            final int contentWidth,
+            final int contentHeight,
+            final int shiftDown) {
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final int posX = HudRenderer.getPosX(coreSettings, contentWidth);
-        int posY = HudRenderer.getPosY(coreSettings, contentHeight);
+        int posY = HudRenderer.getPosY(coreSettings, contentHeight) + shiftDown;
         switch (coreSettings.elementAnchor) {
             case BOTTOM_LEFT, BOTTOM, BOTTOM_RIGHT -> posY -= elementPadding * 2;
             case LEFT, CENTER, RIGHT -> posY -= elementPadding;

@@ -11,9 +11,14 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class InventoryCounter {
+    public static final String WIDEST_COUNT = "9999";
+
+    private static final String WIDEST_SLOT_COUNT = Integer.toString(Item.ABSOLUTE_MAX_STACK_SIZE);
+
     private InventoryCounter() {}
 
     public record Count(int total, List<Integer> perSlot) {
@@ -70,11 +75,17 @@ public final class InventoryCounter {
         return header;
     }
 
-    public static String format(final String label, final Count count, final boolean showSlots) {
-        String line = "%s: %d".formatted(label, count.total());
-        if (showSlots && count.perSlot().size() > 1) {
-            line += " " + count.perSlot();
-        }
-        return line;
+    /** The label may hold a number of its own, so only the counts go into fixed columns. */
+    public static Component line(final String label, final Count count, final boolean showSlots) {
+        return Component.literal(label + ": ")
+                .append(
+                        FixedNumbers.line(
+                                format(count, showSlots), WIDEST_COUNT, WIDEST_SLOT_COUNT));
+    }
+
+    static String format(final Count count, final boolean showSlots) {
+        return showSlots && count.perSlot().size() > 1
+                ? count.total() + " " + count.perSlot()
+                : Integer.toString(count.total());
     }
 }
