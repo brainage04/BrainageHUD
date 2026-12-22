@@ -103,7 +103,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final int scaledWidth = (int) Math.ceil(contentWidth * scale);
         int shiftDown = 0;
         if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
-            HudSpace.collectNeighbours(coreSettings, this.neighbours);
+            HudSpace.collectObstacles(coreSettings, this.neighbours);
             final int backdropPadding = elementPadding * 2;
             final int left = HudRenderer.getPosX(coreSettings, scaledWidth) - backdropPadding;
             final int right = left + scaledWidth + backdropPadding * 2;

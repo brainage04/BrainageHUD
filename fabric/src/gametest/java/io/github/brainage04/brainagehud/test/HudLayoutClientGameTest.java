@@ -30,10 +30,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Checks the default HUD layout in every GUI size a 1280x720 or larger screen gives with Auto GUI
- * scale, once with the default elements and once with every element on: nothing covers another
- * element or the hotbar, no box or label moves while only numbers change, and the HUD editor's own
- * text and buttons stay clear of the elements. Every fault of a run is reported together.
+ * Checks the default HUD layout from the smallest GUI a 16:9 window gives up. A 4:3 window can give
+ * 320x240, which has no room for the Date/Time HUD between the Position and Keystrokes HUDs. Each
+ * size is checked once with the default elements and once with every element on: nothing covers
+ * another element or the hotbar, no box or label moves while only numbers change, and the HUD
+ * editor's own text and buttons stay clear of the elements. Every fault of a run is reported
+ * together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
@@ -92,7 +94,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     "snowball",
                     "egg",
                     "ender_pearl",
-                    "wind_charge");
+                    "wind_charge",
+                    "enchanted_golden_apple");
 
     /** From this GUI height on, the boxes the editor highlights are apart as well. */
     private static final int ROOMY_HEIGHT = 270;

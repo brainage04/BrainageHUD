@@ -53,23 +53,26 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
         if (this.getElementConfig().showGpuUsage) {
             final OptionalLong usage = TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS);
             lines.add(
-                    FixedNumbers.line(
-                            usage.isPresent() ? "GPU: %d%%".formatted(usage.getAsLong()) : "GPU: -",
-                            FixedNumbers.WIDEST_PERCENTAGE));
+                    usage.isPresent()
+                            ? FixedNumbers.line(
+                                    "GPU: %d%%".formatted(usage.getAsLong()),
+                                    FixedNumbers.WIDEST_PERCENTAGE)
+                            : FixedNumbers.missing("GPU: ", FixedNumbers.WIDEST_PERCENTAGE + "%"));
         }
 
         if (this.getElementConfig().showGpuFrameTime) {
             final OptionalDouble frameTime =
                     TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
+            final String widest = MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1);
             lines.add(
-                    FixedNumbers.line(
-                            frameTime.isPresent()
-                                    ? "GPU Time: %s ms"
+                    frameTime.isPresent()
+                            ? FixedNumbers.line(
+                                    "GPU Time: %s ms"
                                             .formatted(
                                                     MathUtils.roundDecimalPlaces(
-                                                            frameTime.getAsDouble(), 1))
-                                    : "GPU Time: -",
-                            MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1)));
+                                                            frameTime.getAsDouble(), 1)),
+                                    widest)
+                            : FixedNumbers.missing("GPU Time: ", widest + " ms"));
         }
 
         if (this.getElementConfig().showCpuUsage) {

@@ -35,6 +35,11 @@ public final class HudSpace {
 
     private static final int PLACE_STEP = 8;
 
+    // The hotbar, the hearts 39 above the bottom and the armour 10 above those (26.3
+    // Hud.java:575, 787-799). The game has no value to ask for them.
+    private static final int BARS_WIDTH = 182;
+    private static final int BARS_HEIGHT = 49;
+
     private HudSpace() {}
 
     /**
@@ -249,6 +254,20 @@ public final class HudSpace {
         }
     }
 
+    /** The neighbours and the game's own bars, which an element that grows down must clear. */
+    public static void collectObstacles(
+            final CoreSettings coreSettings, final List<ElementCorners> obstacles) {
+        collectNeighbours(coreSettings, obstacles);
+        final int centre = HudRenderer.getScaledWidth() / 2;
+        final int bottom = HudRenderer.getScaledHeight();
+        obstacles.add(
+                new ElementCorners(
+                        centre - BARS_WIDTH / 2,
+                        bottom - BARS_HEIGHT,
+                        centre + BARS_WIDTH / 2,
+                        bottom));
+    }
+
     /**
      * The first top at or below {@code top} where a box between {@code left} and {@code right}
      * clears every neighbour.
@@ -283,7 +302,7 @@ public final class HudSpace {
             return Integer.MAX_VALUE;
         }
         final List<ElementCorners> neighbours = new ArrayList<>();
-        collectNeighbours(coreSettings, neighbours);
+        collectObstacles(coreSettings, neighbours);
         final int backdropPadding = HudRendererLib.getPadding(coreSettings) * 2;
         final int left = HudRenderer.getPosX(coreSettings, contentWidth) - backdropPadding;
         final int contentTop = HudRenderer.getPosY(coreSettings, 0);

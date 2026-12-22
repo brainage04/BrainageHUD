@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 public final class FixedNumbers {
     public static final String WIDEST_PERCENTAGE = "100";
 
+    private static final String MISSING = "-";
     private static final Pattern NUMBER = Pattern.compile("[-+]?\\d+(?:[.,]\\d+)?");
 
     // assets/brainagehud/font/spacing.json: U+2000 is 1 pixel wide, U+2001 2, U+2002 4 and so on up
@@ -48,6 +49,14 @@ public final class FixedNumbers {
             case TOP_LEFT, LEFT, BOTTOM_LEFT -> label.append(value).append(spacing);
             default -> label.append(spacing).append(value);
         };
+    }
+
+    /** The label with a dash in the column of a value that is not known yet. */
+    public static MutableComponent missing(final String label, final String widest) {
+        final Font font = Minecraft.getInstance().font;
+        return Component.literal(label)
+                .append(spacing(Math.max(0, font.width(widest) - font.width(MISSING))))
+                .append(MISSING);
     }
 
     /**

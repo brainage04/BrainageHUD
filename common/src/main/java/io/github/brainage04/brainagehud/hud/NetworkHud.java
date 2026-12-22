@@ -37,16 +37,17 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
         }
 
         if (this.getElementConfig().showTps) {
+            final int places = this.getElementConfig().tpsDecimalPlaces;
+            final String widest = roundDecimalPlaces(WIDEST_TPS, places);
             if (!ModPacketEvents.hasTps()) {
-                lines.add("TPS: -");
+                lines.add(FixedNumbers.missing("TPS: ", widest));
             } else {
                 final double tps = currentTps();
                 lines.add(
                         line(
                                 "TPS: ",
-                                roundDecimalPlaces(tps, this.getElementConfig().tpsDecimalPlaces),
-                                roundDecimalPlaces(
-                                        WIDEST_TPS, this.getElementConfig().tpsDecimalPlaces),
+                                roundDecimalPlaces(tps, places),
+                                widest,
                                 colour ? tpsColour(tps) : null));
             }
         }
