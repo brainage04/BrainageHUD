@@ -67,7 +67,7 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
         }
         final InventoryCounter.Count count = InventoryCounter.count(slots, matches);
         if (count.total() > 0) {
-            lines.add(InventoryCounter.format(label, count, config.showSlotCounts));
+            lines.add(InventoryCounter.line(label, count, config.showSlotCounts));
         }
     }
 

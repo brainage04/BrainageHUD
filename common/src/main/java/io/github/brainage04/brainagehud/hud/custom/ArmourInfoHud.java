@@ -4,10 +4,12 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
+import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -16,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
@@ -26,40 +29,54 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int ITEM_ICON_SIZE = 16;
     private static final int TEXT_OFFSET_Y = 5;
     private static final int DURABILITY_BAR_OFFSET_Y = 8;
+    private static final TextList NO_LINES = new TextList();
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
-        String itemString = "";
+        return itemName(itemStack, settings) + durability(itemStack, settings);
+    }
 
-        if (settings.showItemNames) {
-            itemString += "%s".formatted(itemStack.getHoverName().getString());
+    private static String itemName(final ItemStack itemStack, final ArmourInfoHudConfig settings) {
+        if (!settings.showItemNames) {
+            return "";
         }
 
-        if (itemStack.getMaxDamage() > 0) {
-            if (settings.showItemNames && settings.durabilityFormat != EnumDurabilityFormat.NONE) {
-                itemString += ": ";
-            }
+        final String name = itemStack.getHoverName().getString();
+        return itemStack.getMaxDamage() > 0
+                        && settings.durabilityFormat != EnumDurabilityFormat.NONE
+                ? name + ": "
+                : name;
+    }
 
-            final int currentDurability = itemStack.getMaxDamage() - itemStack.getDamageValue();
-
-            itemString +=
-                    switch (settings.durabilityFormat) {
-                        case NONE -> "";
-                        case FIRST_NUMBER -> "%d".formatted(currentDurability);
-                        case BOTH_NUMBERS ->
-                                "%d / %d".formatted(currentDurability, itemStack.getMaxDamage());
-                        case PERCENTAGE ->
-                                "%s%%"
-                                        .formatted(
-                                                MathUtils.roundDecimalPlaces(
-                                                        (double) currentDurability
-                                                                / itemStack.getMaxDamage()
-                                                                * MathUtils.PERCENT_SCALE,
-                                                        settings.durabilityDecimalPlaces));
-                    };
+    private static String durability(
+            final ItemStack itemStack, final ArmourInfoHudConfig settings) {
+        final int maxDurability = itemStack.getMaxDamage();
+        if (maxDurability <= 0) {
+            return "";
         }
 
-        return itemString;
+        final int currentDurability = maxDurability - itemStack.getDamageValue();
+        return switch (settings.durabilityFormat) {
+            case NONE -> "";
+            case FIRST_NUMBER -> "%d".formatted(currentDurability);
+            case BOTH_NUMBERS -> "%d / %d".formatted(currentDurability, maxDurability);
+            case PERCENTAGE ->
+                    "%s%%"
+                            .formatted(
+                                    MathUtils.roundDecimalPlaces(
+                                            (double) currentDurability
+                                                    / maxDurability
+                                                    * MathUtils.PERCENT_SCALE,
+                                            settings.durabilityDecimalPlaces));
+        };
+    }
+
+    private static String widestDurability(
+            final ItemStack itemStack, final ArmourInfoHudConfig settings) {
+        return settings.durabilityFormat == EnumDurabilityFormat.PERCENTAGE
+                ? MathUtils.roundDecimalPlaces(
+                        MathUtils.PERCENT_SCALE, settings.durabilityDecimalPlaces)
+                : Integer.toString(itemStack.getMaxDamage());
     }
 
     @Override
@@ -87,6 +104,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             addItem(items, player.getItemBySlot(EquipmentSlot.FEET), config, renderer);
         }
         if (items.isEmpty()) {
+            HudRenderer.renderElement(renderer, drawContext, NO_LINES, config.coreSettings);
             return;
         }
 
@@ -159,11 +177,16 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             return;
         }
 
-        final String text = generateItemInfo(stack, config);
+        final Component text =
+                Component.literal(itemName(stack, config))
+                        .append(
+                                FixedNumbers.line(
+                                        durability(stack, config),
+                                        widestDurability(stack, config)));
         items.add(new ItemInfo(stack, text, renderer.width(text)));
     }
 
-    private record ItemInfo(ItemStack stack, String text, int textWidth) {}
+    private record ItemInfo(ItemStack stack, Component text, int textWidth) {}
 
     @Override
     public ArmourInfoHudConfig getElementConfig() {

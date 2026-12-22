@@ -15,7 +15,7 @@ public class ItemLogHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ITEM_LOG_HUD_DEFAULT_X,
                     ConfigDefaults.ITEM_LOG_HUD_DEFAULT_Y,
-                    EnumElementAnchor.RIGHT);
+                    EnumElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(

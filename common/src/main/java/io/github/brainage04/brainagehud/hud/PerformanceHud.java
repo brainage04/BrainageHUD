@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.brainagehud.util.TimerUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -14,13 +15,19 @@ import net.minecraft.client.Minecraft;
 public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig> {
     private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
     private static final int USAGE_UPDATE_INTERVAL_MILLIS = 500;
+    private static final String WIDEST_FPS = "9999";
+    private static final int WIDEST_FRAME_MILLIS = 999;
 
     @Override
     public TextList getLines() {
         final TextList lines = new TextList();
 
         if (this.getElementConfig().showFps) {
-            lines.add("%d FPS".formatted(Minecraft.getInstance().getFps()));
+            lines.add(
+                    FixedNumbers.endingInNumber(
+                            this.getElementConfig().coreSettings,
+                            "FPS: %d".formatted(Minecraft.getInstance().getFps()),
+                            WIDEST_FPS));
         }
 
         if (this.getElementConfig().showRamUsage) {
@@ -28,34 +35,48 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
             final long m = Runtime.getRuntime().totalMemory();
             final long n = Runtime.getRuntime().freeMemory();
             final long o = m - n;
+            final long maxMebibytes = l / BYTES_PER_MEBIBYTE;
 
             lines.add(
-                    "RAM: %d%% (%d/%dMB)"
-                            .formatted(
-                                    o * MathUtils.PERCENT_SCALE / l,
-                                    o / BYTES_PER_MEBIBYTE,
-                                    l / BYTES_PER_MEBIBYTE));
+                    FixedNumbers.line(
+                            "RAM: %d%% (%d/%dMB)"
+                                    .formatted(
+                                            o * MathUtils.PERCENT_SCALE / l,
+                                            o / BYTES_PER_MEBIBYTE,
+                                            maxMebibytes),
+                            FixedNumbers.WIDEST_PERCENTAGE,
+                            Long.toString(maxMebibytes)));
         }
 
         if (this.getElementConfig().showGpuUsage) {
             final OptionalLong usage = TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS);
-            lines.add(usage.isPresent() ? "GPU: %d%%".formatted(usage.getAsLong()) : "GPU: -");
+            lines.add(
+                    FixedNumbers.line(
+                            usage.isPresent() ? "GPU: %d%%".formatted(usage.getAsLong()) : "GPU: -",
+                            FixedNumbers.WIDEST_PERCENTAGE));
         }
 
         if (this.getElementConfig().showGpuFrameTime) {
             final OptionalDouble frameTime =
                     TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
             lines.add(
-                    frameTime.isPresent()
-                            ? "GPU Time: %s ms"
-                                    .formatted(
-                                            MathUtils.roundDecimalPlaces(
-                                                    frameTime.getAsDouble(), 1))
-                            : "GPU Time: -");
+                    FixedNumbers.line(
+                            frameTime.isPresent()
+                                    ? "GPU Time: %s ms"
+                                            .formatted(
+                                                    MathUtils.roundDecimalPlaces(
+                                                            frameTime.getAsDouble(), 1))
+                                    : "GPU Time: -",
+                            MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1)));
         }
 
         if (this.getElementConfig().showCpuUsage) {
-            lines.add("CPU: %d%%".formatted(TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)));
+            lines.add(
+                    FixedNumbers.line(
+                            "CPU: %d%%"
+                                    .formatted(
+                                            TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)),
+                            FixedNumbers.WIDEST_PERCENTAGE));
         }
 
         return lines;

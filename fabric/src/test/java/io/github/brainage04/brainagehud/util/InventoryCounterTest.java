@@ -32,8 +32,8 @@ class InventoryCounterTest {
                 InventoryCounter.count(slots, stack -> stack.is(Items.ARROW));
 
         assertEquals(96, arrows.total());
-        assertEquals("Arrows: 96 [32, 64]", InventoryCounter.format("Arrows", arrows, true));
-        assertEquals("Arrows: 96", InventoryCounter.format("Arrows", arrows, false));
+        assertEquals("96 [32, 64]", InventoryCounter.format(arrows, true));
+        assertEquals("96", InventoryCounter.format(arrows, false));
     }
 
     @Test
@@ -43,7 +43,7 @@ class InventoryCounterTest {
                         List.of(new ItemStack(Items.ENDER_PEARL, 16)),
                         stack -> stack.is(Items.ENDER_PEARL));
 
-        assertEquals("Ender Pearls: 16", InventoryCounter.format("Ender Pearls", pearls, true));
+        assertEquals("16", InventoryCounter.format(pearls, true));
     }
 
     @Test

@@ -15,7 +15,7 @@ public class FoodHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.FOOD_HUD_DEFAULT_X,
                     ConfigDefaults.FOOD_HUD_DEFAULT_Y,
-                    EnumElementAnchor.BOTTOM_RIGHT);
+                    EnumElementAnchor.TOP_RIGHT);
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 

@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
@@ -22,6 +23,8 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     private static final double GOOD_TPS_THRESHOLD = 18.0D;
     private static final double MODERATE_TPS_THRESHOLD = 15.0D;
     private static final double LOW_TPS_THRESHOLD = 10.0D;
+    private static final String WIDEST_PING = "999";
+    private static final int WIDEST_TPS = 20;
 
     @Override
     public TextList getLines() {
@@ -30,7 +33,7 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
 
         if (this.getElementConfig().showPing) {
             final long ping = ModPacketEvents.getPing();
-            lines.add(line("Ping: ", ping + "ms", colour ? pingColour(ping) : null));
+            lines.add(line("Ping: ", ping + "ms", WIDEST_PING, colour ? pingColour(ping) : null));
         }
 
         if (this.getElementConfig().showTps) {
@@ -42,6 +45,8 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
                         line(
                                 "TPS: ",
                                 roundDecimalPlaces(tps, this.getElementConfig().tpsDecimalPlaces),
+                                roundDecimalPlaces(
+                                        WIDEST_TPS, this.getElementConfig().tpsDecimalPlaces),
                                 colour ? tpsColour(tps) : null));
             }
         }
@@ -50,8 +55,11 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     }
 
     private static Component line(
-            final String label, final String value, final ChatFormatting colour) {
-        final MutableComponent valueText = Component.literal(value);
+            final String label,
+            final String value,
+            final String widestNumber,
+            final ChatFormatting colour) {
+        final MutableComponent valueText = FixedNumbers.line(value, widestNumber);
         if (colour != null) {
             valueText.withStyle(colour);
         }

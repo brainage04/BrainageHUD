@@ -29,7 +29,7 @@ public class FoodHud implements IBasicCoreHudElement<FoodHudConfig> {
                 .forEach(
                         (item, count) ->
                                 rows.add(
-                                        InventoryCounter.format(
+                                        InventoryCounter.line(
                                                 new ItemStack(item).getHoverName().getString(),
                                                 count,
                                                 showSlots)));

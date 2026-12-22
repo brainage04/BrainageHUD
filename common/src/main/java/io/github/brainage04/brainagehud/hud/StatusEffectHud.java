@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import com.google.common.collect.Ordering;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -38,6 +39,8 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     private static final int SECONDS_PER_HOUR = SECONDS_PER_MINUTE * SECONDS_PER_MINUTE;
 
     private static final int ICON_TEXT_OFFSET = ICON_SIZE + ICON_TEXT_GAP;
+    private static final String WIDEST_MINUTES = "59";
+    private static final String WIDEST_DURATION = "59:59";
 
     /**
      * The sprite's art sits a pixel low in its 18x18 frame, so drawing it this much higher centres
@@ -90,7 +93,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                         maxWidth,
                         wrapWidth);
             }
-            int entryTextWidth = 0;
+            int entryTextWidth = config.showDurations ? renderer.width(WIDEST_DURATION) : 0;
             for (FormattedCharSequence row : rows) {
                 entryTextWidth = Math.max(entryTextWidth, renderer.width(row));
             }
@@ -180,7 +183,10 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         for (MobEffectInstance effect : effects) {
             final MutableComponent line = getEffectName(effect);
             if (showDurations) {
-                line.append(": ").append(formatDuration(effect, tickRate));
+                line.append(": ")
+                        .append(
+                                FixedNumbers.line(
+                                        formatDuration(effect, tickRate), WIDEST_MINUTES));
             }
             lines.add(line);
         }

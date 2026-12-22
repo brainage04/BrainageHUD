@@ -209,7 +209,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <summary>Item Log HUD</summary>
 
 - **Fade Seconds**: how long a row stays after the last time its item changed
-- **Max Entries**: the most rows shown at once, where the oldest change makes room for a new one
+- **Max Entries**: the most rows shown at once, where the oldest change makes room for a new one. With a top Element Anchor the list starts below any HUD element in its way and shows only the rows that fit above the next one
 - **Scale Percent**: scales the whole list, icons and text
 
 </details>
@@ -264,7 +264,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 
 </details>
 
-Dragging and nudging elements in the element editor is explained in [HudRendererLib's README](https://github.com/brainage04/HudRendererLib#commandskeybinds).
+Dragging and nudging elements in the element editor is explained in [HudRendererLib's README](https://github.com/brainage04/HudRendererLib#commandskeybinds). The editor's Help button lists the controls.
 
 ## For Minecraft 1.8.9
 

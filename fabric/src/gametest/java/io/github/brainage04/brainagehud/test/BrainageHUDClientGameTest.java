@@ -89,6 +89,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     window.setWindowed(recording ? 1920 : 854, recording ? 1080 : 480);
                     SDLVideo.SDL_SetWindowPosition(window.handle(), 0, 0);
                     client.options.fullscreen().set(false);
+                    // film-setting: recording window is 1080p at scale 2
                     client.options.guiScale().set(recording ? 2 : 1);
                     client.resizeGui();
                 });
@@ -491,6 +492,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         context.getInput().resizeWindow(original[3] * 4, original[4] * 4);
         context.runOnClient(
                 client -> {
+                    // film-setting: resize check, outside recordings
                     client.options.guiScale().set(4);
                     client.resizeGui();
                     final Window window = client.getWindow();
@@ -511,6 +513,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         try {
             return context.takeScreenshot(name);
         } finally {
+            // film-setting: restores the scale after the resize check
             context.runOnClient(client -> client.options.guiScale().set(original[2]));
             context.getInput().resizeWindow(original[0], original[1]);
             context.waitTick();
@@ -1467,7 +1470,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     private static void assertHudLines(
             final String hud, final List<Component> actual, final List<String> expected) {
-        final List<String> lines = actual.stream().map(Component::getString).toList();
+        final List<String> lines = words(actual);
         if (!lines.equals(expected)) {
             throw new AssertionError(
                     "Expected the "
@@ -1478,6 +1481,13 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                             + lines
                             + ".");
         }
+    }
+
+    /** The lines without the spacing that keeps their numbers in fixed columns. */
+    private static List<String> words(final List<Component> lines) {
+        return lines.stream()
+                .map(line -> line.getString().replaceAll("[\u2000-\u2006]", ""))
+                .toList();
     }
 
     private static HudRendererLibConfig libraryConfig() {
@@ -1516,8 +1526,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertPositionHudShowsFixture() {
-        final List<String> lines =
-                new PositionHud().getLines().stream().map(line -> line.getString()).toList();
+        final List<String> lines = words(new PositionHud().getLines());
         final boolean hasPosition = lines.stream().anyMatch(line -> line.startsWith("X: 12.5"));
         final boolean hasCCounter = lines.stream().anyMatch(line -> line.startsWith("C: "));
         final boolean facesSouth = lines.stream().anyMatch(line -> line.startsWith("S (+Z)"));
@@ -1531,8 +1540,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertNetworkHudShowsServerTps() {
-        final List<String> lines =
-                new NetworkHud().getLines().stream().map(line -> line.getString()).toList();
+        final List<String> lines = words(new NetworkHud().getLines());
         final String tpsLine =
                 lines.stream()
                         .filter(line -> line.startsWith("TPS: "))

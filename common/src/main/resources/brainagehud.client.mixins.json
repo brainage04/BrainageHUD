@@ -8,6 +8,7 @@
   "client": [
     "MixinClientPlayNetworkHandler",
     "MixinDebugScreenEntryList",
+    "MixinHudElementEditor",
     "MixinKeyMapping",
     "MixinLightmapRenderStateExtractor",
     "MinecraftMixin",

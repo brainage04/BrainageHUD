@@ -1,8 +1,10 @@
 package io.github.brainage04.brainagehud.util;
 
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -212,6 +214,68 @@ public final class HudSpace {
         }
 
         return lines;
+    }
+
+    /** Fills {@code neighbours} with the bounds the other enabled elements were last drawn at. */
+    public static void collectNeighbours(
+            final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
+        neighbours.clear();
+
+        final int elementCount = HudRenderer.REGISTERED_ELEMENTS.size();
+        for (int i = 0; i < elementCount; i++) {
+            final CoreSettings other =
+                    HudRenderer.REGISTERED_ELEMENTS.get(i).getElementConfig().getCoreSettings();
+            final CoreSettingsElement bounds =
+                    HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
+            if (other.elementId != coreSettings.elementId && other.enabled && bounds != null) {
+                neighbours.add(bounds.corners);
+            }
+        }
+    }
+
+    /**
+     * The first top at or below {@code top} where a box between {@code left} and {@code right}
+     * clears every neighbour.
+     */
+    public static int firstFreeTop(
+            final int left,
+            final int right,
+            final int top,
+            final int height,
+            final List<? extends ElementCorners> neighbours) {
+        final int neighbourCount = neighbours.size();
+        int freeTop = top;
+        for (int i = 0; i < neighbourCount; i++) {
+            final ElementCorners corners = neighbours.get(i);
+            if (corners.left < right
+                    && corners.right > left
+                    && overlapsBand(corners, freeTop, freeTop + height)) {
+                freeTop = corners.bottom;
+                // the new place may reach a neighbour that the old one cleared
+                i = -1;
+            }
+        }
+        return freeTop;
+    }
+
+    /** How far down a box that starts at {@code top} can grow before a neighbour or the edge. */
+    public static int freeBottom(
+            final int left,
+            final int right,
+            final int top,
+            final int screenHeight,
+            final List<? extends ElementCorners> neighbours) {
+        final int neighbourCount = neighbours.size();
+        int bottom = screenHeight;
+        for (int i = 0; i < neighbourCount; i++) {
+            final ElementCorners corners = neighbours.get(i);
+            if (corners.left < right
+                    && corners.right > left
+                    && overlapsBand(corners, top, bottom)) {
+                bottom = corners.top;
+            }
+        }
+        return bottom;
     }
 
     private static boolean overlapsBand(

@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
+import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.EnumMap;
@@ -13,6 +14,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
 public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
+    /** From 1,000 entities on a count takes one more digit, and then keeps it. */
+    static final String WIDEST_COUNT = "999";
+
     enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
@@ -54,22 +58,28 @@ public class EntityHud implements IBasicCoreHudElement<EntityHudConfig> {
         }
 
         final EntityHudConfig config = this.getElementConfig();
-        lines.add("Entities: %d".formatted(total));
-        addGroup(lines, counts, EnumGroup.CREATURES, config.showCreatures);
-        addGroup(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
-        addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
-        addGroup(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
-        addGroup(lines, counts, EnumGroup.OTHERS, config.showOthers);
+        lines.add(
+                FixedNumbers.endingInNumber(
+                        config.coreSettings, "Entities: %d".formatted(total), WIDEST_COUNT));
+        this.addGroup(lines, counts, EnumGroup.CREATURES, config.showCreatures);
+        this.addGroup(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
+        this.addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
+        this.addGroup(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
+        this.addGroup(lines, counts, EnumGroup.OTHERS, config.showOthers);
         return lines;
     }
 
-    private static void addGroup(
+    private void addGroup(
             final TextList lines,
             final Map<EnumGroup, Integer> counts,
             final EnumGroup group,
             final boolean shown) {
         if (shown) {
-            lines.add("  %s: %d".formatted(group.label, counts.getOrDefault(group, 0)));
+            lines.add(
+                    FixedNumbers.endingInNumber(
+                            this.getElementConfig().coreSettings,
+                            "  %s: %d".formatted(group.label, counts.getOrDefault(group, 0)),
+                            WIDEST_COUNT));
         }
     }
 

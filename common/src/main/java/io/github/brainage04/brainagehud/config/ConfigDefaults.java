@@ -1,20 +1,25 @@
 package io.github.brainage04.brainagehud.config;
 
+/**
+ * The default positions tile a 480x270 GUI (1920x1080 at the largest GUI scale) with every element
+ * on, and a 426x240 GUI (1280x720 or 2560x1440 at theirs) with one status effect, one kind of food
+ * and one kind of projectile.
+ */
 public final class ConfigDefaults {
     public static final int DATE_TIME_HUD_DEFAULT_X = -91;
     public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
 
-    public static final int ENTITY_HUD_DEFAULT_X = -5;
-    public static final int ENTITY_HUD_DEFAULT_Y = 139;
+    public static final int ENTITY_HUD_DEFAULT_X = 100;
+    public static final int ENTITY_HUD_DEFAULT_Y = 99;
 
     public static final int FISHING_HUD_DEFAULT_X = 0;
-    public static final int FISHING_HUD_DEFAULT_Y = 60;
+    public static final int FISHING_HUD_DEFAULT_Y = 62;
 
     public static final int FOOD_HUD_DEFAULT_X = -5;
-    public static final int FOOD_HUD_DEFAULT_Y = -70;
+    public static final int FOOD_HUD_DEFAULT_Y = 139;
 
-    public static final int MOTION_HUD_DEFAULT_X = -5;
-    public static final int MOTION_HUD_DEFAULT_Y = 216;
+    public static final int MOTION_HUD_DEFAULT_X = 5;
+    public static final int MOTION_HUD_DEFAULT_Y = -22;
 
     public static final int NETWORK_HUD_DEFAULT_X = 5;
     public static final int NETWORK_HUD_DEFAULT_Y = 116;
@@ -46,11 +51,11 @@ public final class ConfigDefaults {
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
-    public static final int ARMOUR_INFO_HUD_DEFAULT_X = -150;
-    public static final int ARMOUR_INFO_HUD_DEFAULT_Y = -5;
+    public static final int ARMOUR_INFO_HUD_DEFAULT_X = 171;
+    public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 5;
 
-    public static final int ENCHANT_INFO_HUD_DEFAULT_X = 150;
-    public static final int ENCHANT_INFO_HUD_DEFAULT_Y = 5;
+    public static final int ENCHANT_INFO_HUD_DEFAULT_X = -91;
+    public static final int ENCHANT_INFO_HUD_DEFAULT_Y = 49;
 
     public static final int KEYSTROKES_HUD_DEFAULT_X = -5;
     public static final int KEYSTROKES_HUD_DEFAULT_Y = 5;
@@ -66,7 +71,7 @@ public final class ConfigDefaults {
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_PADDING = 3;
 
     public static final int ITEM_LOG_HUD_DEFAULT_X = -5;
-    public static final int ITEM_LOG_HUD_DEFAULT_Y = 0;
+    public static final int ITEM_LOG_HUD_DEFAULT_Y = 139;
     public static final int ITEM_LOG_HUD_MIN_SCALE_PERCENT = 50;
     public static final int ITEM_LOG_HUD_MAX_SCALE_PERCENT = 300;
     public static final int ITEM_LOG_HUD_DEFAULT_SCALE_PERCENT = 100;

@@ -8,6 +8,7 @@ import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
@@ -53,7 +55,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     /** An element's box and the place of every character of its lines that is not in a number. */
-    private record Placement(Box box, String labels, List<Integer> labelColumns) {}
+    private record Placement(Box box, String labels, List<Integer> labelColumns) {
+        @Override
+        public String toString() {
+            return this.box + " with its labels at " + this.labelColumns;
+        }
+    }
 
     private static final List<GuiSize> SIZES =
             List.of(
@@ -87,12 +94,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 "BrainageHUD layout GameTest",
                 server -> {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                    server.runCommand("gamerule doMobSpawning false");
+                    server.runCommand("gamerule spawn_mobs false");
                     server.runCommand("clear @a");
                     server.runCommand("give @a minecraft:diamond_pickaxe[damage=5]");
-                    server.runCommand("item replace entity @a armor.chest with minecraft:iron_chestplate");
-                    server.runCommand("item replace entity @a armor.legs with minecraft:iron_leggings");
-                    server.runCommand("item replace entity @a armor.feet with minecraft:iron_boots");
+                    server.runCommand(
+                            "item replace entity @a armor.chest with minecraft:iron_chestplate[damage=150]");
+                    server.runCommand(
+                            "item replace entity @a armor.legs with minecraft:iron_leggings[damage=150]");
+                    server.runCommand(
+                            "item replace entity @a armor.feet with minecraft:iron_boots[damage=150]");
                     server.runCommand("effect give @a minecraft:speed 9999 1");
                     final int[] original =
                             context.computeOnClient(
@@ -121,7 +131,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         }
                     } finally {
                         context.runOnClient(
-                                _ -> hidden.forEach(settings -> settings.enabled = false));
+                                _ -> {
+                                    hidden.forEach(settings -> settings.enabled = false);
+                                    // closing the editor saved the elements that were on
+                                    ConfigUtils.saveConfigClasses();
+                                });
                         resize(context, original[0], original[1], original[2]);
                     }
                 });
@@ -139,6 +153,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.getInput().resizeWindow(width, height);
         context.runOnClient(
                 client -> {
+                    // film-setting: every GUI size is checked, outside recordings
                     client.options.guiScale().set(scale);
                     client.resizeGui();
                 });
@@ -146,16 +161,18 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void check(
-            final ClientGameTestContext context, final Commands commands, final String shown) {
-        commands.run("tp @a 8.5 -60 8.5 0 0");
-        commands.run("clear @a minecraft:arrow");
-        commands.run("clear @a minecraft:bread");
-        commands.run("item replace entity @a armor.head with minecraft:iron_helmet[damage=60]");
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String shown) {
+        commands.accept("tp @a 8.5 -60 8.5 0 0");
+        commands.accept("clear @a minecraft:arrow");
+        commands.accept("clear @a minecraft:bread");
+        commands.accept("item replace entity @a armor.head with minecraft:iron_helmet[damage=60]");
         context.waitTicks(SETTLE_TICKS);
         context.runOnClient(_ -> ModItemLogEvents.log().reset());
         context.waitTicks(SETTLE_TICKS);
-        commands.run("give @a minecraft:arrow 5");
-        commands.run("give @a minecraft:bread 5");
+        commands.accept("give @a minecraft:arrow 5");
+        commands.accept("give @a minecraft:bread 5");
         context.waitTicks(SETTLE_TICKS);
 
         final String where =
@@ -171,16 +188,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.runOnClient(_ -> this.checkOverlaps(where));
 
         final Map<String, Placement> before = context.computeOnClient(_ -> placements());
-        commands.run("tp @a 1234.5 -60 -1234.5 0 0");
-        commands.run("give @a minecraft:arrow 5");
-        commands.run("give @a minecraft:bread 5");
-        commands.run("item replace entity @a armor.head with minecraft:iron_helmet[damage=160]");
+        commands.accept("tp @a 1234.5 -60 -1234.5 0 0");
+        commands.accept("give @a minecraft:arrow 5");
+        commands.accept("give @a minecraft:bread 5");
+        commands.accept("item replace entity @a armor.head with minecraft:iron_helmet[damage=160]");
         for (int i = 0; i < SPAWNED_ENTITIES; i++) {
-            commands.run("execute at @p run summon minecraft:armor_stand ~ ~ ~-5");
+            commands.accept("execute at @p run summon minecraft:armor_stand ~ ~ ~-5");
         }
         context.waitTicks(SETTLE_TICKS);
         final Map<String, Placement> after = context.computeOnClient(_ -> placements());
-        commands.run("kill @e[type=minecraft:armor_stand]");
+        commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkStillness(where, before, after);
 
         context.setScreen(HudElementEditor::new);
@@ -189,11 +206,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.runOnClient(client -> this.checkEditor(client, where));
         context.runOnClient(client -> ((HudElementEditor) client.gui.screen()).onClose());
         context.waitTicks(3);
-    }
-
-    @FunctionalInterface
-    private interface Commands {
-        void run(String command);
     }
 
     private void checkOverlaps(final String where) {
@@ -266,8 +278,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
         // away from every element, then over the first one, which adds that element's details
         final Box first = elements.getFirst();
-        for (int[] mouse :
-                new int[][] {{0, 0}, {(first.left + first.right) / 2, first.top + 1}}) {
+        for (int[] mouse : new int[][] {{0, 0}, {(first.left + first.right) / 2, first.top + 1}}) {
             final GuiRenderState drawn = new GuiRenderState();
             editor.extractRenderState(
                     new GuiGraphicsExtractor(client, drawn, mouse[0], mouse[1]),

@@ -7,9 +7,9 @@
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
+			"io.github.brainage04.brainagehud.test.HudLayoutClientGameTest",
 			"io.github.brainage04.brainagehud.test.BrainageHUDClientGameTest",
-			"io.github.brainage04.brainagehud.test.GridlinesClientGameTest",
-			"io.github.brainage04.brainagehud.test.HudLayoutClientGameTest"
+			"io.github.brainage04.brainagehud.test.GridlinesClientGameTest"
 		]
 	}
 }

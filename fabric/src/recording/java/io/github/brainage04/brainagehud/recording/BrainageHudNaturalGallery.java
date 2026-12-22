@@ -135,7 +135,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
                     client.options.pauseOnLostFocus = false;
                     client.getWindow().setWindowed(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT);
+                    // film-setting: approved gallery GUI scale
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
+                    // film-setting: gallery preset render distance
                     client.options.renderDistance().set(GALLERY_RENDER_DISTANCE);
                     client.resizeGui();
                     System.setProperty("minecraftmodconventions.clientGameTest", "false");
@@ -410,6 +412,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
                     final ServerLevel level = player.level();
+                    // film-setting: gallery scenes start at day, clear
                     prepareDayClear(minecraftServer);
 
                     final Spot spot =
@@ -528,6 +531,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
                     final ServerLevel level = player.level();
+                    // film-setting: gallery scenes start at day, clear
                     prepareDayClear(minecraftServer);
 
                     final Spot spot =
@@ -724,6 +728,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
                     final ServerLevel level = player.level();
+                    // film-setting: gallery scenes start at day, clear
                     prepareDayClear(minecraftServer);
 
                     final Spot spot =
@@ -817,6 +822,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
                     final ServerLevel level = player.level();
+                    // film-setting: gallery scenes start at day, clear
                     prepareDayClear(minecraftServer);
 
                     final Spot spot =
@@ -920,6 +926,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer player =
                             minecraftServer.getPlayerList().getPlayers().getFirst();
                     final ServerLevel level = player.level();
+                    // film-setting: gallery scenes start at day, clear
                     prepareDayClear(minecraftServer);
 
                     final Spot spot =
@@ -1199,7 +1206,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         final var src = minecraftServer.createCommandSourceStack().withSuppressedOutput();
         minecraftServer
                 .getCommands()
+                // film-setting: the gallery daytime
                 .performPrefixedCommand(src, "time set " + GALLERY_DAYTIME_TICKS);
+        // film-setting: the gallery's clear weather
         minecraftServer.getCommands().performPrefixedCommand(src, "weather clear");
     }
 

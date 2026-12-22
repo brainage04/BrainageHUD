@@ -16,7 +16,7 @@ public class MotionHudConfig implements ICoreSettingsContainer {
                     false,
                     ConfigDefaults.MOTION_HUD_DEFAULT_X,
                     ConfigDefaults.MOTION_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_RIGHT);
+                    EnumElementAnchor.BOTTOM_LEFT);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
