@@ -434,9 +434,9 @@ public final class BrainageHudShowcase {
                 "Entity HUD and Reach HUD",
                 "Loaded entities by group, and the name, distance and coordinates of what you look at",
                 () -> {
-                    this.spawn(EntityTypes.COD, MOBS.add(2.7D, 0.0D, 2.2D));
+                    this.spawn(EntityTypes.COD, MOBS.add(2.7D, 0.0D, 3.0D));
                     this.click(options -> options.keyHotbarSlots[1]);
-                    this.spawn(EntityTypes.COW, MOBS.add(-1.6D, 0.0D, 2.4D));
+                    this.spawn(EntityTypes.COW, MOBS.add(-1.6D, 0.0D, 3.2D));
                     this.aimAt(EntityTypes.COW, LOOK_REACH);
                     this.expect(new ReachHud(), "Cow");
                     this.rest(16);

@@ -21,8 +21,9 @@ fill 33 -61 -3 41 -57 3 minecraft:spruce_planks hollow
 fill 33 -60 0 33 -59 0 minecraft:air
 setblock 40 -58 0 minecraft:wall_torch[facing=west]
 
-# The pond beside the spawn eggs
-fill 4 -62 49 8 -61 53 minecraft:water
+# The pond beside the spawn eggs, and a fence that keeps the animals out of the camera
+fill 4 -62 50 8 -61 54 minecraft:water
+fill -8 -60 49 12 -60 49 minecraft:oak_fence[east=true,west=true]
 place feature minecraft:oak 13 -60 102
 place feature minecraft:oak -12 -60 106
 
