@@ -296,7 +296,6 @@ public final class HudSpace {
                 : freeTop - top;
     }
 
-    /** How far below its own position an element was last drawn. */
     public static int drawnShift(final CoreSettingsElement element) {
         final CoreSettings coreSettings = element.coreSettings;
         if (!isAnchoredToTop(coreSettings.elementAnchor)

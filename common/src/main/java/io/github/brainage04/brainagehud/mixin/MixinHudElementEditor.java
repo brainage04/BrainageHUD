@@ -86,11 +86,15 @@ abstract class MixinHudElementEditor extends Screen {
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"))
-    private void keyPressed$beforeAnchorChange(
+    private void keyPressed$beforeMove(
             final KeyEvent event, final CallbackInfoReturnable<Boolean> cir) {
         if (event.key() == InputConstants.KEY_SPACE
                 && this.selectedElementIndex != CoreSettingsIdAssigner.INVALID_ID) {
             this.brainagehud$startWhereDrawn();
+        }
+        if (event.key() == InputConstants.KEY_DOWN) {
+            // presses up may have moved the setting behind an element that holds this one down
+            this.brainagehud$startsWhereDrawn = false;
         }
     }
 

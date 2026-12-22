@@ -16,6 +16,7 @@ import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int SPAWNED_ENTITIES = 10;
 
     private static final int LOG_PADDING = 4;
+    private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
 
     // ChatComponent.java:47, 148, 416-428 and ChatScreen.java:275 (26.3), at the default options.
@@ -234,6 +236,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     this.checkChat(where);
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
                         final List<Box> boxes = contents(0);
+                        this.checkInsideScreen(where + " with backdrops", boxes);
                         // the log's lower padding may reach into the next element's
                         boxes.replaceAll(
                                 box ->
@@ -309,16 +312,21 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final ModConfig config =
                 context.computeOnClient(
                         _ -> io.github.brainage04.brainagehud.util.ConfigUtils.getConfig());
-        context.runOnClient(_ -> setExtraOptions(config, true));
+        context.runOnClient(client -> setExtraOptions(client, config, true));
         context.waitTicks(3);
         context.takeScreenshot(picture + "-options");
         context.runOnClient(_ -> this.checkOverlaps(where + " with every line on", contents(1)));
-        context.runOnClient(_ -> setExtraOptions(config, false));
+        context.runOnClient(client -> setExtraOptions(client, config, false));
         context.waitTicks(3);
     }
 
     /** The options that add a line or widen one, all off by default. */
-    private static void setExtraOptions(final ModConfig config, final boolean on) {
+    private static void setExtraOptions(
+            final Minecraft client, final ModConfig config, final boolean on) {
+        // the true yaw only shows once the player has turned past a half turn
+        client.player.setYRot(client.player.getYRot() + (on ? WOUND_YAW : -WOUND_YAW));
+        config.armourInfoHudConfig.showItemNames = on;
+        config.armourInfoHudConfig.showMainHand = on;
         config.performanceHudConfig.showRamUsage = on;
         config.performanceHudConfig.showGpuUsage = on;
         config.performanceHudConfig.showGpuFrameTime = on;
@@ -356,7 +364,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkNudge(final ClientGameTestContext context) {
         context.setScreen(HudElementEditor::new);
         context.waitTicks(3);
-        final int[] tops = new int[3];
+        final int[] tops = new int[5];
         final CoreSettings network =
                 context.computeOnClient(
                         _ ->
@@ -372,7 +380,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
         for (int i = 1; i < tops.length; i++) {
             final int press = i;
-            context.getInput().pressKey(InputConstants.KEY_DOWN);
+            context.getInput().pressKey(i == 3 ? InputConstants.KEY_UP : InputConstants.KEY_DOWN);
             context.waitTicks(2);
             context.runOnClient(_ -> tops[press] = corners(network).top);
         }
@@ -381,10 +389,44 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     network.y = configured;
                     ((HudElementEditor) client.gui.screen()).onClose();
                 });
-        if (tops[0] <= configured || tops[1] != tops[0] + 1 || tops[2] != tops[0] + 2) {
+        context.waitTicks(2);
+        final int start = tops[0];
+        if (start <= configured
+                || tops[1] != start + 1
+                || tops[2] != start + 2
+                || tops[3] != start + 1
+                || tops[4] != start + 2) {
             this.faults.add(
-                    "The Network HUD, set to y %d, went from %d to %d and %d with two key presses"
-                            .formatted(configured, tops[0], tops[1], tops[2]));
+                    "The Network HUD, set to y %d, went to %s with down, down, up, down"
+                            .formatted(configured, Arrays.toString(tops)));
+        }
+        this.checkNudgeAgainstNeighbour(context, network, configured);
+    }
+
+    private void checkNudgeAgainstNeighbour(
+            final ClientGameTestContext context, final CoreSettings network, final int configured) {
+        context.setScreen(HudElementEditor::new);
+        context.waitTicks(3);
+        context.runOnClient(
+                client ->
+                        ((HudElementEditor) client.gui.screen()).selectedElementIndex =
+                                network.elementId);
+        final int start = context.computeOnClient(_ -> corners(network).top);
+        for (int key :
+                new int[] {InputConstants.KEY_UP, InputConstants.KEY_UP, InputConstants.KEY_DOWN}) {
+            context.getInput().pressKey(key);
+            context.waitTicks(2);
+        }
+        final int end = context.computeOnClient(_ -> corners(network).top);
+        context.runOnClient(
+                client -> {
+                    network.y = configured;
+                    ((HudElementEditor) client.gui.screen()).onClose();
+                });
+        if (end != start + 1) {
+            this.faults.add(
+                    "The Network HUD went from %d to %d with up, up, down against its neighbour"
+                            .formatted(start, end));
         }
     }
 
@@ -427,7 +469,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         return end[0];
     }
 
-    private void checkOverlaps(final String where, final List<Box> boxes) {
+    private void checkInsideScreen(final String where, final List<Box> boxes) {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         for (Box box : boxes) {
@@ -435,6 +477,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 this.faults.add("%s: %s leaves the screen".formatted(where, box));
             }
         }
+    }
+
+    private void checkOverlaps(final String where, final List<Box> boxes) {
+        final int width = HudRenderer.getScaledWidth();
+        final int height = HudRenderer.getScaledHeight();
+        this.checkInsideScreen(where, boxes);
         final int hotbarLeft = (width - HOTBAR_WIDTH) / 2;
         boxes.add(
                 new Box(

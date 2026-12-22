@@ -22,7 +22,8 @@ public final class FixedNumbers {
     public static final String WIDEST_PERCENTAGE = "100";
 
     private static final String MISSING = "-";
-    private static final Pattern NUMBER = Pattern.compile("[-+]?\\p{Nd}+(?:[.,\u066B]\\p{Nd}+)?");
+    private static final Pattern NUMBER =
+            Pattern.compile("[-+\u2212]?\\p{Nd}+(?:[.,\u066B]\\p{Nd}+)?");
 
     // assets/brainagehud/font/spacing.json: U+2000 is 1 pixel wide, U+2001 2, U+2002 4 and so on up
     // to U+2006, which is 64.
