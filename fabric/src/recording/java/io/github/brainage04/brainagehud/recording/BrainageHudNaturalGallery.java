@@ -20,6 +20,8 @@ import io.github.brainage04.minecraftmodconventions.NaturalGallery;
 import io.github.brainage04.minecraftmodconventions.ShowcaseStandard;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.SharedConstants;
@@ -27,6 +29,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -55,7 +58,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final GalleryView CHERRY_GROVE =
             new GalleryView(40.5D, 118.0D, -7.5D, 6.66866F, 1.4540625F);
     private static final GalleryView SAVANNA =
-            new GalleryView(-10.5D, 120.0D, -290.5D, 131.58163F, 4.374067F);
+            new GalleryView(-11.5D, 120.0D, -291.5D, 131.58163F, 4.374067F);
     private static final GalleryView RIVER =
             new GalleryView(-1291.5D, 63.0D, -1264.5D, 49.419395F, 15.661558F);
     private static final GalleryView BEACH =
@@ -68,6 +71,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int TERRAIN_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
     private static final int FISHING_TIMEOUT_TICKS = 150;
     private static final int SPRINT_TICKS = 14;
+    private static final int ITEM_LOG_TICKS = 12;
+    // FixedNumbers pads numbers with narrow spaces.
+    private static final Pattern PADDING = Pattern.compile("[\\p{Z}]+");
     private static final double MIN_SPRINT_STEP = 3.5D / SharedConstants.TICKS_PER_SECOND;
 
     private NaturalGallery gallery;
@@ -187,7 +193,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                 .vitals(20.0F, 17, 27, 0.65F, 0.0F),
                 effect(MobEffects.SPEED, 102, 1),
                 effect(MobEffects.REGENERATION, 38, 0));
+        context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
         setItemLog(true);
+        context.waitTicks(ITEM_LOG_TICKS);
         gallery.onServer(
                 viewer -> {
                     viewer.setHealth(18.0F);
@@ -196,7 +204,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     viewer.getInventory().setItem(14, new ItemStack(Items.CHERRY_LOG, 16));
                     viewer.getInventory().getItem(4).shrink(1);
                 });
-        context.waitTicks(12);
+        context.waitTicks(ITEM_LOG_TICKS);
         capture("01-hud-overview", CHERRY_GROVE);
         setItemLog(false);
     }
@@ -230,8 +238,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                         new ItemStack(Items.WATER_BUCKET))
                                 .backpack(new ItemStack(Items.ARROW, 54))
                                 .vitals(16.0F, 19, 14, 0.30F, 4.0F),
-                effect(MobEffects.SPEED, 135, 0),
-                effect(MobEffects.RESISTANCE, 48, 0));
+                effect(MobEffects.SPEED, 135, 0));
         final List<Waypoint> places =
                 gallery.server()
                         .computeOnServer(
@@ -254,6 +261,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                                         0x55FFFF)));
         showWaypoints(places);
         context.waitTicks(TERRAIN_TICKS);
+        context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+        gallery.onServer(viewer -> viewer.addEffect(effect(MobEffects.ABSORPTION, 48, 0)));
         context.getInput().holdKey(options -> options.keyUp);
         context.getInput().holdKey(options -> options.keySprint);
         try {
@@ -296,6 +305,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 name, new BlockPos(x, y, z), level.dimension().identifier().toString(), colour);
     }
 
+    private static String unpadded(final String text) {
+        return PADDING.matcher(text).replaceAll("");
+    }
+
     private void fish(
             final String shot,
             final GalleryView shore,
@@ -306,10 +319,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         context.getInput().pressKey(options -> options.keyUse);
         context.waitFor(
                 _ -> {
-                    final String lines = new FishingHud().getLines().toString();
-                    return lines.contains("Open water: yes")
-                            && lines.contains("Treasure: possible")
-                            && lines.contains(chances);
+                    final String lines = unpadded(new FishingHud().getLines().stream().map(Component::getString).collect(Collectors.joining("\n")));
+                    return lines.contains(unpadded("Open water: yes"))
+                            && lines.contains(unpadded("Treasure: possible"))
+                            && lines.contains(unpadded(chances));
                 },
                 FISHING_TIMEOUT_TICKS);
         capture(shot, shore);
