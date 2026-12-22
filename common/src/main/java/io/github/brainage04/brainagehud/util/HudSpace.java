@@ -409,7 +409,7 @@ public final class HudSpace {
     }
 
     public static Component leftOut(final int count) {
-        return Component.literal("+%d more".formatted(count));
+        return FixedNumbers.line("+%d more".formatted(count), "+99");
     }
 
     public static boolean isAnchoredToTop(final EnumElementAnchor anchor) {
