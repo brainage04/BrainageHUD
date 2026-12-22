@@ -567,7 +567,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "armour.fight",
                 "Armour Info HUD",
-                "Armour and both hands lose durability as you fight, and leave the list when they break",
+                "Durability of your armour and both hands. A broken item leaves the list",
                 () -> {
                     this.context.waitFor(
                             client -> client.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),
@@ -1342,7 +1342,6 @@ public final class BrainageHudShowcase {
         this.expect(element::getLines, text);
     }
 
-    /** Waits until the element shows a text, and fails the take if it never does. */
     private void expect(final Supplier<TextList> lines, final String text) {
         this.context.waitFor(
                 client -> lines.get().stream().anyMatch(line -> words(line).contains(text)),

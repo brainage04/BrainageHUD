@@ -15,7 +15,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.world.phys.Vec2;
 
-/** Finds the buttons and config rows of the film's screens, and clicks them. */
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 final class ScreenMouse {
     private static final int OPEN_TICKS = 2;
@@ -94,7 +93,6 @@ final class ScreenMouse {
         }
     }
 
-    /** Closes a category, so that the next one is within reach. */
     void collapse(final String name) {
         final SubCategoryListEntry category =
                 this.context.computeOnClient(
