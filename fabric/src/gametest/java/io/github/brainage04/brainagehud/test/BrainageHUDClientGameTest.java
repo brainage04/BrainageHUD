@@ -20,6 +20,7 @@ import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
@@ -73,6 +74,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     private static final int WORLD_CENTRE_MIN_SEARCH_RADIUS_PX = 8;
     private static final int WORLD_CENTRE_BEAM_MIN_CHANNEL = 150;
     private static final int WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE = 120;
+    private static final int WAYPOINT_LIST_TOP = 32;
+    private static final int WAYPOINT_ROW_HEIGHT = 24;
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -261,6 +264,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 .getFirst()
                                                 .removeAllEffects());
                         context.waitTicks(5);
+                        context.runOnClient(client -> assertStatusEffectHudHasNoBounds());
 
                         ClientGameTestRecorder.showStep(
                                 context,
@@ -402,6 +406,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         System.out.println(
                                 "[STDOUT]: Chat feedback screenshot: "
                                         + context.takeScreenshot("chat-feedback"));
+                        exerciseWaypointDeleteKey(context);
                         exerciseWaypointCommands(context);
 
                         ClientGameTestRecorder.showStep(
@@ -1314,7 +1319,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                         + label
                                         + " button to be "
                                         + (active ? "active" : "inactive")
-                                        + " with the World Centre selected.");
+                                        + ".");
                     }
                 });
     }
@@ -1564,5 +1569,73 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     private static ResourceKey<Enchantment> enchantmentKey(final String enchantmentId) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
+    }
+
+    private static void assertStatusEffectHudHasNoBounds() {
+        final CoreSettings settings = ConfigUtils.getConfig().statusEffectHudConfig.coreSettings;
+        final ElementCorners corners =
+                HudElementEditor.CORE_SETTINGS_ELEMENTS.get(settings.elementId).corners;
+        if (corners.right != -1 || corners.bottom != -1) {
+            throw new AssertionError(
+                    "The Status Effect HUD kept its bounds after the last effect ended.");
+        }
+    }
+
+    private static void exerciseWaypointDeleteKey(final ClientGameTestContext context) {
+        ClientGameTestRecorder.showStep(
+                context,
+                "waypoint-delete-key",
+                "Delete a waypoint",
+                "The Delete key leaves the built-in World Centre alone and removes the selected waypoint.");
+        context.getInput().pressKey(KeyMapping.get("key.brainagehud.manageWaypoints"));
+        context.waitForScreen(WaypointsScreen.class);
+        context.waitTicks(5);
+        clickWaypointRow(context, 0);
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(40);
+        context.runOnClient(client -> assertButtons(client, Map.of("Hide", true)));
+        assertWaypointNames(context, List.of("Waypoint 1"));
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+        context.getInput().pressKey(KeyMapping.get("key.brainagehud.createWaypoint"));
+        context.waitTicks(5);
+        context.getInput().pressKey(KeyMapping.get("key.brainagehud.manageWaypoints"));
+        context.waitForScreen(WaypointsScreen.class);
+        context.waitTicks(20);
+        assertWaypointNames(context, List.of("Waypoint 1", "Waypoint 2"));
+        clickWaypointRow(context, 2);
+        context.runOnClient(client -> assertButtons(client, Map.of("Delete", true)));
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(40);
+        context.runOnClient(client -> assertButtons(client, Map.of("Delete", false)));
+        assertWaypointNames(context, List.of("Waypoint 1"));
+
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(5);
+        assertWaypointNames(context, List.of("Waypoint 1"));
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+    }
+
+    private static void clickWaypointRow(final ClientGameTestContext context, final int row) {
+        clickAt(
+                context,
+                context.computeOnClient(client -> client.getWindow().getGuiScaledWidth() / 2),
+                WAYPOINT_LIST_TOP + WAYPOINT_ROW_HEIGHT * row + WAYPOINT_ROW_HEIGHT / 2);
+    }
+
+    private static void assertWaypointNames(
+            final ClientGameTestContext context, final List<String> expected) {
+        final List<String> names =
+                context.computeOnClient(
+                        client ->
+                                WaypointStore.current().orElseThrow().stream()
+                                        .map(waypoint -> waypoint.name)
+                                        .toList());
+        if (!names.equals(expected)) {
+            throw new AssertionError(
+                    "Expected the waypoints " + expected + ", but they are " + names + ".");
+        }
     }
 }
