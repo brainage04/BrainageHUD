@@ -93,6 +93,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     window.setWindowed(854, 480);
                     SDLVideo.SDL_SetWindowPosition(window.handle(), 0, 0);
                     client.options.fullscreen().set(false);
+                    // film-setting: the checks run at GUI scale 1, outside recordings
                     client.options.guiScale().set(1);
                     client.resizeGui();
                 });

@@ -75,6 +75,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         if (size.length > 2) {
                             context.runOnClient(
                                     client -> {
+                                        // film-setting: the size the film records at, checked outside recordings
                                         client.options.guiScale().set(size[2]);
                                         client.resizeGui();
                                     });
@@ -106,6 +107,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     context.getInput().resizeWindow(original[0], original[1]);
                     context.runOnClient(
                             client -> {
+                                // film-setting: restores the scale after the resize check
                                 client.options.guiScale().set(originalScale);
                                 client.resizeGui();
                             });
