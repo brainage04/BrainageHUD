@@ -35,7 +35,7 @@ import net.minecraft.util.FormattedCharSequence;
  * element or the hotbar, no box or label moves while only numbers change, and the HUD editor's own
  * text and buttons stay clear of the elements. Every fault of a run is reported together.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private record GuiSize(int windowWidth, int windowHeight, int scale) {}
 
