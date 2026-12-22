@@ -73,6 +73,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     private static final int WORLD_CENTRE_MIN_SEARCH_RADIUS_PX = 8;
     private static final int WORLD_CENTRE_BEAM_MIN_CHANNEL = 150;
     private static final int WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE = 120;
+    private static final int WAYPOINT_LIST_TOP = 32;
+    private static final int WAYPOINT_ROW_HEIGHT = 24;
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -342,6 +344,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Expected Show on the World Centre to turn Show World Centre back on.");
                                     }
                                 });
+                        if (!ClientGameTestRecordingSession.isEnabled()) {
+                            exerciseWaypointDeleteKey(context);
+                        }
                         context.runOnClient(client -> client.gui.setScreen(null));
                         context.waitTicks(20);
 
@@ -1314,7 +1319,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                         + label
                                         + " button to be "
                                         + (active ? "active" : "inactive")
-                                        + " with the World Centre selected.");
+                                        + ".");
                     }
                 });
     }
@@ -1564,5 +1569,131 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     private static ResourceKey<Enchantment> enchantmentKey(final String enchantmentId) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
+    }
+
+    private static void exerciseWaypointDeleteKey(final ClientGameTestContext context) {
+        final String deleteTarget = "Delete Key Target";
+        final String editBoxTarget = "EditBox Target";
+        context.runOnClient(
+                client -> {
+                    client.gui.setScreen(null);
+                    WaypointActions.create(deleteTarget, new BlockPos(5, 6, 7));
+                    client.gui.setScreen(new WaypointsScreen(null));
+                });
+        context.waitForScreen(WaypointsScreen.class);
+        context.waitTicks(5);
+        clickWaypointRow(context, 0);
+        context.runOnClient(
+                client ->
+                        assertButtons(
+                                client, Map.of("Delete", false, "Edit", false, "Hide", true)));
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(5);
+        context.runOnClient(client -> assertButtons(client, Map.of("Delete", false, "Hide", true)));
+        clickWaypointRow(context, 2);
+        context.runOnClient(client -> assertButtons(client, Map.of("Delete", true)));
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(5);
+        context.runOnClient(
+                client -> {
+                    if (hasWaypoint(deleteTarget)) {
+                        throw new AssertionError(
+                                "Expected the Delete key to remove "
+                                        + deleteTarget
+                                        + ", but it is still saved.");
+                    }
+                    if (!hasWaypoint("Waypoint 1")) {
+                        throw new AssertionError(
+                                "The Delete key removed a waypoint other than the selected one.");
+                    }
+                    assertButtons(client, Map.of("Delete", false));
+                });
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(5);
+        context.runOnClient(
+                client -> {
+                    if (!hasWaypoint("Waypoint 1")) {
+                        throw new AssertionError(
+                                "Pressing Delete with no selection removed a waypoint.");
+                    }
+                });
+
+        context.runOnClient(
+                client -> {
+                    client.gui.setScreen(null);
+                    WaypointActions.create(editBoxTarget, new BlockPos(8, 9, 10));
+                    client.gui.setScreen(new EditBoxWaypointsScreen());
+                });
+        context.waitForScreen(EditBoxWaypointsScreen.class);
+        context.waitTicks(5);
+        clickWaypointRow(context, 2);
+        context.runOnClient(
+                client -> {
+                    final EditBoxWaypointsScreen screen =
+                            (EditBoxWaypointsScreen) client.gui.screen();
+                    screen.field.setValue("abc");
+                    screen.field.moveCursorTo(0, false);
+                    screen.setFocused(screen.field);
+                    assertButtons(client, Map.of("Delete", true));
+                });
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(5);
+        context.runOnClient(
+                client -> {
+                    final EditBoxWaypointsScreen screen =
+                            (EditBoxWaypointsScreen) client.gui.screen();
+                    if (!"bc".equals(screen.field.getValue())) {
+                        throw new AssertionError(
+                                "Expected the focused text box to consume Delete, but its value is \""
+                                        + screen.field.getValue()
+                                        + "\".");
+                    }
+                    if (!hasWaypoint(editBoxTarget)) {
+                        throw new AssertionError(
+                                "Pressing Delete while a text box was focused deleted "
+                                        + editBoxTarget
+                                        + ".");
+                    }
+                    WaypointActions.remove(editBoxTarget);
+                    client.gui.setScreen(null);
+                });
+        context.waitTicks(5);
+    }
+
+    private static void clickWaypointRow(final ClientGameTestContext context, final int row) {
+        clickAt(
+                context,
+                context.computeOnClient(client -> client.getWindow().getGuiScaledWidth() / 2),
+                WAYPOINT_LIST_TOP + WAYPOINT_ROW_HEIGHT * row + WAYPOINT_ROW_HEIGHT / 2);
+    }
+
+    private static boolean hasWaypoint(final String name) {
+        return WaypointStore.current()
+                .map(
+                        waypoints ->
+                                waypoints.stream().anyMatch(waypoint -> waypoint.name.equals(name)))
+                .orElse(false);
+    }
+
+    private static final class EditBoxWaypointsScreen extends WaypointsScreen {
+        private EditBox field;
+
+        private EditBoxWaypointsScreen() {
+            super(null);
+        }
+
+        @Override
+        protected void init() {
+            super.init();
+            this.field =
+                    this.addRenderableWidget(
+                            new EditBox(
+                                    this.font,
+                                    10,
+                                    10,
+                                    100,
+                                    20,
+                                    Component.literal("Edit box focus check")));
+        }
     }
 }
