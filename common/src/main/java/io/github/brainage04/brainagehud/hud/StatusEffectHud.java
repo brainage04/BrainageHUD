@@ -64,12 +64,9 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         final Font renderer = Minecraft.getInstance().font;
         final StatusEffectHudConfig config = this.getElementConfig();
         final List<MobEffectInstance> effects = getSortedEffects(player);
-        if (!config.showIcons) {
+        if (!config.showIcons || effects.isEmpty()) {
             HudRenderer.renderElement(
                     renderer, drawContext, this.getLines(player, effects), config.coreSettings);
-            return;
-        }
-        if (effects.isEmpty()) {
             return;
         }
 

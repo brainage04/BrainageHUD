@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -144,6 +146,14 @@ public class WaypointsScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(final KeyEvent event) {
+        if (event.key() == InputConstants.KEY_DELETE && this.deleteSelected()) {
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
     public void onClose() {
         minecraft.gui.setScreen(this.parent);
     }
@@ -177,15 +187,16 @@ public class WaypointsScreen extends Screen {
         this.updateButtons();
     }
 
-    private void deleteSelected() {
+    private boolean deleteSelected() {
         final WaypointEntry entry = this.list.getSelected();
         if (entry == null || entry.builtIn) {
-            return;
+            return false;
         }
 
         WaypointActions.remove(entry.waypoint.name);
         this.list.remove(entry);
         this.updateButtons();
+        return true;
     }
 
     private void updateButtons() {

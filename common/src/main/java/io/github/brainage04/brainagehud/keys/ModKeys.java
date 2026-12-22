@@ -9,13 +9,20 @@ import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * BrainageHUD's keys, listed under its own category: Create Waypoint and Manage Waypoints (B and U
@@ -89,17 +96,32 @@ public final class ModKeys {
                         case OFFHAND -> "Off hand";
                         case null, default -> "Slot " + slot;
                     };
-            String line =
-                    "%s: %d × %s"
-                            .formatted(
-                                    where,
-                                    stack.getCount(),
-                                    BuiltInRegistries.ITEM.getKey(stack.getItem()));
-            if (!stack.getComponentsPatch().isEmpty()) {
-                line += " " + stack.getComponentsPatch();
-            }
-            ChatFeedback.detail(line);
+            ChatFeedback.detail(
+                    Component.empty()
+                            .append(Component.literal(where + ": ").withStyle(ChatFormatting.GRAY))
+                            .append("%d × ".formatted(stack.getCount()))
+                            .append(stack.getDisplayName())
+                            .append(enchantments(stack, player)));
         }
+    }
+
+    private static Component enchantments(final ItemStack stack, final LocalPlayer player) {
+        final Item.TooltipContext context = Item.TooltipContext.of(player.level());
+        final TooltipDisplay display =
+                stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+        final List<Component> names = new ArrayList<>();
+        stack.addToTooltip(
+                DataComponents.ENCHANTMENTS, context, display, names::add, TooltipFlag.NORMAL);
+        stack.addToTooltip(
+                DataComponents.STORED_ENCHANTMENTS,
+                context,
+                display,
+                names::add,
+                TooltipFlag.NORMAL);
+        return names.isEmpty()
+                ? Component.empty()
+                : Component.literal(" ")
+                        .append(ComponentUtils.formatList(names, Component.literal(", ")));
     }
 
     private static KeyMapping key(
