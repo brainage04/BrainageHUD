@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
@@ -88,6 +89,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int SPAWNED_ENTITIES = 10;
 
+    private static final int LOG_PADDING = 4;
     private static final String EVERY_ELEMENT = "every element";
 
     // ChatComponent.java:47, 148, 416-428 and ChatScreen.java:275 (26.3), at the default options.
@@ -168,6 +170,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
                         this.checkClicksPerSecond(context);
+                        this.checkNudge(context);
                     } finally {
                         context.runOnClient(
                                 _ -> {
@@ -231,8 +234,17 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     this.checkChat(where);
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
                         final List<Box> boxes = contents(0);
-                        // the log's own backdrop may reach into the padding of the next one
-                        boxes.removeIf(box -> box.name.equals("Item Log HUD"));
+                        // the log's lower padding may reach into the next element's
+                        boxes.replaceAll(
+                                box ->
+                                        box.name.equals("Item Log HUD")
+                                                ? new Box(
+                                                        box.name,
+                                                        box.left,
+                                                        box.top,
+                                                        box.right,
+                                                        box.bottom - LOG_PADDING)
+                                                : box);
                         this.checkOverlaps(where + " with backdrops", boxes);
                     }
                 });
@@ -338,6 +350,42 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         this.checkStillness("the next block and the last hour of an effect", before, after);
         context.runOnClient(
                 _ -> this.checkOverlaps(shown + " while looking at a block", contents(1)));
+    }
+
+    /** The Network HUD is drawn below the Performance HUD, and one key press moves it one unit. */
+    private void checkNudge(final ClientGameTestContext context) {
+        context.setScreen(HudElementEditor::new);
+        context.waitTicks(3);
+        final int[] tops = new int[3];
+        final CoreSettings network =
+                context.computeOnClient(
+                        _ ->
+                                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                                        .networkHudConfig
+                                        .coreSettings);
+        final int configured = context.computeOnClient(_ -> network.y);
+        context.runOnClient(
+                client -> {
+                    tops[0] = corners(network).top;
+                    ((HudElementEditor) client.gui.screen()).selectedElementIndex =
+                            network.elementId;
+                });
+        for (int i = 1; i < tops.length; i++) {
+            final int press = i;
+            context.getInput().pressKey(InputConstants.KEY_DOWN);
+            context.waitTicks(2);
+            context.runOnClient(_ -> tops[press] = corners(network).top);
+        }
+        context.runOnClient(
+                client -> {
+                    network.y = configured;
+                    ((HudElementEditor) client.gui.screen()).onClose();
+                });
+        if (tops[0] <= configured || tops[1] != tops[0] + 1 || tops[2] != tops[0] + 2) {
+            this.faults.add(
+                    "The Network HUD, set to y %d, went from %d to %d and %d with two key presses"
+                            .formatted(configured, tops[0], tops[1], tops[2]));
+        }
     }
 
     private void checkClicksPerSecond(final ClientGameTestContext context) {

@@ -296,6 +296,18 @@ public final class HudSpace {
                 : freeTop - top;
     }
 
+    /** How far below its own position an element was last drawn. */
+    public static int drawnShift(final CoreSettingsElement element) {
+        final CoreSettings coreSettings = element.coreSettings;
+        if (!isAnchoredToTop(coreSettings.elementAnchor)
+                || element.corners.right <= element.corners.left) {
+            return 0;
+        }
+        final int top =
+                HudRenderer.getPosY(coreSettings, 0) - HudRendererLib.getPadding(coreSettings) * 2;
+        return Math.max(0, element.corners.top - top);
+    }
+
     /** The width of the widest line and the height of the first {@code leastLines} lines. */
     public static IYieldingHudElement.Size textSize(
             final CoreSettings coreSettings, final TextList lines, final int leastLines) {

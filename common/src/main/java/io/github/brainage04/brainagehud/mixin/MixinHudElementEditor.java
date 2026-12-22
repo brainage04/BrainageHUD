@@ -1,7 +1,10 @@
 package io.github.brainage04.brainagehud.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettingsIdAssigner;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
@@ -9,6 +12,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Keeps the editor's own text and buttons off the elements: the help is the tooltip of a Help
@@ -38,7 +44,11 @@ abstract class MixinHudElementEditor extends Screen {
     @Shadow @Final public Button button1;
     @Shadow @Final public Button button2;
 
+    @Shadow public int selectedElementIndex;
+    @Shadow public double selectedElementY;
+
     @Unique private Button brainagehud$helpButton;
+    @Unique private boolean brainagehud$startsWhereDrawn;
 
     private MixinHudElementEditor(final Component title) {
         super(title);
@@ -65,6 +75,42 @@ abstract class MixinHudElementEditor extends Screen {
                                         brainagehud$HELP_BUTTON_WIDTH,
                                         Button.DEFAULT_HEIGHT)
                                 .build());
+    }
+
+    @Inject(method = "mouseClicked", at = @At("HEAD"))
+    private void mouseClicked$newSelection(
+            final MouseButtonEvent event,
+            final boolean doubleClick,
+            final CallbackInfoReturnable<Boolean> cir) {
+        this.brainagehud$startsWhereDrawn = false;
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"))
+    private void keyPressed$beforeAnchorChange(
+            final KeyEvent event, final CallbackInfoReturnable<Boolean> cir) {
+        if (event.key() == InputConstants.KEY_SPACE
+                && this.selectedElementIndex != CoreSettingsIdAssigner.INVALID_ID) {
+            this.brainagehud$startWhereDrawn();
+        }
+    }
+
+    @Inject(method = "updateElementPosition", at = @At("HEAD"))
+    private void updateElementPosition$beforeMove(
+            final int deltaX, final int deltaY, final CallbackInfo ci) {
+        this.brainagehud$startWhereDrawn();
+    }
+
+    /** An element that yielded to another moves from where it is drawn, not from its setting. */
+    @Unique
+    private void brainagehud$startWhereDrawn() {
+        if (!this.brainagehud$startsWhereDrawn) {
+            this.brainagehud$startsWhereDrawn = true;
+            final CoreSettingsElement element =
+                    HudElementEditor.CORE_SETTINGS_ELEMENTS.get(this.selectedElementIndex);
+            final int shift = HudSpace.drawnShift(element);
+            element.coreSettings.y += shift;
+            this.selectedElementY += shift;
+        }
     }
 
     @Redirect(

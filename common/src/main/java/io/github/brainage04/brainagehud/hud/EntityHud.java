@@ -46,8 +46,17 @@ public class EntityHud
         }
     }
 
+    /** What {@link #size} counted, so that a frame goes through the entities once. */
+    private TextList counted;
+
     @Override
     public TextList getLines() {
+        final TextList lines = this.counted == null ? this.count() : this.counted;
+        this.counted = null;
+        return HudSpace.linesAboveNext(this.getElementConfig().coreSettings, lines);
+    }
+
+    private TextList count() {
         final TextList lines = new TextList();
         final ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
@@ -73,7 +82,7 @@ public class EntityHud
         this.addGroup(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
         this.addGroup(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
         this.addGroup(lines, counts, EnumGroup.OTHERS, config.showOthers);
-        return HudSpace.linesAboveNext(config.coreSettings, lines);
+        return lines;
     }
 
     private void addGroup(
@@ -93,8 +102,8 @@ public class EntityHud
 
     @Override
     public Size size() {
-        final TextList lines = this.getLines();
-        return HudSpace.textSize(this.getElementConfig().coreSettings, lines, 2);
+        this.counted = this.count();
+        return HudSpace.textSize(this.getElementConfig().coreSettings, this.counted, 2);
     }
 
     @Override
