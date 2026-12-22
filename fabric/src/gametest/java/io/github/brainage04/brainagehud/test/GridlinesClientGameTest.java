@@ -6,8 +6,8 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.Window;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,9 +27,9 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
  * Checks the waypoint screens' rows: the four action buttons share one width, one row and one gap,
  * and the row is centred on the Done button; the edit screen's fields share one left edge and one
  * width, and its Save and Cancel pair spans the same edges with one width and one gap. Both screens
- * are checked at the default size in every run, and at the 320-unit floor and a large size outside
- * recordings. When {@value #DIRECTORY_ENV} names a directory, it also writes each screen's geometry
- * and a screenshot there, so a guide-line overlay can be drawn from the layout the game computed.
+ * are checked at the default size, at the 320-unit floor, at a large size and at the film's size.
+ * When {@value #DIRECTORY_ENV} names a directory, it also writes each screen's geometry and a
+ * screenshot there, so a guide-line overlay can be drawn from the layout the game computed.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class GridlinesClientGameTest implements FabricClientGameTest {
@@ -42,6 +42,9 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (GameTestRecorderEnvironment.isFilm()) {
+            return;
+        }
         final String directory = System.getenv(DIRECTORY_ENV);
         final String name = directory == null ? "" : directory.strip();
         final Path output = name.isEmpty() ? null : Path.of(name);
@@ -62,49 +65,51 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                             });
                     final int originalScale =
                             context.computeOnClient(client -> client.options.guiScale().get());
-                    // The default size is checked in every run, recording or not.
                     openBothScreens(context, output, true);
-                    // Resizing crops a recording (docs/DEVELOPMENT.md:23), so the other sizes run
-                    // outside one.
-                    if (!ClientGameTestRecordingSession.isEnabled()) {
-                        for (int[] size :
-                                new int[][] {
-                                    {Window.MIN_WINDOW_WIDTH, Window.MIN_WINDOW_HEIGHT}, {1280, 720}
-                                }) {
-                            context.getInput().resizeWindow(size[0], size[1]);
-                            context.waitTicks(5);
-                            // The narrow case only proves anything if the GUI really is at the
-                            // floor.
-                            if (size[0] == Window.MIN_WINDOW_WIDTH) {
-                                final int guiWidth =
-                                        context.computeOnClient(
-                                                client ->
-                                                        client.gui.screen() == null
-                                                                ? client.getWindow()
-                                                                        .getGuiScaledWidth()
-                                                                : client.gui.screen().width);
-                                if (guiWidth != Window.MIN_WINDOW_WIDTH) {
-                                    throw new AssertionError(
-                                            "The "
-                                                    + size[0]
-                                                    + "x"
-                                                    + size[1]
-                                                    + " window gives a "
-                                                    + guiWidth
-                                                    + "-unit GUI, so the narrow case is not narrow");
-                                }
-                            }
-                            openBothScreens(context, output, false);
+                    for (int[] size :
+                            new int[][] {
+                                {Window.MIN_WINDOW_WIDTH, Window.MIN_WINDOW_HEIGHT},
+                                {1280, 720},
+                                {1920, 1080, 2}
+                            }) {
+                        if (size.length > 2) {
+                            context.runOnClient(
+                                    client -> {
+                                        client.options.guiScale().set(size[2]);
+                                        client.resizeGui();
+                                    });
                         }
-                        context.getInput().resizeWindow(original[0], original[1]);
-                        context.runOnClient(
-                                client -> {
-                                    // film-setting: restores the scale after the resize
-                                    client.options.guiScale().set(originalScale);
-                                    client.resizeGui();
-                                });
+                        context.getInput().resizeWindow(size[0], size[1]);
                         context.waitTicks(5);
+                        // The narrow case only proves anything if the GUI really is at the
+                        // floor.
+                        if (size[0] == Window.MIN_WINDOW_WIDTH) {
+                            final int guiWidth =
+                                    context.computeOnClient(
+                                            client ->
+                                                    client.gui.screen() == null
+                                                            ? client.getWindow().getGuiScaledWidth()
+                                                            : client.gui.screen().width);
+                            if (guiWidth != Window.MIN_WINDOW_WIDTH) {
+                                throw new AssertionError(
+                                        "The "
+                                                + size[0]
+                                                + "x"
+                                                + size[1]
+                                                + " window gives a "
+                                                + guiWidth
+                                                + "-unit GUI, so the narrow case is not narrow");
+                            }
+                        }
+                        openBothScreens(context, output, false);
                     }
+                    context.getInput().resizeWindow(original[0], original[1]);
+                    context.runOnClient(
+                            client -> {
+                                client.options.guiScale().set(originalScale);
+                                client.resizeGui();
+                            });
+                    context.waitTicks(5);
                 });
     }
 

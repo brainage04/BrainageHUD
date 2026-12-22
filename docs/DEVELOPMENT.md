@@ -6,9 +6,8 @@ The client-only mod has unit tests in `fabric/src/test` and a Fabric production 
 
 ## Recordings
 
-Recordings use a 1920x1080 window at GUI scale 2. The recorded scenes differ from a plain run in these ways:
+A recorded run films `BrainageHudShowcase` (in `fabric/src/recording`) and skips the checks of the client GameTests. A plain run does the opposite.
 
-- The fixture moves HUDs clear of the title card and restores their settings afterwards
-- Command scenes expand chat and label the exact command, so long enchantment lists stay visible
-- The lighting scene hides the Reach HUD and waypoint labels, so its brightness measurement samples terrain and not overlaid text
-- Window-resize checks and large diagnostic screenshots run only outside recordings, so resizing does not crop the video
+- The film uses GUI scale 2, one below the recording standard, so several HUD elements and the config editor fit on the screen
+- The HUD elements start below the stopwatch in the top left corner, and the mod's own Keystrokes HUD replaces the recorder's key overlay
+- The scenery is `brainagehud-scenery.mcfunction` in `fabric/src/recording/resources`, which runs before the player joins
