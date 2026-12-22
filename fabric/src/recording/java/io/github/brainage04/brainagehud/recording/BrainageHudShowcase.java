@@ -35,6 +35,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
@@ -106,6 +107,8 @@ public final class BrainageHudShowcase {
     private static final String SCENERY = "/brainagehud-scenery.mcfunction";
     private static final int GROUND = -60;
     private static final int GUI_SCALE = 2;
+    private static final int FILM_WIDTH = 1920;
+    private static final int FILM_HEIGHT = 1080;
     private static final int RENDER_DISTANCE = 12;
     private static final int LOADED_CHUNKS = 10;
 
@@ -160,7 +163,6 @@ public final class BrainageHudShowcase {
     private static final int SLOW_TICK_RATE = 12;
     private static final String TPS = "TPS: ";
     private static final double SWORD_REACH = 2.8D;
-    private static final double LOOK_REACH = 3.0D;
     private static final double HUSK_START = 7.0D;
 
     private static final int INVENTORY_WIDTH = 176;
@@ -208,6 +210,9 @@ public final class BrainageHudShowcase {
     }
 
     private static void filmOnServer(final ClientGameTestContext context) {
+        if (!ClientGameTestRecordingSession.isEnabled()) {
+            context.getInput().resizeWindow(FILM_WIDTH, FILM_HEIGHT);
+        }
         final Properties properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
         properties.setProperty("difficulty", "normal");
@@ -437,7 +442,7 @@ public final class BrainageHudShowcase {
                     this.spawn(EntityTypes.COD, MOBS.add(1.8D, 0.0D, 2.5D));
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.spawn(EntityTypes.COW, MOBS.add(-0.2D, 0.0D, 3.0D));
-                    this.aimAt(EntityTypes.COW, LOOK_REACH);
+                    this.aimAt(EntityTypes.COW, ClientGameTestPlayerActions.VANILLA_ENTITY_REACH);
                     this.expect(new ReachHud(), "Cow");
                     this.rest(16);
                     this.click(options -> options.keyHotbarSlots[2]);
@@ -1029,7 +1034,6 @@ public final class BrainageHudShowcase {
         this.context.runOnClient(client -> client.gui.setScreen(null));
     }
 
-    /** Empties the scene and stands the player at {@code stand}, holding its first item. */
     private void arrange(final Vec3 stand, final float yaw, final Consumer<ServerPlayer> equip) {
         this.server.runOnServer(
                 minecraftServer -> {
@@ -1058,7 +1062,6 @@ public final class BrainageHudShowcase {
         ClientGameTestWaits.waitForRenderSettled(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
     }
 
-    /** Turns every element off but the date, the keystrokes and these, between two stages. */
     private void showOnly(final CoreSettings... shown) {
         this.context.runOnClient(
                 client -> {
