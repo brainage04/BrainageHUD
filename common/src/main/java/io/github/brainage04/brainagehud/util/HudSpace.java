@@ -27,8 +27,11 @@ import net.minecraft.network.chat.Component;
 public final class HudSpace {
     static final int ELEMENT_GAP = 4;
 
-    /** Below this much room an element that wraps its text is better left out than squeezed. */
-    public static final int MIN_TEXT_WIDTH = 64;
+    /**
+     * Below this much room an element that wraps its text is better left out than squeezed. Enchant
+     * Info has just enough next to the date in a GUI of 427x240 with a scoreboard.
+     */
+    public static final int MIN_TEXT_WIDTH = 60;
 
     /** Returned by {@code widthForLines} in {@link #fit} to stop without another rebuild. */
     public static final int STOP_FIT = -1;
