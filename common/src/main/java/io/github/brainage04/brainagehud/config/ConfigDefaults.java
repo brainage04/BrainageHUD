@@ -14,7 +14,7 @@ public final class ConfigDefaults {
     public static final int ENTITY_HUD_DEFAULT_Y = 139;
 
     public static final int FISHING_HUD_DEFAULT_X = 0;
-    public static final int FISHING_HUD_DEFAULT_Y = 62;
+    public static final int FISHING_HUD_DEFAULT_Y = 56;
 
     public static final int FOOD_HUD_DEFAULT_X = -5;
     public static final int FOOD_HUD_DEFAULT_Y = 139;
@@ -44,7 +44,7 @@ public final class ConfigDefaults {
     public static final int PROJECTILE_HUD_DEFAULT_Y = -5;
 
     public static final int REACH_HUD_DEFAULT_X = 0;
-    public static final int REACH_HUD_DEFAULT_Y = 30;
+    public static final int REACH_HUD_DEFAULT_Y = 26;
 
     public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
     public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 99;

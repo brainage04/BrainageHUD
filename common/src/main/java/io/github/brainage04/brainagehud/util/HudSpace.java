@@ -388,7 +388,8 @@ public final class HudSpace {
      * The lines that fit above the next element, where the last one says how many are left out. The
      * first line and that count always stay.
      */
-    public static TextList linesAboveNext(final CoreSettings coreSettings, final NumberLines lines) {
+    public static TextList linesAboveNext(
+            final CoreSettings coreSettings, final NumberLines lines) {
         final Font font = Minecraft.getInstance().font;
         final TextList all = lines.build();
         final int padding = HudRendererLib.getPadding(coreSettings);
