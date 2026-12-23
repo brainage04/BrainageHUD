@@ -228,6 +228,11 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     public ItemLogHudConfig getElementConfig() {
         return getConfig().itemLogHudConfig;
     }

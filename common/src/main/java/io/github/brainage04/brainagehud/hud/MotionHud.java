@@ -97,6 +97,11 @@ public class MotionHud
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     public MotionHudConfig getElementConfig() {
         return getConfig().motionHudConfig;
     }

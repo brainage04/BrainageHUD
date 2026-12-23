@@ -77,6 +77,11 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     public ToggleSprintHudConfig getElementConfig() {
         return getConfig().toggleSprintHudConfig;
     }

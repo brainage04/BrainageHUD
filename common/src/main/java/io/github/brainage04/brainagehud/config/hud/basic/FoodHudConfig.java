@@ -5,7 +5,6 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -18,8 +17,7 @@ public class FoodHudConfig implements ICoreSettingsContainer {
                     ConfigDefaults.LIST_STACK_DEFAULT_X,
                     ConfigDefaults.LIST_STACK_DEFAULT_Y,
                     EnumElementAnchor.BOTTOM_RIGHT,
-                    EnumNumberSpacingOverride.SPACES,
-                    EnumTextAlignmentOverride.EDGES);
+                    EnumNumberSpacingOverride.SPACES);
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 

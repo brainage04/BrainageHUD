@@ -5,8 +5,6 @@ import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -18,9 +16,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,
-                    EnumElementAnchor.BOTTOM,
-                    EnumNumberSpacingOverride.GLOBAL,
-                    EnumTextAlignmentOverride.EDGES);
+                    EnumElementAnchor.BOTTOM);
 
     public boolean showArmour = true;
     public boolean showMainHand = false;

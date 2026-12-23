@@ -19,6 +19,11 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
     NumberLines allLines();
 
     @Override
+    default boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     default TextList getLines() {
         final NumberLines lines = this.allLines();
         if (lines.size() == 0) {

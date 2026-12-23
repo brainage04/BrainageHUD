@@ -334,6 +334,11 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     public ArmourInfoHudConfig getElementConfig() {
         return getConfig().armourInfoHudConfig;
     }

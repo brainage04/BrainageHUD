@@ -234,6 +234,11 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
     public PositionHudConfig getElementConfig() {
         return getConfig().positionHudConfig;
     }
