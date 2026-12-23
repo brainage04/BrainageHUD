@@ -50,7 +50,7 @@ public final class BrainageHUD {
 
         HudRendererLib.registerHudElement(new DateTimeHud());
         HudRendererLib.registerHudElement(new FishingHud());
-        // a list needs the sizes of those below it, so the lowest one comes first
+        // the lowest list measures the others, so it comes first
         HudRendererLib.registerHudElement(new ProjectileHud());
         HudRendererLib.registerHudElement(new FoodHud());
         HudRendererLib.registerHudElement(new EntityHud());

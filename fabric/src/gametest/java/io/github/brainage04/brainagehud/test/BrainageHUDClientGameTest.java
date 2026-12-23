@@ -243,6 +243,17 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                     libraryConfig().showVanillaStatusEffects = false;
                                 });
                         context.waitTicks(40);
+                        context.runOnClient(
+                                _ -> {
+                                    final CoreSettings keys =
+                                            ConfigUtils.getConfig()
+                                                    .keystrokesHudConfig
+                                                    .coreSettings;
+                                    if (keys.shiftX != 0 || keys.shiftY != 0) {
+                                        throw new AssertionError(
+                                                "Effects hidden by the library still move the keys");
+                                    }
+                                });
                         System.out.println(
                                 "[STDOUT]: Vanilla status effects hidden screenshot: "
                                         + context.takeScreenshot("vanilla-status-effects-hidden"));

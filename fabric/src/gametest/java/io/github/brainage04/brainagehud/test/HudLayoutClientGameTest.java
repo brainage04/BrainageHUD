@@ -670,6 +670,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("effect give @a minecraft:luck infinite");
         commands.accept("effect give @a minecraft:unluck infinite");
         this.checkClear(context, where + " with effects", 0, false);
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = true);
         for (int i = 0; i < BOSSES; i++) {
             commands.accept("bossbar add layout:" + i + " \"Boss\"");
             commands.accept("bossbar set layout:" + i + " players @a");
@@ -683,11 +684,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             commands.accept("scoreboard players set Player_" + (char) ('A' + i) + " layout 100");
         }
         commands.accept("scoreboard objectives setdisplay sidebar layout");
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = false);
         this.checkClear(context, where + " with everything", BOSSES, true);
         context.takeScreenshot(picture + "-vanilla-hud");
         for (int i = 0; i < BOSSES; i++) {
             commands.accept("bossbar remove layout:" + i);
         }
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = true);
         this.checkClear(context, where + " with a scoreboard", 0, true);
         commands.accept("scoreboard objectives remove layout");
         context.runOnClient(_ -> effects.hideVanillaStatusEffects = hides);
@@ -777,8 +780,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         final List<Box> boxes = new ArrayList<>();
-        boxes.add(new Box("the good effects", width - 50, 1, width - 1, 25));
-        boxes.add(new Box("the bad effect", width - 25, 27, width - 1, 51));
+        final boolean hidesEffects =
+                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                        .statusEffectHudConfig
+                        .hideVanillaStatusEffects;
+        if (!hidesEffects) {
+            boxes.add(new Box("the good effects", width - 50, 1, width - 1, 25));
+            boxes.add(new Box("the bad effect", width - 25, 27, width - 1, 51));
+        }
         if (bosses > 0) {
             boxes.add(
                     new Box(

@@ -10,6 +10,7 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
@@ -18,7 +19,7 @@ import net.minecraft.client.gui.Font;
  * puts somewhere else leaves the stack. A list that does not fit gets shorter, and says by how
  * much.
  *
- * <p>Each list leaves its size here when it is drawn, so the others follow it in the next frame.
+ * <p>The lowest list is drawn first, and measures the others for it.
  */
 final class HudStack {
     enum EnumMember {
@@ -28,6 +29,7 @@ final class HudStack {
 
         private static final EnumMember[] ALL = values();
 
+        private IStackedHudElement<?> element;
         private int width;
         private int lineCount;
         private int shownLines;
@@ -78,8 +80,36 @@ final class HudStack {
     static int shownLines(final EnumMember member, final int width, final int lineCount) {
         member.width = width;
         member.lineCount = lineCount;
+        if (isLowest(member)) {
+            measureAbove(member);
+        }
         layOut();
         return member.shownLines;
+    }
+
+    /** Where the size of {@code member} comes from while a list below it is drawn. */
+    static void setElement(final EnumMember member, final IStackedHudElement<?> element) {
+        member.element = element;
+    }
+
+    private static boolean isLowest(final EnumMember member) {
+        for (int i = member.ordinal() + 1; i < EnumMember.ALL.length; i++) {
+            if (EnumMember.ALL[i].isStacked()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void measureAbove(final EnumMember member) {
+        for (int i = 0; i < member.ordinal(); i++) {
+            final EnumMember other = EnumMember.ALL[i];
+            if (other.isStacked() && other.element != null) {
+                final NumberLines lines = other.element.allLines();
+                other.width = lines.size() == 0 ? 0 : lines.width();
+                other.lineCount = lines.size();
+            }
+        }
     }
 
     static int width() {
