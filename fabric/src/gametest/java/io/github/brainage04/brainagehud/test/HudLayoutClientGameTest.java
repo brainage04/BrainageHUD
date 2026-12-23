@@ -736,9 +736,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
-        if (isMoved(keys) && isMoved(date) && keys.shiftY != date.shiftY) {
+        if (keys.hasNoRoom || date.hasNoRoom || keys.shiftY != date.shiftY) {
             this.faults.add(
-                    "%s: the keys are %d down and the date %d"
+                    "%s: the keys are %d down and the date %d, or one is gone"
                             .formatted(where, keys.shiftY, date.shiftY));
         }
     }
@@ -746,10 +746,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static boolean isDrawn(final CoreSettings settings) {
         final ElementCorners corners = corners(settings);
         return corners.right > corners.left;
-    }
-
-    private static boolean isMoved(final CoreSettings settings) {
-        return !settings.hasNoRoom && (settings.shiftX != 0 || settings.shiftY != 0);
     }
 
     // Hud.java:491-515 and 680-722, BossHealthOverlay.java:57-76 (26.3)
@@ -857,6 +853,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     core.addProperty("x", core.get("x").getAsInt() + 1);
                     core.getAsJsonObject("elementOverrides").remove("numberSpacing");
                     core.getAsJsonObject("elementOverrides").remove("textAlignment");
+                    core.getAsJsonObject("elementOverrides").remove("lines");
                 }
             }
             Files.writeString(file, config.toString());
@@ -868,6 +865,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final ModConfig loaded = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         this.checkLoaded(
                 defaults.motionHudConfig.coreSettings, loaded.motionHudConfig.coreSettings);
+        this.checkLoaded(
+                defaults.positionHudConfig.coreSettings, loaded.positionHudConfig.coreSettings);
         this.checkLoaded(defaults.reachHudConfig.coreSettings, loaded.reachHudConfig.coreSettings);
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             element.getElementConfig().getCoreSettings().x--;
@@ -878,15 +877,20 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkLoaded(final CoreSettings defaults, final CoreSettings loaded) {
         if (loaded.x != defaults.x + 1
                 || loaded.elementOverrides.numberSpacing != defaults.elementOverrides.numberSpacing
-                || loaded.elementOverrides.textAlignment
-                        != defaults.elementOverrides.textAlignment) {
+                || loaded.elementOverrides.textAlignment != defaults.elementOverrides.textAlignment
+                || !loaded.elementOverrides
+                        .lines
+                        .all()
+                        .keySet()
+                        .equals(defaults.elementOverrides.lines.all().keySet())) {
             this.faults.add(
-                    "An older config gave %s x %d, spacing %s and alignment %s"
+                    "An older config gave %s x %d, spacing %s, alignment %s and lines %s"
                             .formatted(
                                     loaded.elementName,
                                     loaded.x,
                                     loaded.elementOverrides.numberSpacing,
-                                    loaded.elementOverrides.textAlignment));
+                                    loaded.elementOverrides.textAlignment,
+                                    loaded.elementOverrides.lines.all().keySet()));
         }
     }
 

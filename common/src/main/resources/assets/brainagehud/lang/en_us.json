@@ -30,6 +30,7 @@
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.elementOverrides.textShadows": "Text Shadows",
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.elementOverrides.textShadows.enabled": "Enabled",
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.elementOverrides.textShadows.value": "Value",
+  "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.elementOverrides.lines.numbers": "Numbers",
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.enabled": "Enabled",
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.x": "X Coordinate",
   "text.autoconfig.brainagehud.option.armourInfoHudConfig.coreSettings.y": "Y Coordinate",

@@ -16,6 +16,9 @@ public final class ConfigDefaults {
 
     public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 0;
 
+    /** Percent of other text. Two numbers of four digits still fit next to each other. */
+    public static final int ARMOUR_INFO_HUD_DEFAULT_NUMBER_SIZE = 75;
+
     /** Wraps a long list of enchantments into about three short lines. */
     public static final int ENCHANT_INFO_HUD_DEFAULT_MAX_WIDTH = 140;
 

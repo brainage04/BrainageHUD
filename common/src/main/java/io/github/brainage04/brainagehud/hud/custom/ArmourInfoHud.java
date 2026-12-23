@@ -9,6 +9,7 @@ import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -126,7 +127,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
             return;
         }
-        final float scale = numberScale();
+        final float scale = numberScale(config);
         final int iconY =
                 config.durabilityFormat == EnumDurabilityFormat.NONE
                         ? 0
@@ -150,13 +151,9 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         }
     }
 
-    /**
-     * One GUI scale smaller than other text, so that numbers of three digits have space between
-     * them on the hotbar's slots. Each pixel of the font is still a whole number of screen pixels.
-     */
-    private static float numberScale() {
-        final int guiScale = Minecraft.getInstance().getWindow().getGuiScale();
-        return guiScale > 1 ? (guiScale - 1) / (float) guiScale : 1;
+    private static float numberScale(final ArmourInfoHudConfig config) {
+        return config.coreSettings.elementOverrides.lines.size(ArmourInfoHudConfig.NUMBERS)
+                / (float) LineSettings.FULL_SIZE;
     }
 
     private static float onScreenPixel(final float position) {
@@ -329,7 +326,8 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             width =
                     Math.max(
                             width,
-                            Mth.ceil((renderer.width(widest) - 1) * numberScale()) + NUMBER_GAP);
+                            Mth.ceil((renderer.width(widest) - 1) * numberScale(config))
+                                    + NUMBER_GAP);
         }
         return width;
     }
