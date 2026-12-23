@@ -71,6 +71,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -95,6 +96,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -114,8 +116,15 @@ public final class BrainageHudShowcase {
     private static final int GUI_SCALE = 2;
     private static final int FILM_WIDTH = 1920;
     private static final int FILM_HEIGHT = 1080;
-    private static final int RENDER_DISTANCE = 12;
-    private static final int LOADED_CHUNKS = 10;
+
+    /** The ground ends here, in chunks, so that every scene has all of it in view. */
+    private static final int GROUND_RADIUS = 15;
+
+    private static final ChunkPos GROUND_CENTRE = new ChunkPos(0, 4);
+    private static final int RENDER_DISTANCE = 22;
+
+    /** What the server sends, so that moving between two scenes brings nothing new into view. */
+    private static final int LOADED_DISTANCE = 32;
 
     /** How far the elements at the top move down, to clear the film's stopwatch and captions. */
     private static final int STOPWATCH_HEIGHT = 35;
@@ -158,6 +167,7 @@ public final class BrainageHudShowcase {
     private static final int MOST_AIMS = 4;
     private static final int SPAWN_TICKS = 3;
     private static final int SETTLED_TICKS = 15;
+    private static final int LOOKED_AROUND_TICKS = 5;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int TIMEOUT_TICKS = 200;
     private static final int TYPED_TICKS = 10;
@@ -222,7 +232,7 @@ public final class BrainageHudShowcase {
             context.getInput().resizeWindow(FILM_WIDTH, FILM_HEIGHT);
         }
         final Properties properties = ClientGameTestServers.flatServerProperties();
-        properties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
+        properties.setProperty("view-distance", Integer.toString(LOADED_DISTANCE));
         properties.setProperty("difficulty", "normal");
         ClientGameTestServers.withDedicatedServer(
                 context,
@@ -265,10 +275,12 @@ public final class BrainageHudShowcase {
         // The server sends chunks only as far as the client last asked for.
         this.context.runOnClient(
                 client -> {
-                    client.options.renderDistance().set(RENDER_DISTANCE);
+                    client.options.renderDistance().set(LOADED_DISTANCE);
                     client.options.broadcastOptions();
                 });
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
+        // Not broadcast, so the server keeps sending the larger area.
+        this.context.runOnClient(client -> client.options.renderDistance().set(RENDER_DISTANCE));
         this.hideChunkBorders();
         this.server.runOnServer(
                 minecraftServer ->
@@ -1243,8 +1255,23 @@ public final class BrainageHudShowcase {
                 LOAD_TIMEOUT_TICKS);
         this.context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
         ClientGameTestCommands.clearChat(this.context);
-        ClientGameTestWaits.waitForChunkWindow(this.context, LOADED_CHUNKS, LOAD_TIMEOUT_TICKS);
-        ClientGameTestWaits.waitForRenderSettled(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
+        this.buildWholeView(yaw);
+    }
+
+    /** The client builds only what the camera sees, so it looks all around before a scene. */
+    private void buildWholeView(final float yaw) {
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            this.look(side.toYRot());
+            ClientGameTestWaits.waitForWholeView(
+                    this.context, LOOKED_AROUND_TICKS, LOAD_TIMEOUT_TICKS);
+        }
+        this.look(yaw);
+        ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
+    }
+
+    private void look(final float yaw) {
+        this.context.runOnClient(client -> client.player.setYRot(yaw));
+        this.context.waitTick();
     }
 
     private void showOnly(final CoreSettings... shown) {
@@ -1319,8 +1346,20 @@ public final class BrainageHudShowcase {
                         });
     }
 
+    /** Around it the world stays air. */
+    private static void generateGround(final ServerLevel level) {
+        ChunkPos.rangeClosed(GROUND_CENTRE, GROUND_RADIUS)
+                .filter(
+                        chunk ->
+                                chunk.distanceSquared(GROUND_CENTRE)
+                                        <= GROUND_RADIUS * GROUND_RADIUS)
+                .forEach(chunk -> level.getChunk(chunk.x(), chunk.z(), ChunkStatus.FULL, true));
+        ((FlatLevelSource) level.getChunkSource().getGenerator()).settings().getLayers().clear();
+    }
+
     private static void buildScenery(final MinecraftServer server) {
         final ServerLevel level = server.overworld();
+        generateGround(level);
         load(level, new ChunkPos(-2, -2), new ChunkPos(5, 10));
         load(level, new ChunkPos(-4, 2), new ChunkPos(-3, 4));
         try (InputStream scenery =
