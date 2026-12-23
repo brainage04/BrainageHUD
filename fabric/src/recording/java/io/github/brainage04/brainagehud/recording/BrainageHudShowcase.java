@@ -297,7 +297,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "position.vanilla",
                 "Position and direction",
-                "Vanilla behavior (F3 shows them among its debug text)",
+                "Vanilla behavior (the debug screen shows them among other text)",
                 () -> {
                     this.click(options -> options.keyDebugModifier);
                     this.rest(30);
@@ -486,7 +486,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.performance",
                 "Network and Performance on, Reach off",
-                "24-hour time",
+                "The time without AM or PM",
                 () -> {
                     this.openConfig();
                     this.mouse.toggle("Twelve Hour Format", "Date/Time HUD");
@@ -1001,7 +1001,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "fullbright.on",
                 "/fullbright <amount>",
-                "-1 makes it black, and 1 lights everything",
+                "The lowest amount makes it black, and the highest lights everything",
                 () -> {
                     this.type("fullbright -1");
                     this.rest(16);
