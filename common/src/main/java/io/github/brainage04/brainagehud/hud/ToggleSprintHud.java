@@ -70,7 +70,7 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
 
     private static void addInternalValue(
             final NumberLines lines, final String label, final boolean value) {
-        lines.line("internal values")
+        lines.line("internalValues")
                 .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
                 .label(label)
                 .value(Boolean.toString(value), WIDEST_STATE);

@@ -32,9 +32,9 @@ public class MixinClientPlayNetworkHandler {
                                     "Lnet/minecraft/client/gui/components/DebugScreenOverlay;showNetworkCharts()Z"))
     private boolean tick$sendPingForNetworkHud(final boolean showNetworkCharts) {
         return showNetworkCharts
-                || (getConfig().performanceHudConfig.showPing
+                || (getConfig().networkHudConfig.showPing
                         && ModTickEvents.getTicks()
-                                        % getConfig().performanceHudConfig.updatePingTickInterval
+                                        % getConfig().networkHudConfig.updatePingTickInterval
                                 == 0);
     }
 

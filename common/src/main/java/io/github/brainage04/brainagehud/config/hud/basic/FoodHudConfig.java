@@ -21,6 +21,10 @@ public class FoodHudConfig implements ICoreSettingsContainer {
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 
+    public FoodHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("counts");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

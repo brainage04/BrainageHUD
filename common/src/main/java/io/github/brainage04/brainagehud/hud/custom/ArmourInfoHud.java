@@ -5,11 +5,9 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
-import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
@@ -33,17 +31,20 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The durability of what the player wears and holds: a row of icons with the numbers under them, or
+ * The durability of what the player wears and holds: a row of icons with the numbers above them, or
  * a list where that row does not fit or the names are shown. The names need room beside the hotbar.
  */
 public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int MAX_DISPLAYED_ITEMS = 6;
     private static final int ITEM_ICON_SIZE = 16;
+    private static final int ICON_TEXT_GAP = 2;
     private static final int TEXT_OFFSET_Y = 5;
     private static final int DURABILITY_BAR_OFFSET_Y = 13;
 
     // Hud.java:556-631 (26.3): the hotbar, and what the game draws on its right
     private static final int HALF_HOTBAR_WIDTH = 91;
+    private static final int HOTBAR_SLOT_WIDTH = 20;
+    private static final int SLOT_BORDER = 1;
     private static final int OFFHAND_SLOT_WIDTH = 29;
     private static final int ATTACK_INDICATOR_WIDTH = 24;
 
@@ -115,37 +116,31 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         }
 
         final int gap = HudRendererLib.getPadding(settings) * 2;
-        final int cellWidth = cellWidth(stacks, config, renderer);
-        final int rowWidth = (cellWidth + gap) * stacks.size() - gap;
+        final boolean isBesideHotbar = isBesideHotbar(settings);
         final int free =
-                isBesideHotbar(settings)
-                        ? HudRenderer.getScaledWidth() - screenMargin() - besideHotbar()
-                        : HudRenderer.getScaledWidth();
-        if (!config.showItemNames && rowWidth + gap * 2 <= free) {
-            final boolean hasNumbers = config.durabilityFormat != EnumDurabilityFormat.NONE;
-            final int height = ITEM_ICON_SIZE + (hasNumbers ? renderer.lineHeight - 1 : 0);
-            final CustomHudLayout.Origin origin = place(drawContext, settings, rowWidth, height);
-            for (int i = 0; i < stacks.size(); i++) {
-                final ItemStack stack = stacks.get(i);
-                final int cellX = origin.x() + i * (cellWidth + gap);
-                drawItem(
-                        drawContext,
-                        stack,
-                        cellX + (cellWidth - ITEM_ICON_SIZE) / 2,
-                        origin.y(),
-                        config);
-                final String text = String.join("", durability(stack, config));
-                // the last pixel of a character is the space behind it
-                final int textX = cellX + (cellWidth - renderer.width(text) + 1) / 2;
-                drawText(
-                        drawContext,
-                        Component.literal(text),
-                        textX,
-                        origin.y() + ITEM_ICON_SIZE,
-                        settings);
-            }
-        } else {
-            drawList(drawContext, stacks, config, renderer, gap, free - gap * 2);
+                HudRenderer.getScaledWidth()
+                        - (isBesideHotbar ? screenMargin() + afterHotbar() : gap * 2);
+        final int slotWidth = slotWidth(stacks, config, renderer);
+        final int rowWidth = slotWidth * stacks.size() - (HOTBAR_SLOT_WIDTH - ITEM_ICON_SIZE);
+        if (config.showItemNames || rowWidth > free) {
+            drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
+            return;
+        }
+        final int iconY =
+                config.durabilityFormat == EnumDurabilityFormat.NONE
+                        ? 0
+                        : renderer.lineHeight + ICON_TEXT_GAP;
+        final CustomHudLayout.Origin origin =
+                place(drawContext, settings, rowWidth, iconY + ITEM_ICON_SIZE, 0);
+        // the icons of the hotbar are one pixel closer to the bottom of the screen than a text box
+        final int originY = origin.y() + (isBesideHotbar ? 1 : 0);
+        for (int i = 0; i < stacks.size(); i++) {
+            final int iconX = origin.x() + i * slotWidth;
+            drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
+            final String text = String.join("", durability(stacks.get(i), config));
+            // the last pixel of a character is the space behind it
+            final int textX = iconX + (ITEM_ICON_SIZE - renderer.width(text) + 1) / 2;
+            drawText(drawContext, Component.literal(text), textX, originY, settings);
         }
     }
 
@@ -169,7 +164,8 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                         drawContext,
                         config.coreSettings,
                         textOffset + textWidth,
-                        (ITEM_ICON_SIZE + padding) * stacks.size() - padding);
+                        (ITEM_ICON_SIZE + padding) * stacks.size() - padding,
+                        screenMargin() + iconGap);
         for (int i = 0; i < stacks.size(); i++) {
             final int itemY = origin.y() + i * (ITEM_ICON_SIZE + padding);
             drawItem(drawContext, stacks.get(i), origin.x(), itemY, config);
@@ -198,11 +194,12 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,
-            final int height) {
+            final int height,
+            final int gap) {
         final int shift =
                 isBesideHotbar(settings)
-                        ? besideHotbar()
-                                + HudRendererLib.getPadding(settings) * 2
+                        ? afterHotbar()
+                                + gap
                                 - HudRenderer.getPosX(settings, width)
                                 + settings.shiftX
                         : 0;
@@ -263,35 +260,25 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     /**
-     * Where the element starts at its default place: right of the hotbar, and of the off-hand slot
-     * or the attack indicator that the game draws there with these settings.
+     * Where the icon of the next slot would be if the hotbar went on, after the off-hand slot or
+     * the attack indicator that the game draws there.
      */
-    private static int besideHotbar() {
-        final Options options = Minecraft.getInstance().options;
-        int left = HudRenderer.getScaledWidth() / 2 + HALF_HOTBAR_WIDTH;
+    private static int afterHotbar() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final Options options = minecraft.options;
+        int left = HudRenderer.getScaledWidth() / 2 + HALF_HOTBAR_WIDTH + SLOT_BORDER;
         if (options.mainHand().get() == HumanoidArm.LEFT) {
-            left += OFFHAND_SLOT_WIDTH;
+            if (minecraft.player != null && !minecraft.player.getOffhandItem().isEmpty()) {
+                left += OFFHAND_SLOT_WIDTH;
+            }
         } else if (options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
             left += ATTACK_INDICATOR_WIDTH;
         }
-        return left + screenMargin();
+        return left;
     }
 
     private static int screenMargin() {
         return io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig().screenMargin;
-    }
-
-    /** What to add to the X setting to keep the element in place when it leaves the hotbar. */
-    public static int takeFromHotbar() {
-        final CoreSettings settings = getConfig().armourInfoHudConfig.coreSettings;
-        final ElementCorners corners = HudSpace.corners(settings);
-        if (!isBesideHotbar(settings) || corners == null || corners.right <= corners.left) {
-            return 0;
-        }
-        final int padding = HudRendererLib.getPadding(settings) * 2;
-        return corners.left
-                + padding
-                - HudRenderer.getPosX(settings, corners.right - corners.left - padding * 2);
     }
 
     private static List<ItemStack> stacks(
@@ -313,14 +300,14 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return stacks;
     }
 
-    /** The width of an icon or of the longest number without damage, so that wear moves nothing. */
-    private static int cellWidth(
+    /** The hotbar's slot width, or more when the longest number without damage needs it. */
+    private static int slotWidth(
             final List<ItemStack> stacks, final ArmourInfoHudConfig config, final Font renderer) {
-        int width = ITEM_ICON_SIZE;
+        int width = HOTBAR_SLOT_WIDTH;
         for (ItemStack stack : stacks) {
             final String widest =
                     String.join("", durability(stack.getMaxDamage(), stack.getMaxDamage(), config));
-            width = Math.max(width, renderer.width(widest) - 1);
+            width = Math.max(width, renderer.width(widest) + 1);
         }
         return width;
     }

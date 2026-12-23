@@ -32,7 +32,6 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     private static final int WIDEST_COORDINATE = -99_999;
     private static final int WIDEST_TRUE_YAW = -9999;
-    private static final String WIDEST_DIRECTION = "NW (-X, -Z) ";
     private static final String WIDEST_SECTIONS = "9999";
 
     // LevelExtractor.java:619-632 and 635-639 (26.3)
@@ -203,16 +202,13 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final PositionHudConfig config = this.getElementConfig();
         final int places = config.rotationDecimalPlaces;
         final float yaw = Mth.wrapDegrees(entity.getYRot());
-        final NumberLines.Line line = lines.line("direction");
+        lines.line("facing").label("Facing: ").text(getYawString(yaw));
         if (!config.showRotation
                 || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
-            line.text(getYawString(yaw));
             return;
         }
-        line.label(getYawString(yaw) + " ", WIDEST_DIRECTION)
-                .value(
-                        roundDecimalPlaces(yaw, places),
-                        roundDecimalPlaces(-HALF_TURN_DEGREES, places))
+        final NumberLines.Line line = lines.line("rotation").label("Rotation: ");
+        line.value(roundDecimalPlaces(yaw, places), roundDecimalPlaces(-HALF_TURN_DEGREES, places))
                 .text(" / ")
                 .value(
                         roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),

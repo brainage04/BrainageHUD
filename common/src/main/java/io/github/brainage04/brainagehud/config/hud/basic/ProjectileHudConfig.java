@@ -26,6 +26,10 @@ public class ProjectileHudConfig implements ICoreSettingsContainer {
     public boolean showWindCharges = true;
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 
+    public ProjectileHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("counts");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

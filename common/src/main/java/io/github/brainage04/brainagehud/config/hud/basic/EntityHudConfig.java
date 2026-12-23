@@ -25,6 +25,10 @@ public class EntityHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.Tooltip public boolean showMonsters = true;
     @ConfigEntry.Gui.Tooltip public boolean showOthers = true;
 
+    public EntityHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("counts");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

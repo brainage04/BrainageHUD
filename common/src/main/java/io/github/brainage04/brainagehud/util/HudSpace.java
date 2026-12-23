@@ -245,7 +245,7 @@ public final class HudSpace {
         final ModConfig config = ConfigUtils.getConfig();
         final List<CoreSettings> yielding =
                 List.of(
-                        config.performanceHudConfig.coreSettings,
+                        config.networkHudConfig.coreSettings,
                         config.statusEffectHudConfig.coreSettings,
                         config.motionHudConfig.coreSettings,
                         config.itemLogHudConfig.coreSettings);
@@ -263,6 +263,7 @@ public final class HudSpace {
                     && !(other == config.itemLogHudConfig.coreSettings
                             && isAnchoredToTop(other.elementAnchor))
                     && other.enabled
+                    && !other.hasNoRoom
                     && bounds != null) {
                 neighbours.add(bounds.corners);
             }
@@ -338,6 +339,18 @@ public final class HudSpace {
                         <= HudRenderer.getPosY(coreSettings, 0)
                                 - HudRendererLib.getPadding(coreSettings) * 2;
         return above || width < least ? 0 : width;
+    }
+
+    /** How far to the right of its setting an element is drawn. */
+    public static int drawnShiftX(final CoreSettingsElement element) {
+        final ElementCorners corners = element.corners;
+        final int width = corners.right - corners.left;
+        final int backdrop = HudRendererLib.getPadding(element.coreSettings) * 2;
+        return width <= 0
+                ? 0
+                : corners.left
+                        + backdrop
+                        - HudRenderer.getPosX(element.coreSettings, width - backdrop * 2);
     }
 
     /** The width of the widest line and the height of the first {@code leastLines} lines. */

@@ -2,12 +2,14 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
 import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
+import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -17,8 +19,10 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -675,6 +679,38 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         : ChatFormatting.GRAY;
 
         return enchantmentHolder.value().description().copy().withStyle(colour);
+    }
+
+    @Override
+    public void extractRenderState(
+            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
+        final CoreSettings settings = this.getElementConfig().coreSettings;
+        final int shift = besidePosition(settings);
+        settings.x += shift;
+        try {
+            HudRenderer.render(graphics, deltaTracker, this);
+        } finally {
+            settings.x -= shift;
+        }
+    }
+
+    /** At its default place, how far the element moves to the right of a wide Position HUD. */
+    private static int besidePosition(final CoreSettings settings) {
+        final CoreSettings position = getConfig().positionHudConfig.coreSettings;
+        final ElementCorners corners = HudSpace.corners(position);
+        if (settings.x != ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_X
+                || settings.y != ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_Y
+                || settings.elementAnchor != EnumElementAnchor.TOP_LEFT
+                || !position.enabled
+                || corners == null) {
+            return 0;
+        }
+        return Math.max(
+                0,
+                corners.right
+                        - position.shiftX
+                        + ConfigDefaults.POSITION_HUD_DEFAULT_X
+                        - settings.x);
     }
 
     @Override

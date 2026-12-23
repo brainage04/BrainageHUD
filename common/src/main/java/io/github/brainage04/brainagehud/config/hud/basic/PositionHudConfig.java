@@ -6,6 +6,7 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
+import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -40,6 +41,18 @@ public class PositionHudConfig implements ICoreSettingsContainer {
 
     @ConfigEntry.Gui.Tooltip public boolean showLight = true;
     @ConfigEntry.Gui.Tooltip public boolean showBiome = true;
+
+    public PositionHudConfig() {
+        this.coreSettings
+                .elementOverrides
+                .lines
+                .with("position", true, 1)
+                .with("sections")
+                .with("facing", false, LineSettings.DEFAULT_GAP)
+                .with("rotation", false, LineSettings.DEFAULT_GAP)
+                .with("light", false, LineSettings.DEFAULT_GAP)
+                .with("biome", false, LineSettings.DEFAULT_GAP);
+    }
 
     @Override
     public CoreSettings getCoreSettings() {

@@ -10,12 +10,11 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
-import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
 /**
- * Food, Entities and Projectiles, one above the other and equally wide. An element that the player
+ * Entities, Food and Projectiles, one above the other and equally wide. An element that the player
  * puts somewhere else leaves the stack. A list that does not fit gets shorter, and says by how
  * much.
  *
@@ -23,8 +22,8 @@ import net.minecraft.client.gui.Font;
  */
 final class HudStack {
     enum EnumMember {
-        FOOD,
         ENTITIES,
+        FOOD,
         PROJECTILES;
 
         private static final EnumMember[] ALL = values();
@@ -144,7 +143,6 @@ final class HudStack {
             }
         }
         final int left = right - widest - padding * 4;
-        final int vanilla = VanillaHud.bottomBetween(left, right);
         bottom = HudRenderer.getScaledHeight() + ConfigDefaults.LIST_STACK_DEFAULT_Y;
         final ElementCorners armour = shown(getConfig().armourInfoHudConfig.coreSettings);
         if (armour != null && armour.right > left && armour.left < right && isLow(armour)) {
@@ -153,14 +151,14 @@ final class HudStack {
         final CoreSettings keystrokes = getConfig().keystrokesHudConfig.coreSettings;
         final ElementCorners keys = shown(keystrokes);
         int top = 0;
-        if (keys != null && keys.right > left && keys.left < right && !isLow(keys)) {
-            top = keys.bottom;
-            if (HudRendererLib.getOpacity(keystrokes) == 0) {
-                // a box of lines has its padding below its text once, and the one of the keys twice
-                top -= HudRendererLib.getPadding(keystrokes) * 2 - padding;
-            }
+        // its own place: when the game's HUD moves the keys, the lists keep their size
+        if (keys != null
+                && keys.right - keystrokes.shiftX > left
+                && keys.left - keystrokes.shiftX < right
+                && !isLow(keys)) {
+            top = keys.bottom - keystrokes.shiftY;
         }
-        return Math.max(0, bottom - Math.max(top, vanilla));
+        return Math.max(0, bottom - top);
     }
 
     private static boolean isLow(final ElementCorners corners) {

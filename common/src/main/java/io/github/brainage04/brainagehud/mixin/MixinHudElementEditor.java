@@ -1,8 +1,6 @@
 package io.github.brainage04.brainagehud.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.brainage04.brainagehud.hud.custom.ArmourInfoHud;
-import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsIdAssigner;
@@ -60,11 +58,9 @@ abstract class MixinHudElementEditor {
             final CoreSettingsElement element =
                     HudElementEditor.CORE_SETTINGS_ELEMENTS.get(this.selectedElementIndex);
             final int shift = HudSpace.drawnShift(element);
-            if (element.coreSettings == ConfigUtils.getConfig().armourInfoHudConfig.coreSettings) {
-                final int shiftX = ArmourInfoHud.takeFromHotbar();
-                element.coreSettings.x += shiftX;
-                this.selectedElementX += shiftX;
-            }
+            final int shiftX = HudSpace.drawnShiftX(element);
+            element.coreSettings.x += shiftX;
+            this.selectedElementX += shiftX;
             element.coreSettings.y += shift;
             this.selectedElementY += shift;
         }

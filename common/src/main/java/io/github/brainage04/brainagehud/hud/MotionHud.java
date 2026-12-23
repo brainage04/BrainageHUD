@@ -39,30 +39,28 @@ public class MotionHud
         final float tickRate = clientTickRate(entity.level().tickRateManager());
 
         if (config.showAxes) {
-            addSpeed(lines, "Motion X", dx, tickRate, config);
-            addSpeed(lines, "Motion Y", dy, tickRate, config);
-            addSpeed(lines, "Motion Z", dz, tickRate, config);
+            addSpeed(lines.line("axes"), "Motion X", dx, tickRate, config);
+            addSpeed(lines.line("axes"), "Motion Y", dy, tickRate, config);
+            addSpeed(lines.line("axes"), "Motion Z", dz, tickRate, config);
         }
         if (config.showHorizontalSpeed) {
-            addSpeed(lines, "Speed", Math.sqrt(dx * dx + dz * dz), tickRate, config);
+            addSpeed(lines.line("speed"), "Speed", Math.sqrt(dx * dx + dz * dz), tickRate, config);
         }
 
         return lines.build();
     }
 
     private static void addSpeed(
-            final NumberLines lines,
+            final NumberLines.Line line,
             final String label,
             final double blocksPerTick,
             final float tickRate,
             final MotionHudConfig config) {
-        final NumberLines.Line line =
-                lines.line("speed")
-                        .label(label + ": ")
-                        .value(
-                                metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
-                                roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
-                        .text(" m/s");
+        line.label(label + ": ")
+                .value(
+                        metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
+                        roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
+                .text(" m/s");
         if (config.showBlocksPerTick) {
             line.text(" (")
                     .value(

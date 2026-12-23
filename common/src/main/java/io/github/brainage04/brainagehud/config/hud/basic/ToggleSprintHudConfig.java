@@ -21,6 +21,10 @@ public class ToggleSprintHudConfig implements ICoreSettingsContainer {
 
     @ConfigEntry.Gui.Tooltip public boolean showInternalValues = false;
 
+    public ToggleSprintHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("internalValues");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

@@ -28,6 +28,10 @@ public class MotionHudConfig implements ICoreSettingsContainer {
     public boolean showHorizontalSpeed = true;
     @ConfigEntry.Gui.Tooltip public boolean showBlocksPerTick = false;
 
+    public MotionHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("axes").with("speed");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

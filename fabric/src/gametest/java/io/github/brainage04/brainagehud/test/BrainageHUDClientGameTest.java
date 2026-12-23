@@ -8,7 +8,7 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModTooltipEvents;
 import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
-import io.github.brainage04.brainagehud.hud.PerformanceHud;
+import io.github.brainage04.brainagehud.hud.NetworkHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
@@ -143,7 +143,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         context.waitTicks(60);
                         // the dedicated server has reported its game time every second for several
                         // seconds by now
-                        context.runOnClient(client -> assertPerformanceHudShowsServerTps());
+                        context.runOnClient(client -> assertNetworkHudShowsServerTps());
 
                         ClientGameTestRecorder.showStep(
                                 context,
@@ -1129,6 +1129,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             config.positionHudConfig.showDirection = true;
             config.positionHudConfig.showRotation = true;
             config.performanceHudConfig.coreSettings.enabled = true;
+            config.networkHudConfig.coreSettings.enabled = true;
             config.reachHudConfig.coreSettings.enabled = true;
             config.toggleSprintHudConfig.coreSettings.enabled = true;
             config.armourInfoHudConfig.coreSettings.enabled = true;
@@ -1196,6 +1197,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         private final boolean showDirection;
         private final boolean showRotation;
         private final boolean performanceEnabled;
+        private final boolean networkEnabled;
         private final boolean reachEnabled;
         private final boolean toggleSprintEnabled;
         private final boolean armourInfoEnabled;
@@ -1237,6 +1239,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             this.showDirection = config.positionHudConfig.showDirection;
             this.showRotation = config.positionHudConfig.showRotation;
             this.performanceEnabled = config.performanceHudConfig.coreSettings.enabled;
+            this.networkEnabled = config.networkHudConfig.coreSettings.enabled;
             this.reachEnabled = config.reachHudConfig.coreSettings.enabled;
             this.toggleSprintEnabled = config.toggleSprintHudConfig.coreSettings.enabled;
             this.armourInfoEnabled = config.armourInfoHudConfig.coreSettings.enabled;
@@ -1272,6 +1275,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             this.config.positionHudConfig.showDirection = this.showDirection;
             this.config.positionHudConfig.showRotation = this.showRotation;
             this.config.performanceHudConfig.coreSettings.enabled = this.performanceEnabled;
+            this.config.networkHudConfig.coreSettings.enabled = this.networkEnabled;
             this.config.reachHudConfig.coreSettings.enabled = this.reachEnabled;
             this.config.toggleSprintHudConfig.coreSettings.enabled = this.toggleSprintEnabled;
             this.config.armourInfoHudConfig.coreSettings.enabled = this.armourInfoEnabled;
@@ -1507,8 +1511,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertPerformanceHudShowsServerTps() {
-        final List<String> lines = words(new PerformanceHud().getLines());
+    private static void assertNetworkHudShowsServerTps() {
+        final List<String> lines = words(new NetworkHud().getLines());
         final String tpsLine =
                 lines.stream()
                         .filter(line -> line.startsWith("TPS: "))
@@ -1516,7 +1520,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         .orElseThrow(
                                 () ->
                                         new AssertionError(
-                                                "Expected Performance HUD to show TPS, but got "
+                                                "Expected Network HUD to show TPS, but got "
                                                         + lines
                                                         + "."));
         final double tps;

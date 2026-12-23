@@ -5,7 +5,8 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 ## Features
 
 - **Position HUD**: block and chunk positions, C and E counters, direction (including +/- X/Z), rotation (wrapped or unwrapped/true, always or when holding certain items), light levels, biome
-- **Performance HUD**: ping and TPS (green/yellow/red for good/meh/bad), FPS, RAM + CPU usage, GPU usage + frame times
+- **Network HUD**: ping + TPS (green/yellow/red for good/meh/bad)
+- **Performance HUD**: FPS, RAM + CPU usage, GPU usage + frame times
 - **Date/Time HUD**: date, time (12/24 hour), timezone
 - **Motion HUD**: X/Y/Z speed, horizontal speed in blocks per second/tick
 - **Entity HUD**: entities loaded (grouped into creatures, water creatures, ambient mobs, monsters, others)
@@ -69,6 +70,7 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Padding**
 - **Max Width**
 - **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs, and Global for the others
+- **Lines**: for each kind of line, whether its name is shown and how many spaces are behind the name. By default X, Y and Z have one space, and direction, rotation, light and biome show no name
 - **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Food, Entity, Projectile, Motion, Toggle Sprint, Armour Info and Item Log HUDs), and for the others the side of the screen that the element is on
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
@@ -92,20 +94,26 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 </details>
 
 <details>
-<summary>Performance HUD</summary>
+<summary>Network HUD</summary>
 
 - **Colour Values**
 - **Ping Intervals Tracked**
-- **Show CPU Usage**
-- **Show FPS**
-- **Show GPU Frame Time**
-- **Show GPU Usage**
 - **Show Ping**
-- **Show RAM Usage**
 - **Show TPS**
 - **TPS Decimal Places**
 - **TPS Intervals Tracked**: how many of the server's game time reports (sent about once a second) the TPS is averaged over
 - **Update Ping Tick Interval**
+
+</details>
+
+<details>
+<summary>Performance HUD</summary>
+
+- **Show CPU Usage**
+- **Show FPS**
+- **Show GPU Frame Time**
+- **Show GPU Usage**
+- **Show RAM Usage**
 
 </details>
 
@@ -263,11 +271,11 @@ Dragging and nudging elements in the element editor is explained in [HudRenderer
 
 The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off.
 
-At their default places, the Food, Entity and Projectile HUDs are one stack of equally wide lists in the bottom right corner. A list that doesn't fit says how many lines it leaves out, such as "+2 more". A list that you move leaves the stack. The Armour Info HUD sits on the right of the hotbar until you move it.
+At their default places, the Entity, Food and Projectile HUDs are one stack of equally wide lists in the bottom right corner. A list that doesn't fit says how many lines it leaves out, such as "+2 more". A list that you move leaves the stack. The Armour Info HUD sits on the right of the hotbar until you move it.
 
 With every element on, a GUI up to 360 units high has no room for the Motion HUD, and one up to 270 units high has none for the Entity HUD.
 
-Elements make way for the game's status effects, boss bars and scoreboard, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
+Elements move to the nearest free place when the game's status effects, boss bars or scoreboard come too close, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 
 ## For Minecraft 1.8.9
 

@@ -17,6 +17,10 @@ public class FishingHudConfig implements ICoreSettingsContainer {
                     ConfigDefaults.FISHING_HUD_DEFAULT_Y,
                     EnumElementAnchor.CENTER);
 
+    public FishingHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("water").with("treasure").with("chances");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

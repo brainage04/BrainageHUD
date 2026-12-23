@@ -6,6 +6,7 @@ import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksP
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -281,7 +282,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final int elementWidth = keystrokesList.getLast().x + keystrokesList.getLast().width;
         final int elementHeight = keystrokesList.getLast().y + keystrokesList.getLast().height;
         final CustomHudLayout.Origin origin =
-                CustomHudLayout.place(
+                placeWithSharedPadding(
                         drawContext, settings.coreSettings, elementWidth, elementHeight);
         final int posX = origin.x();
         final int posY = origin.y();
@@ -347,6 +348,21 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
                     textShadow);
         }
         this.keyTransitions.entrySet().removeIf(entry -> entry.getValue().lastSeenFrame != frame);
+    }
+
+    /** The element's own padding is the space between the keys, not the one around them. */
+    private static CustomHudLayout.Origin placeWithSharedPadding(
+            final GuiGraphicsExtractor drawContext,
+            final CoreSettings settings,
+            final int width,
+            final int height) {
+        final boolean hasOwnPadding = settings.elementOverrides.padding.enabled;
+        settings.elementOverrides.padding.enabled = false;
+        try {
+            return CustomHudLayout.place(drawContext, settings, width, height);
+        } finally {
+            settings.elementOverrides.padding.enabled = hasOwnPadding;
+        }
     }
 
     @Override
