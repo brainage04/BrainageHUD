@@ -30,9 +30,9 @@ import net.minecraft.world.level.material.FluidState;
 public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
     private static final String NOT_IN_WATER = "not in water";
     private static final String OPEN_WATER = "yes";
-    private static final String NOT_OPEN_WATER = "no (needs 5x5 water, 2 deep, open above)";
+    private static final String NOT_OPEN_WATER = "no";
+    private static final String OPEN_WATER_NEEDS = "Needs 5x5 water, 2 deep, open above";
     private static final String TREASURE_POSSIBLE = "possible";
-    private static final String TREASURE_IMPOSSIBLE = "impossible";
 
     // the weight and quality of each entry in vanilla's gameplay/fishing loot table
     private static final int FISH_WEIGHT = 85;
@@ -70,9 +70,11 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         final boolean openWater = isOpenWater(hook.level(), hookPos);
         lines.line("water").label("Open water: ").text(openWater ? OPEN_WATER : NOT_OPEN_WATER);
         // vanilla's fishing loot table only rolls treasure for a hook in open water
-        lines.line("treasure")
-                .label("Treasure: ")
-                .text(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
+        if (openWater) {
+            lines.line("treasure").label("Treasure: ").text(TREASURE_POSSIBLE);
+        } else {
+            lines.line("treasure").text(OPEN_WATER_NEEDS);
+        }
 
         final int[] chances = getChances(openWater, getLuck(player));
         lines.line("chances")

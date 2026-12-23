@@ -44,7 +44,7 @@ public final class ConfigDefaults {
     public static final int PROJECTILE_HUD_DEFAULT_Y = -5;
 
     public static final int REACH_HUD_DEFAULT_X = 0;
-    public static final int REACH_HUD_DEFAULT_Y = 26;
+    public static final int REACH_HUD_DEFAULT_Y = 23;
 
     public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
     public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 110;

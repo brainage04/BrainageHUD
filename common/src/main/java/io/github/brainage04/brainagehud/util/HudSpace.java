@@ -305,6 +305,35 @@ public final class HudSpace {
         return Math.max(0, element.corners.top - top);
     }
 
+    /**
+     * The content width that keeps an element at the side of the screen clear of {@code other}, or 0
+     * when nothing limits it or less than {@code least} is left.
+     */
+    public static int widthBeside(
+            final CoreSettings coreSettings, final CoreSettings other, final int least) {
+        final CoreSettingsElement element =
+                HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
+        if (!other.enabled || element == null || element.corners.right <= element.corners.left) {
+            return 0;
+        }
+        final int backdrop = HudRendererLib.getPadding(coreSettings) * 4;
+        final int width =
+                switch (coreSettings.elementAnchor) {
+                    case TOP_LEFT -> element.corners.left - coreSettings.x - backdrop;
+                    case TOP_RIGHT ->
+                            HudRenderer.getScaledWidth()
+                                    + coreSettings.x
+                                    - element.corners.right
+                                    - backdrop;
+                    default -> 0;
+                };
+        final boolean above =
+                element.corners.bottom
+                        <= HudRenderer.getPosY(coreSettings, 0)
+                                - HudRendererLib.getPadding(coreSettings) * 2;
+        return above || width < least ? 0 : width;
+    }
+
     /** The width of the widest line and the height of the first {@code leastLines} lines. */
     public static IYieldingHudElement.Size textSize(
             final CoreSettings coreSettings, final TextList lines, final int leastLines) {

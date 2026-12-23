@@ -75,31 +75,11 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
 
         final CoreSettings coreSettings = config.coreSettings;
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
-        final int maxWidth = HudRendererLib.getMaxWidth(coreSettings);
-        final int wrapWidth = Math.max(1, maxWidth - ICON_TEXT_OFFSET);
-        final float tickRate = player.level().tickRateManager().tickrate();
-
-        final List<Entry> entries = new ArrayList<>(effects.size());
+        final List<Entry> entries = entries(renderer, player, config, effects);
         int textWidth = 0;
         int elementHeight = elementPadding;
-        for (MobEffectInstance effect : effects) {
-            final List<FormattedCharSequence> rows = new ArrayList<>();
-            addRows(renderer, rows, getEffectName(effect), maxWidth, wrapWidth);
-            if (config.showDurations) {
-                addRows(
-                        renderer,
-                        rows,
-                        Component.literal(formatDuration(effect, tickRate)),
-                        maxWidth,
-                        wrapWidth);
-            }
-            int entryTextWidth = 0;
-            for (FormattedCharSequence row : rows) {
-                entryTextWidth = Math.max(entryTextWidth, renderer.width(row));
-            }
-            final Entry entry = new Entry(effect, rows, entryTextWidth);
-            entries.add(entry);
-            textWidth = Math.max(textWidth, entryTextWidth);
+        for (Entry entry : entries) {
+            textWidth = Math.max(textWidth, entry.textWidth());
             elementHeight += entry.height(renderer) + elementPadding;
         }
 
@@ -186,6 +166,45 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         }
     }
 
+    private static List<Entry> entries(
+            final Font renderer,
+            final LocalPlayer player,
+            final StatusEffectHudConfig config,
+            final List<MobEffectInstance> effects) {
+        final int configuredWidth = HudRendererLib.getMaxWidth(config.coreSettings);
+        // the Fishing HUD comes and goes, so long names wrap beside it instead of making way
+        final int besideFishing =
+                HudSpace.widthBeside(
+                        config.coreSettings,
+                        getConfig().fishingHudConfig.coreSettings,
+                        ICON_TEXT_OFFSET + HudSpace.MIN_TEXT_WIDTH);
+        final int maxWidth =
+                configuredWidth > 0 && besideFishing > 0
+                        ? Math.min(configuredWidth, besideFishing)
+                        : Math.max(configuredWidth, besideFishing);
+        final int wrapWidth = Math.max(1, maxWidth - ICON_TEXT_OFFSET);
+        final float tickRate = player.level().tickRateManager().tickrate();
+        final List<Entry> entries = new ArrayList<>(effects.size());
+        for (MobEffectInstance effect : effects) {
+            final List<FormattedCharSequence> rows = new ArrayList<>();
+            addRows(renderer, rows, getEffectName(effect), maxWidth, wrapWidth);
+            if (config.showDurations) {
+                addRows(
+                        renderer,
+                        rows,
+                        Component.literal(formatDuration(effect, tickRate)),
+                        maxWidth,
+                        wrapWidth);
+            }
+            int textWidth = 0;
+            for (FormattedCharSequence row : rows) {
+                textWidth = Math.max(textWidth, renderer.width(row));
+            }
+            entries.add(new Entry(effect, rows, textWidth));
+        }
+        return entries;
+    }
+
     private static void addRows(
             final Font renderer,
             final List<FormattedCharSequence> rows,
@@ -249,7 +268,22 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
 
     @Override
     public Size size() {
-        return HudSpace.textSize(this.getElementConfig().coreSettings, this.getLines(), 2);
+        final StatusEffectHudConfig config = this.getElementConfig();
+        final LocalPlayer player = Minecraft.getInstance().player;
+        final List<MobEffectInstance> effects =
+                player == null ? List.of() : getSortedEffects(player);
+        if (!config.showIcons || effects.isEmpty()) {
+            return HudSpace.textSize(config.coreSettings, this.getLines(), 2);
+        }
+        final Font renderer = Minecraft.getInstance().font;
+        final List<Entry> entries = entries(renderer, player, config, effects);
+        int textWidth = 0;
+        for (Entry entry : entries) {
+            textWidth = Math.max(textWidth, entry.textWidth());
+        }
+        final int padding = HudRendererLib.getPadding(config.coreSettings);
+        return new Size(
+                ICON_TEXT_OFFSET + textWidth, entries.getFirst().height(renderer) + padding * 2);
     }
 
     @Override

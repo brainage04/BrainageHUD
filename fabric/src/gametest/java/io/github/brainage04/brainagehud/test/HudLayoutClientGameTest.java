@@ -132,6 +132,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final Pattern AXIS = Pattern.compile("[XYZ]: .* \\[\\p{Nd}{2}]");
 
+    /** Enough for the bobber to land. */
+    private static final int CAST_TICKS = 60;
+
+    private static final float LOOK_AT_FEET = 60;
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
@@ -328,10 +332,54 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         this.checkAlignments(context, picture, where);
         commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkReach(context, commands, where);
+        this.checkFishing(context, commands, picture, where);
         this.checkAllOptions(context, picture, where);
         commands.accept("effect clear @a");
         commands.accept("effect give @a minecraft:speed 9999 1");
         CROWD_ITEMS.forEach(item -> commands.accept("clear @a " + item));
+    }
+
+    /** A bobber in shallow water gives the widest Fishing HUD. */
+    private void checkFishing(
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String picture,
+            final String where) {
+        commands.accept("tp @a 100.5 -60 100.5 0 20");
+        commands.accept("item replace entity @a weapon.mainhand with minecraft:fishing_rod");
+        commands.accept("effect give @a minecraft:regeneration 600");
+        context.waitTicks(SETTLE_TICKS);
+        commands.accept("fill 93 -61 103 108 -61 118 minecraft:water");
+        context.waitTicks(SETTLE_TICKS);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(CAST_TICKS);
+        context.runOnClient(client -> client.player.setXRot(LOOK_AT_FEET));
+        context.waitTicks(3);
+        context.takeScreenshot(picture + "-fishing");
+        context.runOnClient(
+                _ -> {
+                    final List<Box> boxes = contents(1);
+                    this.checkOverlaps(where + " while fishing", boxes);
+                    final Map<String, Box> shown = new LinkedHashMap<>();
+                    boxes.forEach(box -> shown.put(box.name, box));
+                    final Box reach = shown.get("Reach HUD");
+                    final Box fishing = shown.get("Fishing HUD");
+                    if (reach == null
+                            || fishing == null
+                            || !shown.containsKey("Status Effect HUD")) {
+                        this.faults.add(
+                                "%s: fishing only shows %s".formatted(where, shown.keySet()));
+                    } else if (fishing.top - reach.bottom < ConfigUtils.getConfig().elementPadding) {
+                        this.faults.add(
+                                "%s: %s is closer to %s than two lines are"
+                                        .formatted(where, fishing, reach));
+                    }
+                });
+        context.getInput().pressKey(options -> options.keyUse);
+        commands.accept(
+                "item replace entity @a weapon.mainhand with minecraft:diamond_pickaxe[damage=5]");
+        commands.accept("tp @a 8.5 -60 8.5 0 0");
+        context.waitTicks(SETTLE_TICKS);
     }
 
     /** The open chat must not cover Motion, Entity or Toggle Sprint. */
