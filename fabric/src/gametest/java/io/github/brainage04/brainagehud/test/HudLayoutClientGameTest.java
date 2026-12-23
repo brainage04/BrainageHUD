@@ -373,7 +373,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             || !shown.containsKey("Status Effect HUD")) {
                         this.faults.add(
                                 "%s: fishing only shows %s".formatted(where, shown.keySet()));
-                    } else if (fishing.top - reach.bottom < ConfigUtils.getConfig().elementPadding) {
+                    } else if (fishing.top - reach.bottom
+                            < ConfigUtils.getConfig().elementPadding) {
                         this.faults.add(
                                 "%s: %s is closer to %s than two lines are"
                                         .formatted(where, fishing, reach));

@@ -4,8 +4,8 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
-import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;

@@ -28,8 +28,8 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
 
         if (this.getElementConfig().showInternalValues) {
             final Options options = minecraft.options;
-            addInternalValues(lines, "Sprint: ", options.toggleSprint().get(), options.keySprint);
-            addInternalValues(lines, "Sneak: ", options.toggleCrouch().get(), options.keyShift);
+            addInternalValues(lines, "Sprint", options.toggleSprint().get(), options.keySprint);
+            addInternalValues(lines, "Sneak", options.toggleCrouch().get(), options.keyShift);
         }
 
         if (player.isSprinting()) {
@@ -61,17 +61,19 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
 
     private static void addInternalValues(
             final NumberLines lines,
-            final String label,
+            final String action,
             final boolean toggle,
             final KeyMapping key) {
+        addInternalValue(lines, action + " toggle: ", toggle);
+        addInternalValue(lines, action + " key: ", key.isDown());
+    }
+
+    private static void addInternalValue(
+            final NumberLines lines, final String label, final boolean value) {
         lines.line("internal values")
                 .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
                 .label(label)
-                .value("toggle")
-                .text(" ")
-                .value(Boolean.toString(toggle), WIDEST_STATE)
-                .text(", key down ")
-                .value(Boolean.toString(key.isDown()), WIDEST_STATE);
+                .value(Boolean.toString(value), WIDEST_STATE);
     }
 
     @Override

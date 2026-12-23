@@ -306,8 +306,8 @@ public final class HudSpace {
     }
 
     /**
-     * The content width that keeps an element at the side of the screen clear of {@code other}, or 0
-     * when nothing limits it or less than {@code least} is left.
+     * The content width that keeps an element at the side of the screen clear of {@code other}, or
+     * 0 when nothing limits it or less than {@code least} is left.
      */
     public static int widthBeside(
             final CoreSettings coreSettings, final CoreSettings other, final int least) {
