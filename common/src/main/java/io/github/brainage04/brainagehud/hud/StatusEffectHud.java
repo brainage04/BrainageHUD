@@ -49,11 +49,15 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
      */
     private static final int ICON_RAISE = 1;
 
-    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
-    private final OncePerTick<List<Entry>> entries = new OncePerTick<>(this::buildEntries);
+    // the text wraps and ends differently once the element has moved below its neighbours
+    private final OncePerTick<TextList> measuredLines = new OncePerTick<>(this::buildLines);
+    private final OncePerTick<List<Entry>> measuredEntries = new OncePerTick<>(this::buildEntries);
+    private final OncePerTick<TextList> drawnLines = new OncePerTick<>(this::buildLines);
+    private final OncePerTick<List<Entry>> drawnEntries = new OncePerTick<>(this::buildEntries);
+    private int drawnY;
 
     public TextList getLines() {
-        return this.lines.get();
+        return this.measuredLines.get();
     }
 
     private TextList buildLines() {
@@ -74,15 +78,21 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
 
         final Font renderer = Minecraft.getInstance().font;
         final StatusEffectHudConfig config = this.getElementConfig();
-        final List<Entry> allEntries = config.showIcons ? this.entries.get() : List.of();
+        if (config.coreSettings.y != this.drawnY) {
+            this.drawnY = config.coreSettings.y;
+            this.drawnLines.expire();
+            this.drawnEntries.expire();
+        }
+        final List<Entry> allEntries = config.showIcons ? this.drawnEntries.get() : List.of();
         if (allEntries.isEmpty()) {
-            HudRenderer.renderElement(renderer, drawContext, this.getLines(), config.coreSettings);
+            HudRenderer.renderElement(
+                    renderer, drawContext, this.drawnLines.get(), config.coreSettings);
             return;
         }
 
         final CoreSettings coreSettings = config.coreSettings;
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
-        final List<Entry> entries = new ArrayList<>(allEntries);
+        List<Entry> entries = allEntries;
         int textWidth = 0;
         int elementHeight = elementPadding;
         for (Entry entry : entries) {
@@ -93,6 +103,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         int elementWidth = ICON_TEXT_OFFSET + textWidth;
         final int room = HudSpace.heightAboveNext(coreSettings, elementWidth);
         if (elementHeight > room && entries.size() > 1) {
+            entries = new ArrayList<>(allEntries);
             final int countHeight = renderer.lineHeight + elementPadding;
             while (entries.size() > 1 && elementHeight + countHeight > room) {
                 elementHeight -= entries.removeLast().height(renderer) + elementPadding;
@@ -280,7 +291,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
     @Override
     public Size size() {
         final StatusEffectHudConfig config = this.getElementConfig();
-        final List<Entry> shown = config.showIcons ? this.entries.get() : List.of();
+        final List<Entry> shown = config.showIcons ? this.measuredEntries.get() : List.of();
         if (shown.isEmpty()) {
             return HudSpace.textSize(config.coreSettings, this.getLines(), 2);
         }

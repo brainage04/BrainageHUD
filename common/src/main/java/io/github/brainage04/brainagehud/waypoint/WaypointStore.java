@@ -8,6 +8,7 @@ import io.github.brainage04.brainagehud.BrainageHUD;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +36,7 @@ public final class WaypointStore {
 
     private static Map<String, List<Waypoint>> worlds;
 
-    private static IntegratedServer lastServer;
+    private static WeakReference<IntegratedServer> lastServer = new WeakReference<>(null);
     private static Optional<String> lastServerKey = Optional.empty();
 
     private WaypointStore() {}
@@ -53,11 +54,11 @@ public final class WaypointStore {
 
         final IntegratedServer server = minecraft.getSingleplayerServer();
         if (server != null) {
-            if (server != lastServer) {
+            if (server != lastServer.get()) {
                 final Path root =
                         server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
                 lastServerKey = Optional.of("singleplayer/" + root.getFileName());
-                lastServer = server;
+                lastServer = new WeakReference<>(server);
             }
             return lastServerKey;
         }

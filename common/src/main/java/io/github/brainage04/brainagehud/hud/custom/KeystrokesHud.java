@@ -140,6 +140,8 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
 
     private final OncePerTick<List<KeyStrokesItem>> items =
             new OncePerTick<>(this::getKeyStrokesItems);
+    private int shownAttackClicks;
+    private int shownUseClicks;
 
     private List<KeyStrokesItem> getKeyStrokesItems() {
         final KeystrokesHudConfig settings = this.getElementConfig();
@@ -280,6 +282,13 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     public void render(final GuiGraphicsExtractor drawContext, final DeltaTracker tickCounter) {
         final KeystrokesHudConfig settings = this.getElementConfig();
         final Minecraft minecraft = Minecraft.getInstance();
+        final int attackClicks = ModClickEvents.getAttackClicksPerSecond();
+        final int useClicks = ModClickEvents.getUseClicksPerSecond();
+        if (attackClicks != this.shownAttackClicks || useClicks != this.shownUseClicks) {
+            this.shownAttackClicks = attackClicks;
+            this.shownUseClicks = useClicks;
+            this.items.expire();
+        }
         final List<KeyStrokesItem> keystrokesList = this.items.get();
         if (keystrokesList.isEmpty()) {
             return;

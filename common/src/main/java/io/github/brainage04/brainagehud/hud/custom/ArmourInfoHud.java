@@ -128,7 +128,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         final int free =
                 HudRenderer.getScaledWidth()
                         - (isBesideHotbar ? screenMargin() + afterHotbar() : gap * 2);
-        final int slotWidth = this.slotWidth.get();
+        final int slotWidth = config.showItemNames ? 0 : this.slotWidth.get();
         final int rowWidth = slotWidth * stacks.size() - (HOTBAR_SLOT_WIDTH - ITEM_ICON_SIZE);
         if (config.showItemNames || rowWidth > free) {
             this.drawList(
@@ -144,10 +144,11 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 place(drawContext, settings, rowWidth, iconY + ITEM_ICON_SIZE, 0);
         // the icons of the hotbar are one pixel closer to the bottom of the screen than a text box
         final int originY = origin.y() + (isBesideHotbar ? 1 : 0);
+        final TextList shownNumbers = this.numbers.get();
         for (int i = 0; i < stacks.size(); i++) {
             final int iconX = origin.x() + i * slotWidth;
             drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
-            final Component text = this.numbers.get().get(i);
+            final Component text = shownNumbers.get(i);
             // the last pixel of a character is the space behind it
             final float textX = iconX + (ITEM_ICON_SIZE - (renderer.width(text) - 1) * scale) / 2;
             final float textY = originY + iconY - ICON_TEXT_GAP - renderer.lineHeight * scale;
@@ -160,9 +161,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     private TextList shownNumbers() {
+        final ArmourInfoHudConfig config = this.getElementConfig();
         final TextList texts = new TextList();
         for (ItemStack stack : this.stacks.get()) {
-            texts.add(String.join("", shownDurability(stack, this.getElementConfig())));
+            texts.add(String.join("", shownDurability(stack, config)));
         }
         return texts;
     }
