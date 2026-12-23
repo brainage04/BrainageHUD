@@ -47,8 +47,6 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int HALF_HOTBAR_WIDTH = 91;
     private static final int HOTBAR_SLOT_WIDTH = 20;
     private static final int SLOT_BORDER = 1;
-    private static final int OFFHAND_SLOT_WIDTH = 29;
-    private static final int ATTACK_INDICATOR_WIDTH = 24;
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
@@ -282,22 +280,20 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     /**
-     * Where the icon of the next slot would be if the hotbar went on, one margin further right,
-     * after the off-hand slot or the attack indicator that the game draws there.
+     * Where the item of the first armour slot is if the hotbar went on after an empty slot. The
+     * attack indicator reaches 4 past that slot and the off-hand slot 9, so either takes a second.
      */
     private static int afterHotbar() {
         final Minecraft minecraft = Minecraft.getInstance();
         final Options options = minecraft.options;
-        int left =
-                HudRenderer.getScaledWidth() / 2 + HALF_HOTBAR_WIDTH + SLOT_BORDER + screenMargin();
-        if (options.mainHand().get() == HumanoidArm.LEFT) {
-            if (minecraft.player != null && !minecraft.player.getOffhandItem().isEmpty()) {
-                left += OFFHAND_SLOT_WIDTH;
-            }
-        } else if (options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
-            left += ATTACK_INDICATOR_WIDTH;
-        }
-        return left;
+        final boolean isSlotTaken =
+                options.mainHand().get() == HumanoidArm.LEFT
+                        ? minecraft.player != null && !minecraft.player.getOffhandItem().isEmpty()
+                        : options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
+        return HudRenderer.getScaledWidth() / 2
+                + HALF_HOTBAR_WIDTH
+                + SLOT_BORDER
+                + HOTBAR_SLOT_WIDTH * (isSlotTaken ? 2 : 1);
     }
 
     private static int screenMargin() {
