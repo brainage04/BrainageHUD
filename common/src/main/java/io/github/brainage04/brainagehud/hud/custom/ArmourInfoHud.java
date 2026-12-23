@@ -326,8 +326,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 // without a name the icon takes its place
                 line.label(itemName(stack, config));
             }
+            final List<String> undamaged =
+                    durability(stack.getMaxDamage(), stack.getMaxDamage(), config);
             for (int i = 0; i < durability.size(); i += 2) {
-                line.value(durability.get(i)).text(durability.get(i + 1));
+                line.value(durability.get(i), undamaged.get(i)).text(durability.get(i + 1));
             }
         }
         return lines.build();
