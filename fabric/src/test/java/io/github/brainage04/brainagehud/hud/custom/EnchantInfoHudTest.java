@@ -445,9 +445,8 @@ class EnchantInfoHudTest {
                                 List.of(),
                                 fiveChars));
 
-        assertEquals(EnchantInfoHud.MAX_MISSING_LINES, lines.size());
-        assertTrue(lines.stream().allMatch(line -> line.length() <= 5), lines.toString());
-        assertEquals("more", lines.getLast());
+        // no whole name fits beside the count
+        assertEquals(List.of("+%d".formatted(CROWDED_COUNT), "more"), lines);
     }
 
     @Test
