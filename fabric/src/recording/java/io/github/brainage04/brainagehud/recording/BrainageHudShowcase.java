@@ -163,6 +163,8 @@ public final class BrainageHudShowcase {
     private static final double HUT_X = 37.0D;
 
     private static final int TURN_TICKS = 13;
+    private static final float GLANCE_DEGREES = 10.0F;
+    private static final double GLANCE_REACH = 10.0D;
     private static final int SHORT_TURN_TICKS = 9;
     private static final int AIM_TICKS = 6;
     private static final int MOST_AIMS = 4;
@@ -321,7 +323,7 @@ public final class BrainageHudShowcase {
                 "Vanilla behavior (the debug screen shows them among other text)",
                 () -> {
                     this.click(options -> options.keyDebugModifier);
-                    this.rest(30);
+                    this.glance();
                 });
         this.click(options -> options.keyDebugModifier);
         captionTop = 0;
@@ -380,7 +382,6 @@ public final class BrainageHudShowcase {
                     this.context.getInput().releaseKey(options -> options.keySprint);
                     this.waitForX(HUT_X);
                     this.context.getInput().releaseKey(forward);
-                    this.rest(12);
                 });
         this.hideChunkBorders();
         this.context.runOnClient(
@@ -404,7 +405,6 @@ public final class BrainageHudShowcase {
                     this.context.waitTicks(6);
                     this.click(options -> options.keyShift);
                     this.expect(new ToggleSprintHud(), "[Sneaking (Toggled)]");
-                    this.rest(14);
                 });
         this.click(options -> options.keyShift);
         this.click(options -> options.keySprint);
@@ -458,10 +458,9 @@ public final class BrainageHudShowcase {
                 "Position HUD",
                 "A hoe or an axe in the hand brings the rotation back",
                 () -> {
-                    this.rest(16);
                     this.click(options -> options.keyHotbarSlots[5]);
                     this.expect(new PositionHud(), " / ");
-                    this.rest(20);
+                    this.glance();
                 });
         this.click(options -> options.keyHotbarSlots[0]);
 
@@ -492,9 +491,8 @@ public final class BrainageHudShowcase {
                 "Position HUD: E counter",
                 "Drawn entities out of loaded ones. In third person you are drawn too",
                 () -> {
-                    this.rest(16);
                     this.click(options -> options.keyTogglePerspective);
-                    this.rest(24);
+                    this.glance();
                 });
     }
 
@@ -521,8 +519,8 @@ public final class BrainageHudShowcase {
                 "Performance HUD and Network HUD",
                 "Frame rate, memory, GPU and CPU. TPS turns red when the server slows down",
                 () -> {
-                    this.turnTo(MOBS.add(9.0D, 1.6D, 0.0D), TURN_TICKS + 5);
-                    this.turnTo(MOBS.add(0.0D, 1.6D, 9.0D), TURN_TICKS + 5);
+                    this.turnTo(MOBS.add(9.0D, 1.6D, 9.0D), TURN_TICKS);
+                    this.turnTo(MOBS.add(9.0D, 1.6D, 0.0D), TURN_TICKS);
                     this.type("tick rate " + SLOW_TICK_RATE);
                     this.context.waitFor(
                             client ->
@@ -536,8 +534,9 @@ public final class BrainageHudShowcase {
                                                                     Double.parseDouble(tps)
                                                                             <= SLOW_TICK_RATE),
                             TIMEOUT_TICKS);
-                    this.rest(SLOW_TICK_RATE);
+                    this.context.getInput().holdKey(options -> options.keyUp);
                 });
+        this.context.getInput().releaseKey(options -> options.keyUp);
         this.server.runOnServer(
                 minecraftServer ->
                         run(minecraftServer, "tick rate " + SharedConstants.TICKS_PER_SECOND));
@@ -569,7 +568,7 @@ public final class BrainageHudShowcase {
                     this.click(options -> options.keyInventory);
                     this.context.waitForScreen(InventoryScreen.class);
                     ClientGameTestMouse.glideTo(this.context, this.menuSlot(HELMET_MENU_SLOT));
-                    this.rest(26);
+                    this.rest(6);
                 });
         this.click(options -> options.keyInventory);
         this.stage(
@@ -597,7 +596,7 @@ public final class BrainageHudShowcase {
         this.context.waitFor(
                 client ->
                         living(client, EntityTypes.HUSK).distanceTo(client.player)
-                                < HUSK_START - 1.5D,
+                                < HUSK_START - 2.2D,
                 TIMEOUT_TICKS);
         this.stage(
                 "armour.fight",
@@ -618,7 +617,6 @@ public final class BrainageHudShowcase {
                         this.context.waitTicks(13);
                     }
                     this.click(options -> options.keySwapOffhand);
-                    this.rest(14);
                 });
 
         this.armourStyle();
@@ -639,12 +637,11 @@ public final class BrainageHudShowcase {
                 "What the held item has and what it is missing. K switches between compact and full",
                 () -> {
                     this.expect(new EnchantInfoHud(), "Iron Sword");
-                    this.rest(16);
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.expect(new EnchantInfoHud(), "Diamond Pickaxe");
                     this.rest(20);
                     this.click(options -> key("key.brainagehud.toggleEnchantInfoCompact"));
-                    this.rest(30);
+                    this.glance();
                 });
 
         this.tooltip(false, "Vanilla behavior (every level looks the same)");
@@ -667,7 +664,7 @@ public final class BrainageHudShowcase {
                     this.context.waitForScreen(InventoryScreen.class);
                     ClientGameTestMouse.glideTo(
                             this.context, this.menuSlot(FIRST_HOTBAR_MENU_SLOT + 1));
-                    this.rest(26);
+                    this.rest(6);
                 });
         this.click(options -> options.keyInventory);
     }
@@ -678,13 +675,11 @@ public final class BrainageHudShowcase {
         this.command(
                 "enchants.get",
                 "getenchants",
-                "Every enchantment the held item can get, with the ones that conflict in groups",
-                30);
+                "Every enchantment the held item can get, with the ones that conflict in groups");
         this.command(
                 "enchants.info",
                 "getenchantinfo multishot",
-                "An enchantment's ID, maximum level, conflicts and items",
-                30);
+                "An enchantment's ID, maximum level, conflicts and items");
 
         this.arrange(FIGHT, SOUTH, player -> give(player, new ItemStack(Items.IRON_SWORD)));
         this.showOnly(ConfigUtils.getConfig().enchantInfoHudConfig.coreSettings);
@@ -703,7 +698,6 @@ public final class BrainageHudShowcase {
                 "/blacklistedenchants add | remove | query",
                 "A blacklisted enchantment leaves the missing list. Query shows the blacklist",
                 () -> {
-                    this.rest(10);
                     this.type("blacklistedenchants add minecraft:unbreaking");
                     this.rest(20);
                     this.type("blacklistedenchants query");
@@ -713,8 +707,7 @@ public final class BrainageHudShowcase {
                 });
     }
 
-    private void command(
-            final String id, final String command, final String subtitle, final int restTicks) {
+    private void command(final String id, final String command, final String subtitle) {
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
                 id,
@@ -722,7 +715,7 @@ public final class BrainageHudShowcase {
                 subtitle,
                 () -> {
                     this.type(command);
-                    this.rest(restTicks);
+                    this.glance();
                 });
     }
 
@@ -746,7 +739,7 @@ public final class BrainageHudShowcase {
                     this.context.waitFor(
                             client -> !client.player.getActiveEffects().isEmpty(), TIMEOUT_TICKS);
                     this.context.getInput().releaseKey(options -> options.keyUse);
-                    this.rest(26);
+                    this.glance();
                 });
         this.stage(
                 "config.effects",
@@ -759,13 +752,12 @@ public final class BrainageHudShowcase {
                 "Icons, names, levels and time left",
                 () -> {
                     this.expect(new StatusEffectHud()::getLines, "Resistance");
-                    this.rest(30);
+                    this.glance();
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.context.getInput().holdKey(options -> options.keyUse);
                     this.context.waitFor(
                             client -> client.player.getActiveEffects().isEmpty(), TIMEOUT_TICKS);
                     this.context.getInput().releaseKey(options -> options.keyUse);
-                    this.rest(10);
                 });
         captionTop = 0;
     }
@@ -812,7 +804,6 @@ public final class BrainageHudShowcase {
                     this.context.getInput().holdKey(options -> options.keyUse);
                     this.expect(new FoodHud(), "Steak: 5");
                     this.context.getInput().releaseKey(options -> options.keyUse);
-                    this.rest(16);
                 });
     }
 
@@ -823,7 +814,6 @@ public final class BrainageHudShowcase {
                         client.player.getInventory().contains(steak -> steak.is(Items.COOKED_BEEF)),
                 TIMEOUT_TICKS);
         this.context.getInput().releaseKey(options -> options.keyUp);
-        this.rest(16);
     }
 
     private void dropItems() {
@@ -888,10 +878,9 @@ public final class BrainageHudShowcase {
                 "Fishing HUD",
                 subtitle,
                 () -> {
-                    this.rest(4);
                     this.click(options -> options.keyUse);
                     this.expect(new FishingHud(), expected);
-                    this.rest(30);
+                    this.glance();
                 });
     }
 
@@ -922,7 +911,7 @@ public final class BrainageHudShowcase {
                     this.requireWaypoints("Waypoint 1", "Far Base");
                     this.rest(10);
                     this.turnTo(new Vec3(-15.5D, GROUND + 2.0D, 125.5D), TURN_TICKS);
-                    this.rest(20);
+                    this.rest(4);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -959,7 +948,7 @@ public final class BrainageHudShowcase {
                     this.requireWaypoints("Camp");
                     this.rest(12);
                     this.type("waypoints add Base 1 two 3");
-                    this.rest(24);
+                    this.rest(4);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -978,7 +967,6 @@ public final class BrainageHudShowcase {
                     this.click(InputConstants.KEY_DELETE);
                     this.rest(16);
                     this.click(InputConstants.KEY_ESCAPE);
-                    this.rest(10);
                 });
     }
 
@@ -1006,9 +994,8 @@ public final class BrainageHudShowcase {
                 "Inventory Stats key",
                 "Lists every filled slot in chat with its count, item and enchantments",
                 () -> {
-                    this.rest(4);
                     this.click(options -> key("key.brainagehud.inventoryStats"));
-                    this.rest(46);
+                    this.glance();
                 });
     }
 
@@ -1018,7 +1005,7 @@ public final class BrainageHudShowcase {
                 "fullbright.off",
                 "Fullbright",
                 "Vanilla behavior (a cave without torches is dark)",
-                () -> this.rest(30));
+                this::glance);
         this.stage(
                 "fullbright.on",
                 "/fullbright <amount>",
@@ -1027,7 +1014,7 @@ public final class BrainageHudShowcase {
                     this.type("fullbright -1");
                     this.rest(16);
                     this.type("fullbright 1");
-                    this.rest(30);
+                    this.glance();
                 });
         ClientGameTestCommands.runCommand(this.context, "fullbright 0");
     }
@@ -1042,7 +1029,7 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.context.getInput().pressKey(ModKeys.OPEN_ELEMENT_EDITOR);
                     this.context.waitForScreen(HudElementEditor.class);
-                    this.rest(8);
+                    this.settleCursor();
                     final Vec2 centre = this.positionHudCentre();
                     this.mouse.drag(centre, new Vec2(centre.x + 90.0F, centre.y + 110.0F));
                     for (int nudge = 0; nudge < 3; nudge++) {
@@ -1052,7 +1039,6 @@ public final class BrainageHudShowcase {
                     this.mouse.pointAtButton("Help");
                     this.rest(30);
                     this.mouse.clickButton("Save & Close");
-                    this.rest(16);
                 });
     }
 
@@ -1112,7 +1098,7 @@ public final class BrainageHudShowcase {
                 "The scoreboard covers the elements on its side",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
-                    this.rest(SHORT_TURN_TICKS);
+                    this.glance();
                 });
         this.server.runOnServer(BrainageHudShowcase::hideGameHud);
         this.setAvoidVanillaHud(true);
@@ -1127,6 +1113,7 @@ public final class BrainageHudShowcase {
                                     ConfigUtils.getConfig().keystrokesHudConfig.coreSettings.shiftX
                                             != 0,
                             TIMEOUT_TICKS);
+                    this.glance();
                 });
         this.stage(
                 "game_hud.gone",
@@ -1139,6 +1126,7 @@ public final class BrainageHudShowcase {
                                     ConfigUtils.getConfig().keystrokesHudConfig.coreSettings.shiftX
                                             == 0,
                             TIMEOUT_TICKS);
+                    this.glance();
                 });
     }
 
@@ -1367,6 +1355,8 @@ public final class BrainageHudShowcase {
     }
 
     private static void buildScenery(final MinecraftServer server) {
+        // Autosave every 6000 ticks (26.3 MinecraftServer.java:204) slows the server in a scene.
+        run(server, "save-off");
         final ServerLevel level = server.overworld();
         generateGround(level);
         load(level, new ChunkPos(-2, -2), new ChunkPos(5, 10));
@@ -1404,6 +1394,35 @@ public final class BrainageHudShowcase {
     /** The picture may stand still while the viewer reads it. */
     private void rest(final int ticks) {
         ClientGameTestStages.hold(this.context, ticks);
+    }
+
+    /** Reading time in which the picture does not stand still. */
+    private void glance() {
+        final Vec2 view = this.context.computeOnClient(client -> client.player.getRotationVector());
+        this.turnTo(this.ahead(view.x, view.y + GLANCE_DEGREES), TURN_TICKS);
+        this.turnTo(this.ahead(view.x, view.y), TURN_TICKS);
+    }
+
+    private Vec3 ahead(final float pitch, final float yaw) {
+        return this.context.computeOnClient(
+                client ->
+                        client.player
+                                .getEyePosition()
+                                .add(Vec3.directionFromRotation(pitch, yaw).scale(GLANCE_REACH)));
+    }
+
+    /**
+     * The recorder logs the cursor from its first move on, and a glide would seem to start fast.
+     */
+    private void settleCursor() {
+        final Vec2 at =
+                this.context.computeOnClient(
+                        client ->
+                                new Vec2(
+                                        client.gui.screen().width / 2.0F + 1.0F,
+                                        client.gui.screen().height / 2.0F));
+        ClientGameTestMouse.glideTo(this.context, at);
+        this.rest(4);
     }
 
     private void openConfig() {
@@ -1537,7 +1556,7 @@ public final class BrainageHudShowcase {
     private void openWaypoints() {
         this.context.getInput().pressKey(key("key.brainagehud.manageWaypoints"));
         this.context.waitForScreen(WaypointsScreen.class);
-        this.rest(8);
+        this.settleCursor();
     }
 
     private void clickWaypoint(final int row) {
