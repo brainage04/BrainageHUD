@@ -46,7 +46,7 @@ public class PositionHudConfig implements ICoreSettingsContainer {
         this.coreSettings
                 .elementOverrides
                 .lines
-                .with("position", true, 1)
+                .with("position")
                 .with("sections")
                 .with("facing", false, LineSettings.DEFAULT_GAP)
                 .with("rotation", false, LineSettings.DEFAULT_GAP)

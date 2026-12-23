@@ -25,6 +25,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.Item;
@@ -38,6 +39,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int MAX_DISPLAYED_ITEMS = 6;
     private static final int ITEM_ICON_SIZE = 16;
     private static final int ICON_TEXT_GAP = 2;
+    private static final int NUMBER_GAP = 2;
     private static final int TEXT_OFFSET_Y = 5;
     private static final int DURABILITY_BAR_OFFSET_Y = 13;
 
@@ -126,10 +128,11 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
             return;
         }
+        final float scale = numberScale();
         final int iconY =
                 config.durabilityFormat == EnumDurabilityFormat.NONE
                         ? 0
-                        : renderer.lineHeight + ICON_TEXT_GAP;
+                        : Mth.ceil(renderer.lineHeight * scale) + ICON_TEXT_GAP;
         final CustomHudLayout.Origin origin =
                 place(drawContext, settings, rowWidth, iconY + ITEM_ICON_SIZE, 0);
         // the icons of the hotbar are one pixel closer to the bottom of the screen than a text box
@@ -139,9 +142,28 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
             final String text = String.join("", durability(stacks.get(i), config));
             // the last pixel of a character is the space behind it
-            final int textX = iconX + (ITEM_ICON_SIZE - renderer.width(text) + 1) / 2;
-            drawText(drawContext, Component.literal(text), textX, originY, settings);
+            final float textX = iconX + (ITEM_ICON_SIZE - (renderer.width(text) - 1) * scale) / 2;
+            final float textY = originY + iconY - ICON_TEXT_GAP - renderer.lineHeight * scale;
+            drawContext.pose().pushMatrix();
+            drawContext.pose().translate(onScreenPixel(textX), onScreenPixel(textY));
+            drawContext.pose().scale(scale, scale);
+            drawText(drawContext, Component.literal(text), 0, 0, settings);
+            drawContext.pose().popMatrix();
         }
+    }
+
+    /**
+     * One GUI scale smaller than other text, so that numbers of three digits have space between
+     * them on the hotbar's slots. Each pixel of the font is still a whole number of screen pixels.
+     */
+    private static float numberScale() {
+        final int guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        return guiScale > 1 ? (guiScale - 1) / (float) guiScale : 1;
+    }
+
+    private static float onScreenPixel(final float position) {
+        final int guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        return Math.round(position * guiScale) / (float) guiScale;
     }
 
     private static void drawList(
@@ -260,13 +282,14 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     /**
-     * Where the icon of the next slot would be if the hotbar went on, after the off-hand slot or
-     * the attack indicator that the game draws there.
+     * Where the icon of the next slot would be if the hotbar went on, one margin further right,
+     * after the off-hand slot or the attack indicator that the game draws there.
      */
     private static int afterHotbar() {
         final Minecraft minecraft = Minecraft.getInstance();
         final Options options = minecraft.options;
-        int left = HudRenderer.getScaledWidth() / 2 + HALF_HOTBAR_WIDTH + SLOT_BORDER;
+        int left =
+                HudRenderer.getScaledWidth() / 2 + HALF_HOTBAR_WIDTH + SLOT_BORDER + screenMargin();
         if (options.mainHand().get() == HumanoidArm.LEFT) {
             if (minecraft.player != null && !minecraft.player.getOffhandItem().isEmpty()) {
                 left += OFFHAND_SLOT_WIDTH;
@@ -307,7 +330,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         for (ItemStack stack : stacks) {
             final String widest =
                     String.join("", durability(stack.getMaxDamage(), stack.getMaxDamage(), config));
-            width = Math.max(width, renderer.width(widest) + 1);
+            width =
+                    Math.max(
+                            width,
+                            Mth.ceil((renderer.width(widest) - 1) * numberScale()) + NUMBER_GAP);
         }
         return width;
     }

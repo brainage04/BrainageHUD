@@ -24,6 +24,11 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
     }
 
     @Override
+    default int leaveOutOrder() {
+        return this.member().leaveOutOrder();
+    }
+
+    @Override
     default TextList getLines() {
         final NumberLines lines = this.allLines();
         if (lines.size() == 0) {

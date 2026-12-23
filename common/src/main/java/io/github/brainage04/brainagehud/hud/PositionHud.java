@@ -171,6 +171,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final NumberLines.Line line =
                 lines.line("position")
                         .label(label)
+                        .leastGap(1)
                         .value(
                                 roundDecimalPlaces(position, config.positionDecimalPlaces),
                                 roundDecimalPlaces(

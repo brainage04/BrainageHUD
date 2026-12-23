@@ -32,6 +32,15 @@ final class HudStack {
         private int lineCount;
         private int shownLines;
 
+        /** Entities makes room first, then Food, wherever they are in the stack. */
+        int leaveOutOrder() {
+            return switch (this) {
+                case ENTITIES -> 2;
+                case FOOD -> 1;
+                case PROJECTILES -> 0;
+            };
+        }
+
         private CoreSettings settings() {
             return switch (this) {
                 case FOOD -> getConfig().foodHudConfig.coreSettings;
