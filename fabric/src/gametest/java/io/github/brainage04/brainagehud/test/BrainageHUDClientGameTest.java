@@ -13,6 +13,7 @@ import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
 import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
+import io.github.brainage04.brainagehud.recording.BrainageHudShowcase;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
@@ -26,8 +27,8 @@ import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,16 +82,19 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (GameTestRecorderEnvironment.isFilm()) {
+            BrainageHudShowcase.film(context);
+            return;
+        }
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         context.runOnClient(
                 client -> {
-                    final boolean recording = ClientGameTestRecordingSession.isEnabled();
                     final Window window = client.getWindow();
-                    window.setWindowed(recording ? 1920 : 854, recording ? 1080 : 480);
+                    window.setWindowed(854, 480);
                     SDLVideo.SDL_SetWindowPosition(window.handle(), 0, 0);
                     client.options.fullscreen().set(false);
-                    // film-setting: recording window is 1080p at scale 2
-                    client.options.guiScale().set(recording ? 2 : 1);
+                    // film-setting: the checks run at GUI scale 1, outside recordings
+                    client.options.guiScale().set(1);
                     client.resizeGui();
                 });
         context.waitTicks(5);
@@ -202,12 +206,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         System.out.println(
                                 "[STDOUT]: Status Effect HUD screenshot: "
                                         + context.takeScreenshot("status-effect-hud"));
-                        if (!ClientGameTestRecordingSession.isEnabled()) {
-                            System.out.println(
-                                    "[STDOUT]: Status Effect HUD large screenshot: "
-                                            + takeLargeScreenshot(
-                                                    context, "status-effect-hud-large"));
-                        }
+                        System.out.println(
+                                "[STDOUT]: Status Effect HUD large screenshot: "
+                                        + takeLargeScreenshot(context, "status-effect-hud-large"));
                         context.runOnClient(
                                 client -> {
                                     ConfigUtils.getConfig().statusEffectHudConfig.showDurations =
@@ -218,13 +219,10 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             List.of("Speed II", "Regeneration"));
                                 });
                         context.waitTicks(40);
-                        if (!ClientGameTestRecordingSession.isEnabled()) {
-                            System.out.println(
-                                    "[STDOUT]: Status Effect HUD without durations large screenshot: "
-                                            + takeLargeScreenshot(
-                                                    context,
-                                                    "status-effect-hud-no-durations-large"));
-                        }
+                        System.out.println(
+                                "[STDOUT]: Status Effect HUD without durations large screenshot: "
+                                        + takeLargeScreenshot(
+                                                context, "status-effect-hud-no-durations-large"));
                         context.runOnClient(
                                 client -> {
                                     ConfigUtils.getConfig().statusEffectHudConfig.showDurations =
@@ -953,9 +951,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void exerciseWaypointCommands(final ClientGameTestContext context) {
-        if (!ClientGameTestRecordingSession.isEnabled()) {
-            assertWaypointEditSurvivesResize(context);
-        }
+        assertWaypointEditSurvivesResize(context);
         ClientGameTestRecorder.showStep(
                 context,
                 "waypoint-commands",
