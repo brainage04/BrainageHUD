@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.brainagehud.util.TimerUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -20,8 +21,14 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
     private static final String WIDEST_FPS = "9999";
     private static final int WIDEST_FRAME_MILLIS = 999;
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
     @Override
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final PerformanceHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
 

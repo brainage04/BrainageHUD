@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import com.google.common.collect.Ordering;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -48,7 +49,14 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
      */
     private static final int ICON_RAISE = 1;
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+    private final OncePerTick<List<Entry>> entries = new OncePerTick<>(this::buildEntries);
+
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return new TextList();
@@ -66,16 +74,16 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
 
         final Font renderer = Minecraft.getInstance().font;
         final StatusEffectHudConfig config = this.getElementConfig();
-        final List<MobEffectInstance> effects = getSortedEffects(player);
-        if (!config.showIcons || effects.isEmpty()) {
+        final List<Entry> allEntries = config.showIcons ? this.entries.get() : List.of();
+        if (allEntries.isEmpty()) {
             HudRenderer.renderElement(
-                    renderer, drawContext, this.getLines(player, effects), config.coreSettings);
+                    renderer, drawContext, this.getLines(), config.coreSettings);
             return;
         }
 
         final CoreSettings coreSettings = config.coreSettings;
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
-        final List<Entry> entries = entries(renderer, player, config, effects);
+        final List<Entry> entries = new ArrayList<>(allEntries);
         int textWidth = 0;
         int elementHeight = elementPadding;
         for (Entry entry : entries) {
@@ -90,7 +98,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             while (entries.size() > 1 && elementHeight + countHeight > room) {
                 elementHeight -= entries.removeLast().height(renderer) + elementPadding;
             }
-            final Component leftOut = HudSpace.leftOut(effects.size() - entries.size());
+            final Component leftOut = HudSpace.leftOut(allEntries.size() - entries.size());
             if (elementHeight + countHeight <= room) {
                 final FormattedCharSequence row = leftOut.getVisualOrderText();
                 entries.add(new Entry(null, List.of(row), renderer.width(row)));
@@ -102,9 +110,10 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
                         FormattedCharSequence.composite(
                                 first.rows().getFirst(),
                                 Component.literal(" ").append(leftOut).getVisualOrderText());
-                first.rows().set(0, name);
+                final List<FormattedCharSequence> rows = new ArrayList<>(first.rows());
+                rows.set(0, name);
                 final int width = Math.max(first.textWidth(), renderer.width(name));
-                entries.add(new Entry(first.effect(), first.rows(), width));
+                entries.add(new Entry(first.effect(), rows, width));
                 elementWidth = Math.max(elementWidth, ICON_TEXT_OFFSET + width);
             }
         }
@@ -166,11 +175,14 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         }
     }
 
-    private static List<Entry> entries(
-            final Font renderer,
-            final LocalPlayer player,
-            final StatusEffectHudConfig config,
-            final List<MobEffectInstance> effects) {
+    private List<Entry> buildEntries() {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return List.of();
+        }
+        final Font renderer = Minecraft.getInstance().font;
+        final StatusEffectHudConfig config = this.getElementConfig();
+        final List<MobEffectInstance> effects = getSortedEffects(player);
         final int configuredWidth = HudRendererLib.getMaxWidth(config.coreSettings);
         // the Fishing HUD comes and goes, so long names wrap beside it instead of making way
         final int besideFishing =
@@ -269,21 +281,18 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
     @Override
     public Size size() {
         final StatusEffectHudConfig config = this.getElementConfig();
-        final LocalPlayer player = Minecraft.getInstance().player;
-        final List<MobEffectInstance> effects =
-                player == null ? List.of() : getSortedEffects(player);
-        if (!config.showIcons || effects.isEmpty()) {
+        final List<Entry> shown = config.showIcons ? this.entries.get() : List.of();
+        if (shown.isEmpty()) {
             return HudSpace.textSize(config.coreSettings, this.getLines(), 2);
         }
         final Font renderer = Minecraft.getInstance().font;
-        final List<Entry> entries = entries(renderer, player, config, effects);
         int textWidth = 0;
-        for (Entry entry : entries) {
+        for (Entry entry : shown) {
             textWidth = Math.max(textWidth, entry.textWidth());
         }
         final int padding = HudRendererLib.getPadding(config.coreSettings);
         return new Size(
-                ICON_TEXT_OFFSET + textWidth, entries.getFirst().height(renderer) + padding * 2);
+                ICON_TEXT_OFFSET + textWidth, shown.getFirst().height(renderer) + padding * 2);
     }
 
     @Override

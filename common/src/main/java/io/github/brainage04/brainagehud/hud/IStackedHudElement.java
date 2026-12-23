@@ -30,6 +30,10 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
 
     @Override
     default TextList getLines() {
+        return HudStack.shown(this.member());
+    }
+
+    default TextList buildLines() {
         final NumberLines lines = HudStack.takeLines(this);
         if (lines.size() == 0) {
             return new TextList();

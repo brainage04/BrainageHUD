@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -24,8 +25,14 @@ public class MotionHud
     private static final int WIDEST_METRES_PER_SECOND = -999;
     private static final int WIDEST_METRES_PER_TICK = -99;
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
     @Override
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final Entity entity = Minecraft.getInstance().getCameraEntity();
         if (entity == null) {
             return new TextList();

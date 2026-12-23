@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -51,8 +52,14 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         INVALID
     }
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
     @Override
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final NumberLines lines = new NumberLines(this.getElementConfig().coreSettings);
 
         final LocalPlayer player = Minecraft.getInstance().player;

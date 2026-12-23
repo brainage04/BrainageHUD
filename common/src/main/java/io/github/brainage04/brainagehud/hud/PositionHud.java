@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -85,8 +86,24 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         return FARMING_TOOL_NAME.matcher(name).find();
     }
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
+    // the mouse turns the camera in every frame
+    private float lastYaw;
+    private float lastPitch;
+
     @Override
     public TextList getLines() {
+        final Entity camera = Minecraft.getInstance().getCameraEntity();
+        if (camera != null && (camera.getYRot() != this.lastYaw || camera.getXRot() != this.lastPitch)) {
+            this.lastYaw = camera.getYRot();
+            this.lastPitch = camera.getXRot();
+            this.lines.expire();
+        }
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final PositionHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
 

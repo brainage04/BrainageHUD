@@ -35,6 +35,9 @@ public final class WaypointStore {
 
     private static Map<String, List<Waypoint>> worlds;
 
+    private static IntegratedServer lastServer;
+    private static Optional<String> lastServerKey = Optional.empty();
+
     private WaypointStore() {}
 
     public static Optional<List<Waypoint>> current() {
@@ -50,8 +53,13 @@ public final class WaypointStore {
 
         final IntegratedServer server = minecraft.getSingleplayerServer();
         if (server != null) {
-            final Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            return Optional.of("singleplayer/" + root.getFileName());
+            if (server != lastServer) {
+                final Path root =
+                        server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+                lastServerKey = Optional.of("singleplayer/" + root.getFileName());
+                lastServer = server;
+            }
+            return lastServerKey;
         }
 
         final ServerData serverData = minecraft.getCurrentServer();

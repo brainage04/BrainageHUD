@@ -6,6 +6,7 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
@@ -49,6 +50,12 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int HALF_HOTBAR_WIDTH = 91;
     private static final int HOTBAR_SLOT_WIDTH = 20;
     private static final int SLOT_BORDER = 1;
+
+    private final OncePerTick<List<ItemStack>> stacks = new OncePerTick<>(this::shownStacks);
+    private final OncePerTick<TextList> namedTexts = new OncePerTick<>(() -> this.texts(true));
+    private final OncePerTick<TextList> plainTexts = new OncePerTick<>(() -> this.texts(false));
+    private final OncePerTick<TextList> numbers = new OncePerTick<>(this::shownNumbers);
+    private final OncePerTick<Integer> slotWidth = new OncePerTick<>(this::widestSlot);
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
@@ -103,15 +110,14 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     @Override
     public void render(
             final GuiGraphicsExtractor drawContext, final DeltaTracker renderTickCounter) {
-        final LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
+        if (Minecraft.getInstance().player == null) {
             return;
         }
 
         final Font renderer = Minecraft.getInstance().font;
         final ArmourInfoHudConfig config = this.getElementConfig();
         final CoreSettings settings = config.coreSettings;
-        final List<ItemStack> stacks = stacks(player, config);
+        final List<ItemStack> stacks = this.stacks.get();
         if (stacks.isEmpty()) {
             HudRenderer.renderElement(renderer, drawContext, new TextList(), settings);
             return;
@@ -122,10 +128,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         final int free =
                 HudRenderer.getScaledWidth()
                         - (isBesideHotbar ? screenMargin() + afterHotbar() : gap * 2);
-        final int slotWidth = slotWidth(stacks, config, renderer);
+        final int slotWidth = this.slotWidth.get();
         final int rowWidth = slotWidth * stacks.size() - (HOTBAR_SLOT_WIDTH - ITEM_ICON_SIZE);
         if (config.showItemNames || rowWidth > free) {
-            drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
+            this.drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
             return;
         }
         final float scale = numberScale(config);
@@ -140,16 +146,24 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         for (int i = 0; i < stacks.size(); i++) {
             final int iconX = origin.x() + i * slotWidth;
             drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
-            final String text = String.join("", shownDurability(stacks.get(i), config));
+            final Component text = this.numbers.get().get(i);
             // the last pixel of a character is the space behind it
             final float textX = iconX + (ITEM_ICON_SIZE - (renderer.width(text) - 1) * scale) / 2;
             final float textY = originY + iconY - ICON_TEXT_GAP - renderer.lineHeight * scale;
             drawContext.pose().pushMatrix();
             drawContext.pose().translate(onScreenPixel(textX), onScreenPixel(textY));
             drawContext.pose().scale(scale, scale);
-            drawText(drawContext, Component.literal(text), 0, 0, settings);
+            drawText(drawContext, text, 0, 0, settings);
             drawContext.pose().popMatrix();
         }
+    }
+
+    private TextList shownNumbers() {
+        final TextList texts = new TextList();
+        for (ItemStack stack : this.stacks.get()) {
+            texts.add(String.join("", shownDurability(stack, this.getElementConfig())));
+        }
+        return texts;
     }
 
     /** The durability with leading zeros up to its longest number, if the player wants them. */
@@ -180,19 +194,19 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return Math.round(position * guiScale) / (float) guiScale;
     }
 
-    private static void drawList(
+    private void drawList(
             final GuiGraphicsExtractor drawContext,
             final List<ItemStack> stacks,
             final ArmourInfoHudConfig config,
             final Font renderer,
             final int iconGap,
             final int free) {
-        TextList texts = texts(stacks, config, config.showItemNames);
+        TextList texts = (config.showItemNames ? this.namedTexts : this.plainTexts).get();
         int textWidth = widestText(texts, renderer);
         final int padding = HudRendererLib.getPadding(config.coreSettings);
         final int textOffset = ITEM_ICON_SIZE + iconGap;
         if (config.showItemNames && textOffset + textWidth > free) {
-            texts = texts(stacks, config, false);
+            texts = this.plainTexts.get();
             textWidth = widestText(texts, renderer);
         }
         final CustomHudLayout.Origin origin =
@@ -316,8 +330,9 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig().screenMargin;
     }
 
-    private static List<ItemStack> stacks(
-            final LocalPlayer player, final ArmourInfoHudConfig config) {
+    private List<ItemStack> shownStacks() {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        final ArmourInfoHudConfig config = this.getElementConfig();
         final List<ItemStack> stacks = new ArrayList<>(MAX_DISPLAYED_ITEMS);
         if (config.showOffHand) {
             stacks.add(player.getOffhandItem());
@@ -336,10 +351,11 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     /** The hotbar's slot width, or more when the longest number without damage needs it. */
-    private static int slotWidth(
-            final List<ItemStack> stacks, final ArmourInfoHudConfig config, final Font renderer) {
+    private int widestSlot() {
+        final ArmourInfoHudConfig config = this.getElementConfig();
+        final Font renderer = Minecraft.getInstance().font;
         int width = HOTBAR_SLOT_WIDTH;
-        for (ItemStack stack : stacks) {
+        for (ItemStack stack : this.stacks.get()) {
             final String widest =
                     String.join("", durability(stack.getMaxDamage(), stack.getMaxDamage(), config));
             width =
@@ -351,12 +367,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return width;
     }
 
-    private static TextList texts(
-            final List<ItemStack> stacks,
-            final ArmourInfoHudConfig config,
-            final boolean showNames) {
+    private TextList texts(final boolean showNames) {
+        final ArmourInfoHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
-        for (ItemStack stack : stacks) {
+        for (ItemStack stack : this.stacks.get()) {
             final NumberLines.Line line = lines.line("items");
             final String name = showNames ? itemName(stack, config) : "";
             final List<String> durability = durability(stack, config);

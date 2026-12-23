@@ -5,12 +5,14 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
+import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,6 +30,8 @@ public final class HudStack {
 
         private static final EnumMember[] ALL = values();
 
+        private final OncePerTick<TextList> shown =
+                new OncePerTick<>(() -> this.element.buildLines());
         private IStackedHudElement<?> element;
         private NumberLines lines;
         private int width;
@@ -89,6 +93,10 @@ public final class HudStack {
             element.member().element = element;
             HudRendererLib.registerHudElement(element);
         }
+    }
+
+    static TextList shown(final EnumMember member) {
+        return member.shown.get();
     }
 
     /** Every line of {@code element}, which the lowest list may have asked for already. */

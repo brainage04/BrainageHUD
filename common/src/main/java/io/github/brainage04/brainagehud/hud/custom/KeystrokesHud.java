@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksPerSecondFormat;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
@@ -137,7 +138,11 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         };
     }
 
-    private static List<KeyStrokesItem> getKeyStrokesItems(final KeystrokesHudConfig settings) {
+    private final OncePerTick<List<KeyStrokesItem>> items =
+            new OncePerTick<>(this::getKeyStrokesItems);
+
+    private List<KeyStrokesItem> getKeyStrokesItems() {
+        final KeystrokesHudConfig settings = this.getElementConfig();
         final String cps =
                 settings.clicksPerSecondFormat == EnumClicksPerSecondFormat.NONE
                         ? null
@@ -275,7 +280,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     public void render(final GuiGraphicsExtractor drawContext, final DeltaTracker tickCounter) {
         final KeystrokesHudConfig settings = this.getElementConfig();
         final Minecraft minecraft = Minecraft.getInstance();
-        final List<KeyStrokesItem> keystrokesList = getKeyStrokesItems(settings);
+        final List<KeyStrokesItem> keystrokesList = this.items.get();
         if (keystrokesList.isEmpty()) {
             return;
         }

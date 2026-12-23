@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.DateTimeHudConfig;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.time.ZonedDateTime;
@@ -16,8 +17,14 @@ public class DateTimeHud implements IBasicCoreHudElement<DateTimeHudConfig> {
     private static final DateTimeFormatter TIMEZONE =
             DateTimeFormatter.ofPattern("z '(UTC 'xxx')'");
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
     @Override
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final TextList lines = new TextList();
         final DateTimeHudConfig config = this.getElementConfig();
         // one timestamp for every line, so the date and time cannot straddle midnight

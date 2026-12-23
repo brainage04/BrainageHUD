@@ -6,6 +6,7 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.util.OncePerTick;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -29,8 +30,14 @@ public class NetworkHud
     private static final String WIDEST_PING = "9999";
     private static final int WIDEST_TPS = 20;
 
+    private final OncePerTick<TextList> lines = new OncePerTick<>(this::buildLines);
+
     @Override
     public TextList getLines() {
+        return this.lines.get();
+    }
+
+    private TextList buildLines() {
         final NetworkHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
 
