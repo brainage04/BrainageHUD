@@ -450,7 +450,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkArmour(final ClientGameTestContext context, final String where) {
         this.checkFirstArmourSlot(context, where, SLOTS + 1);
         context.runOnClient(
-                client -> client.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR));
+                client -> {
+                    // film-setting: the armour makes room for the indicator, outside recordings
+                    client.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR);
+                });
         this.checkFirstArmourSlot(context, where + " with the attack indicator", SLOTS + 2);
         context.runOnClient(
                 client -> {
@@ -458,6 +461,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (content(ARMOUR).left < middle + ATTACK_INDICATOR_RIGHT) {
                         this.faults.add(where + ": the armour covers the attack indicator");
                     }
+                    // film-setting: back to the default, outside recordings
                     client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR);
                 });
         context.waitTicks(3);
