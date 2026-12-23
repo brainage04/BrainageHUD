@@ -29,12 +29,7 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
         final List<ItemStack> slots = InventoryCounter.slots(player);
         final Map<String, InventoryCounter.Count> counts = new LinkedHashMap<>();
         add(counts, slots, config.showArrows, "Arrows", stack -> stack.is(ItemTags.ARROWS));
-        add(
-                counts,
-                slots,
-                config.showSnowballs,
-                "Snowballs",
-                stack -> stack.is(Items.SNOWBALL));
+        add(counts, slots, config.showSnowballs, "Snowballs", stack -> stack.is(Items.SNOWBALL));
         add(counts, slots, config.showEggs, "Eggs", stack -> stack.is(ItemTags.EGGS));
         add(
                 counts,

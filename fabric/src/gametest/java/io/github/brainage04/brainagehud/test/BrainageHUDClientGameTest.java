@@ -1486,7 +1486,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     /** The lines without the spacing that keeps their numbers in fixed columns. */
     private static List<String> words(final List<Component> lines) {
         return lines.stream()
-                .map(line -> line.getString().replaceAll("[\u2000-\u2006]", ""))
+                .map(line -> line.getString().replaceAll("[\u2000-\u2008]", ""))
                 .toList();
     }
 

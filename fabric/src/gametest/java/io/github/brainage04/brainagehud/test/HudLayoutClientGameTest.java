@@ -62,9 +62,9 @@ import net.minecraft.world.item.ItemStack;
  * Checks the default HUD layout from the smallest GUI a 16:9 window gives up. A 4:3 window can give
  * 320x240, which has no room for the Date/Time HUD between the Position and Keystrokes HUDs. Each
  * size is checked once with the default elements and once with every element on: nothing covers
- * another element or the hotbar, elements whose numbers change all the time keep still, counts
- * end at the edge of their box, and the HUD editor's own text and buttons stay clear of the elements. Every
- * fault of a run is reported together.
+ * another element or the hotbar, elements whose numbers change all the time keep still, counts end
+ * at the edge of their box, and the HUD editor's own text and buttons stay clear of the elements.
+ * Every fault of a run is reported together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
