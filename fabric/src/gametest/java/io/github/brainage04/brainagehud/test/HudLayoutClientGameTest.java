@@ -127,7 +127,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** All entities, then the five groups. */
     private static final int ENTITY_ROWS = 6;
 
-    private static final Pattern AXIS = Pattern.compile("[XYZ]: *-?[\\p{Nd}.,\u066B]+ \\[\\p{Nd}{2}]");
+    /** The lines of the Position HUD that take no more room than they need now. */
+    private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|Light): .*");
+
+    private static final Pattern AXIS = Pattern.compile("[XYZ]: .* \\[\\p{Nd}{2}]");
 
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
@@ -375,18 +378,28 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final LocalPlayer player = client.player;
         final double before = player.xo;
         player.xo = player.getX() + BLOCKS_PER_TICK;
-        final String line = plain(new MotionHud().getLines().getFirst());
+        final List<String> lines =
+                new MotionHud().getLines().stream().map(HudLayoutClientGameTest::plain).toList();
         player.xo = before;
-        final String expected =
-                "Motion X: %s m/s (%s m/tick)"
-                        .formatted(
-                                roundDecimalPlaces(
-                                        -BLOCKS_PER_TICK * SharedConstants.TICKS_PER_SECOND,
-                                        decimalPlaces),
-                                roundDecimalPlaces(-BLOCKS_PER_TICK, decimalPlaces));
-        if (!line.equals(expected)) {
-            this.faults.add("The Motion HUD shows %s, not %s".formatted(line, expected));
+        final List<String> expected =
+                List.of(
+                        speedPerTick("Motion X", -BLOCKS_PER_TICK, decimalPlaces),
+                        speedPerTick("Motion Y", 0, decimalPlaces),
+                        speedPerTick("Motion Z", 0, decimalPlaces),
+                        speedPerTick("Speed", BLOCKS_PER_TICK, decimalPlaces));
+        if (!lines.equals(expected)) {
+            this.faults.add("The Motion HUD shows %s, not %s".formatted(lines, expected));
         }
+    }
+
+    private static String speedPerTick(
+            final String label, final double blocksPerTick, final int decimalPlaces) {
+        return "%s: %s m/s (%s m/tick)"
+                .formatted(
+                        label,
+                        roundDecimalPlaces(
+                                blocksPerTick * SharedConstants.TICKS_PER_SECOND, decimalPlaces),
+                        roundDecimalPlaces(blocksPerTick, decimalPlaces));
     }
 
     /** The options that add a line or widen one, all off by default. */
@@ -838,6 +851,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final List<Integer> columns = new ArrayList<>();
             if (element instanceof IBasicCoreHudElement<?> text) {
                 for (Component line : text.getLines()) {
+                    if (SELDOM_CHANGES.matcher(plain(line)).matches()) {
+                        continue;
+                    }
                     // Sodium names its current way of culling behind its counter
                     final boolean words = !SECTIONS.matcher(plain(line)).matches();
                     addLabels(font, line.getVisualOrderText(), words, labels, columns);
