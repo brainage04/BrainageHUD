@@ -164,6 +164,8 @@ final class ScreenMouse {
                                 return top + 2 * HEADER_CENTRE > screen.listWidget.bottom ? -1 : 0;
                             });
             if (direction == 0) {
+                // A button stands where it was last drawn, which an opened group above it changes.
+                this.waitForFrame();
                 return;
             }
             this.context.getInput().scroll(direction * WHEEL_NOTCHES);
