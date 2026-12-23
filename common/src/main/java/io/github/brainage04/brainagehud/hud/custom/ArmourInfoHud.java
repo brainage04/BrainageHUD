@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The durability of what the player wears and holds: a row of icons with the numbers under them, or
- * a list where that row does not fit or the names are shown.
+ * a list where that row does not fit or the names are shown. The names need room beside the hotbar.
  */
 public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     private static final int MAX_DISPLAYED_ITEMS = 6;
@@ -145,7 +145,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                         settings);
             }
         } else {
-            drawList(drawContext, stacks, config, renderer, gap);
+            drawList(drawContext, stacks, config, renderer, gap, free - gap * 2);
         }
     }
 
@@ -154,14 +154,16 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final List<ItemStack> stacks,
             final ArmourInfoHudConfig config,
             final Font renderer,
-            final int iconGap) {
-        final TextList texts = texts(stacks, config);
-        int textWidth = 0;
-        for (Component text : texts) {
-            textWidth = Math.max(textWidth, renderer.width(text));
-        }
+            final int iconGap,
+            final int free) {
+        TextList texts = texts(stacks, config, config.showItemNames);
+        int textWidth = widestText(texts, renderer);
         final int padding = HudRendererLib.getPadding(config.coreSettings);
         final int textOffset = ITEM_ICON_SIZE + iconGap;
+        if (config.showItemNames && textOffset + textWidth > free) {
+            texts = texts(stacks, config, false);
+            textWidth = widestText(texts, renderer);
+        }
         final CustomHudLayout.Origin origin =
                 place(
                         drawContext,
@@ -184,29 +186,31 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         }
     }
 
+    private static int widestText(final TextList texts, final Font renderer) {
+        int width = 0;
+        for (Component text : texts) {
+            width = Math.max(width, renderer.width(text));
+        }
+        return width;
+    }
+
     private static CustomHudLayout.Origin place(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,
             final int height) {
-        int shiftX = 0;
-        int shiftY = 0;
-        if (isBesideHotbar(settings)) {
-            final int padding = HudRendererLib.getPadding(settings) * 2;
-            final int lastLeft =
-                    HudRenderer.getScaledWidth() - screenMargin() - width - padding * 2;
-            final int left = Math.min(besideHotbar(), lastLeft);
-            // a list that is too wide for the place beside the hotbar goes above it
-            shiftY = left < besideHotbar() ? -HudSpace.BARS_HEIGHT : 0;
-            shiftX = left + padding - HudRenderer.getPosX(settings, width) + settings.shiftX;
-        }
-        settings.x += shiftX;
-        settings.y += shiftY;
+        final int shift =
+                isBesideHotbar(settings)
+                        ? besideHotbar()
+                                + HudRendererLib.getPadding(settings) * 2
+                                - HudRenderer.getPosX(settings, width)
+                                + settings.shiftX
+                        : 0;
+        settings.x += shift;
         try {
             return CustomHudLayout.place(drawContext, settings, width, height);
         } finally {
-            settings.x -= shiftX;
-            settings.y -= shiftY;
+            settings.x -= shift;
         }
     }
 
@@ -321,16 +325,20 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return width;
     }
 
-    private static TextList texts(final List<ItemStack> stacks, final ArmourInfoHudConfig config) {
+    private static TextList texts(
+            final List<ItemStack> stacks,
+            final ArmourInfoHudConfig config,
+            final boolean showNames) {
         final NumberLines lines = new NumberLines(config.coreSettings);
         for (ItemStack stack : stacks) {
             final NumberLines.Line line = lines.line("items");
+            final String name = showNames ? itemName(stack, config) : "";
             final List<String> durability = durability(stack, config);
             if (durability.isEmpty()) {
-                line.text(itemName(stack, config));
+                line.text(name);
             } else {
                 // without a name the icon takes its place
-                line.label(itemName(stack, config));
+                line.label(name);
             }
             final List<String> undamaged =
                     durability(stack.getMaxDamage(), stack.getMaxDamage(), config);

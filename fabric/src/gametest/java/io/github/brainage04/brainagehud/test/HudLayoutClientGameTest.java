@@ -149,7 +149,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** From this GUI width on, the armour row and the lists fit beside each other. */
     private static final int WIDE_ENOUGH_FOR_ARMOUR = 640;
 
-    private static final int LOG_PADDING = 4;
+    private static final int LOWER_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
 
@@ -298,17 +298,20 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
                         final List<Box> boxes = contents(0);
                         this.checkInsideScreen(where + " with backdrops", boxes);
-                        // the log's lower padding may reach into the next element's
+                        // The lower padding of the log may reach into the next element's. The lists
+                        // use that of the keys as long as no backdrop fills it.
                         boxes.replaceAll(
                                 box ->
-                                        box.name.equals("Item Log HUD")
-                                                ? new Box(
-                                                        box.name,
-                                                        box.left,
-                                                        box.top,
-                                                        box.right,
-                                                        box.bottom - LOG_PADDING)
-                                                : box);
+                                        switch (box.name) {
+                                            case "Item Log HUD", "Keystrokes HUD" ->
+                                                    new Box(
+                                                            box.name,
+                                                            box.left,
+                                                            box.top,
+                                                            box.right,
+                                                            box.bottom - LOWER_PADDING);
+                                            default -> box;
+                                        });
                         this.checkOverlaps(where + " with backdrops", boxes);
                     }
                 });
@@ -1032,7 +1035,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The shown elements' boxes, without {@code paddings} times the padding of their backdrops. */
+    /**
+     * The shown elements' boxes, without {@code paddings} times the padding of their backdrops. The
+     * last pixel of a line is the empty one behind its last character.
+     */
     private static List<Box> contents(final int paddings) {
         final List<Box> boxes = new ArrayList<>();
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
@@ -1045,7 +1051,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 settings.elementName,
                                 corners.left + inset,
                                 corners.top + inset,
-                                corners.right - inset,
+                                corners.right - inset - (paddings == 0 ? 0 : 1),
                                 corners.bottom - inset));
             }
         }
