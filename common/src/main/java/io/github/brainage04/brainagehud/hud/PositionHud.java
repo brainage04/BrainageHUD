@@ -30,6 +30,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     private static final int WIDEST_COORDINATE = -99_999;
     private static final int WIDEST_TRUE_YAW = -9999;
+    private static final String WIDEST_SECTIONS = "9999";
 
     // LevelExtractor.java:619-632 and 635-639 (26.3)
     static final Pattern SECTION_STATISTICS =
@@ -170,7 +171,10 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         }
     }
 
-    /** Mods that replace the terrain renderer, such as Sodium, report their own counts here. */
+    /**
+     * Mods that replace the terrain renderer, such as Sodium, report their own counts here. Sodium's
+     * total changes while chunks load.
+     */
     private static void addSectionStatistics(
             final NumberLines lines, final @Nullable String statistics) {
         final Matcher counts =
@@ -178,8 +182,10 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         if (counts.matches()) {
             lines.line("sections")
                     .text("C: ")
-                    .value(counts.group("rendered"), counts.group("total"))
-                    .text("/" + counts.group("total") + counts.group("culling"));
+                    .value(counts.group("rendered"), WIDEST_SECTIONS)
+                    .text("/")
+                    .value(counts.group("total"), WIDEST_SECTIONS)
+                    .text(counts.group("culling"));
         }
     }
 
