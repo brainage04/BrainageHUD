@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig> {
     private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
     private static final int USAGE_UPDATE_INTERVAL_MILLIS = 500;
+    private static final String MEASUREMENTS = "measurements";
     private static final String WIDEST_PERCENTAGE = "100";
     private static final String WIDEST_FPS = "9999";
     private static final int WIDEST_FRAME_MILLIS = 999;
@@ -26,7 +27,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
         final NumberLines lines = new NumberLines(config.coreSettings);
 
         if (config.showFps) {
-            lines.line("fps")
+            lines.line(MEASUREMENTS)
                     .text("FPS: ")
                     .value(Integer.toString(Minecraft.getInstance().getFps()), WIDEST_FPS);
         }
@@ -37,7 +38,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
             final long used = runtime.totalMemory() - runtime.freeMemory();
             final String maxMebibytes = Long.toString(max / BYTES_PER_MEBIBYTE);
 
-            lines.line("ram")
+            lines.line(MEASUREMENTS)
                     .text("RAM: ")
                     .value(Long.toString(used * MathUtils.PERCENT_SCALE / max), WIDEST_PERCENTAGE)
                     .text("% (")
@@ -80,14 +81,13 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
         return lines.build();
     }
 
-    /** A null value is not known yet, so it shows as a dash without its unit. */
     private static void addMeasurement(
             final NumberLines lines,
             final String label,
             final @Nullable String value,
             final String widest,
             final String unit) {
-        final NumberLines.Line line = lines.line(label).text(label);
+        final NumberLines.Line line = lines.line(MEASUREMENTS).text(label);
         if (value == null) {
             line.value(NumberLines.MISSING, widest + unit);
         } else {

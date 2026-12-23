@@ -71,7 +71,6 @@ public final class InventoryCounter {
         return header;
     }
 
-    /** The total is a value in a column, and the slots follow it as they are. */
     public static void addLine(
             final NumberLines lines,
             final String label,

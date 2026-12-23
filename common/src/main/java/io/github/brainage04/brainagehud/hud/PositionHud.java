@@ -34,9 +34,9 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     // LevelExtractor.java:619-632 and 635-639 (26.3)
     static final Pattern SECTION_STATISTICS =
-            Pattern.compile("C: (?<rendered>\\d+)/(?<total>\\d+)(?<culling>.*?) ?D: .*");
+            Pattern.compile("C: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+)(?<culling>.*?) ?D: .*");
     private static final Pattern ENTITY_STATISTICS =
-            Pattern.compile("E: (?<rendered>\\d+)/(?<total>\\d+)(?<rest>.*)");
+            Pattern.compile("E: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+)(?<rest>.*)");
 
     private static final float YAW_SECTOR_DEGREES = 45.0F;
     private static final float YAW_SECTOR_OFFSET_DEGREES = 22.5F;
@@ -172,8 +172,8 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     }
 
     /**
-     * Mods that replace the terrain renderer, such as Sodium, report their own counts here. Sodium's
-     * total changes while chunks load.
+     * Mods that replace the terrain renderer, such as Sodium, report their own counts here.
+     * Sodium's total changes while chunks load.
      */
     private static void addSectionStatistics(
             final NumberLines lines, final @Nullable String statistics) {

@@ -60,7 +60,7 @@ public class MotionHud
                 lines.line("speed")
                         .text(label + ": ")
                         .value(
-                                roundDecimalPlaces(blocksPerTick * tickRate, config.decimalPlaces),
+                                metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
                                 roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
                         .text(" m/s");
         if (config.showBlocksPerTick) {
@@ -70,6 +70,11 @@ public class MotionHud
                             roundDecimalPlaces(WIDEST_METRES_PER_TICK, config.decimalPlaces))
                     .text(" m/tick)");
         }
+    }
+
+    static String metresPerSecond(
+            final double blocksPerTick, final float tickRate, final int decimalPlaces) {
+        return roundDecimalPlaces(blocksPerTick * tickRate, decimalPlaces);
     }
 
     /** The client slows down with {@code /tick rate} but never speeds up or freezes with it. */

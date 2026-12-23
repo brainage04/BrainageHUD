@@ -401,8 +401,9 @@ public final class HudSpace {
         if (all.size() <= fitting) {
             return all;
         }
-        lines.truncate(fitting - 1);
-        lines.line("left out").text(leftOut(all.size() - lines.size()));
+        final int shown = fitting - 1;
+        lines.truncate(shown);
+        lines.line("left out").text(leftOut(all.size() - shown));
         return lines.build();
     }
 

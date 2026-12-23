@@ -188,6 +188,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return log.row(index);
     }
 
+    static String formatDelta(final int delta) {
+        return "%+d".formatted(delta);
+    }
+
     private static TextList texts(
             final CoreSettings coreSettings,
             final ItemChangeLog<Item> log,
@@ -198,7 +202,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
             lines.line("rows")
                     .style(row.delta() > 0 ? GAIN_STYLE : LOSS_STYLE)
-                    .value("%+d".formatted(row.delta()))
+                    .value(formatDelta(row.delta()))
                     .text("x")
                     .style(Style.EMPTY)
                     .text(" ")

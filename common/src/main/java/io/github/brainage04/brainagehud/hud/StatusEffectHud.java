@@ -86,7 +86,12 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             final List<FormattedCharSequence> rows = new ArrayList<>();
             addRows(renderer, rows, getEffectName(effect), maxWidth, wrapWidth);
             if (config.showDurations) {
-                addRows(renderer, rows, Component.literal(formatDuration(effect, tickRate)), maxWidth, wrapWidth);
+                addRows(
+                        renderer,
+                        rows,
+                        Component.literal(formatDuration(effect, tickRate)),
+                        maxWidth,
+                        wrapWidth);
             }
             int entryTextWidth = 0;
             for (FormattedCharSequence row : rows) {

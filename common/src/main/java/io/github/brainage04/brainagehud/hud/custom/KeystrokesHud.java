@@ -6,6 +6,7 @@ import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksP
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import java.util.ArrayList;
@@ -25,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     private static final int SPACE_BAR_KEY_COUNT = 3;
     private static final String WIDEST_CLICKS = "99";
-    private static final String CLICKS_SEPARATOR = " | ";
     private static final double MOUSE_BUTTON_WIDTH_IN_KEYS = 1.5;
 
     private static final long KEY_TRANSITION_DURATION_NANOS = 100_000_000L;
@@ -128,7 +128,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             case LEFT_CLICK -> "%d CPS".formatted(ModClickEvents.getAttackClicksPerSecond());
             case RIGHT_CLICK -> "%d CPS (R)".formatted(ModClickEvents.getUseClicksPerSecond());
             case BOTH ->
-                    ("%d" + CLICKS_SEPARATOR + "%d CPS")
+                    "%d | %d CPS"
                             .formatted(
                                     ModClickEvents.getAttackClicksPerSecond(),
                                     ModClickEvents.getUseClicksPerSecond());
@@ -238,14 +238,15 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     private static Component clicksLabel(final KeystrokesHudConfig settings, final String clicks) {
         final NumberLines lines = new NumberLines(settings.coreSettings);
         final NumberLines.Line line = lines.line("clicks");
-        final int second = clicks.indexOf(CLICKS_SEPARATOR) + CLICKS_SEPARATOR.length();
-        if (second < CLICKS_SEPARATOR.length()) {
-            line.text(clicks);
-        } else {
-            final int secondEnd = clicks.indexOf(' ', second);
-            line.text(clicks.substring(0, second))
-                    .value(clicks.substring(second, secondEnd), WIDEST_CLICKS)
-                    .text(clicks.substring(secondEnd));
+        String gap = "";
+        for (String word : clicks.split(" ")) {
+            line.text(gap);
+            if (Character.isDigit(word.charAt(0))) {
+                line.value(word, WIDEST_CLICKS);
+            } else {
+                line.text(word);
+            }
+            gap = " ";
         }
         return lines.build().getFirst();
     }
@@ -324,11 +325,13 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             Component label = Component.literal(name);
             int growth = 0;
             if (keyStrokesItem.key == null) {
-                // The clicks row is centred with a one-digit first number, and more digits grow to
-                // the left, so CPS stays in place.
-                final int numberEnd = name.indexOf(' ');
                 label = clicksLabel(settings, name);
-                growth = renderer.width(name.substring(1, numberEnd));
+                if (HudRendererLib.getNumberSpacing(settings.coreSettings)
+                        == EnumNumberSpacing.OFF) {
+                    // The clicks row is centred with a one-digit first number, and more digits
+                    // grow to the left, so CPS stays in place.
+                    growth = renderer.width(name.substring(1, name.indexOf(' ')));
+                }
             }
             final int labelWidth = renderer.width(label) - growth;
             drawContext.text(

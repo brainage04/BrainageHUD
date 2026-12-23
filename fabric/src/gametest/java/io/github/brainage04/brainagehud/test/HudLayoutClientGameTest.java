@@ -9,9 +9,11 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.EntityHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
+import io.github.brainage04.brainagehud.hud.MotionHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
+import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -49,8 +51,10 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Checks the default HUD layout from the smallest GUI a 16:9 window gives up. A 4:3 window can give
@@ -109,7 +113,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
      */
     private static final Set<String> STILL = Set.of("Position HUD", "Motion HUD");
 
-    private static final Pattern SECTIONS = Pattern.compile("C: *(\\d+)/(\\d+).*");
+    private static final Pattern SECTIONS = Pattern.compile("C: *(\\p{Nd}+)/ *(\\p{Nd}+).*");
+    private static final Pattern MOTION =
+            Pattern.compile("[\\w ]+: *-?[\\d.,]+ m/s \\( *-?[\\d.,]+ m/tick\\)");
+    private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\d+) more");
+
+    /** All entities, then the five groups. */
+    private static final int ENTITY_ROWS = 6;
+
     private static final Pattern AXIS = Pattern.compile("[XYZ]: *-?[\\d.,]+ \\[\\d\\d]");
 
     private static final int LOG_PADDING = 4;
@@ -297,7 +308,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-crowded");
         context.runOnClient(
                 _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
-        context.runOnClient(_ -> this.checkColumns(where));
+        context.runOnClient(
+                _ -> {
+                    this.checkColumns(where);
+                    this.checkLeftOut(where);
+                });
         this.checkTextOnTheRight(context, picture, where);
         this.checkReach(context, commands, where);
         this.checkAllOptions(context, picture, where);
@@ -337,7 +352,18 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.runOnClient(client -> setExtraOptions(client, config, true));
         context.waitTicks(3);
         context.takeScreenshot(picture + "-options");
-        context.runOnClient(_ -> this.checkOverlaps(where + " with every line on", contents(1)));
+        context.runOnClient(
+                _ -> {
+                    this.checkOverlaps(where + " with every line on", contents(1));
+                    final List<String> motion =
+                            new MotionHud()
+                                    .getLines().stream()
+                                            .map(HudLayoutClientGameTest::plain)
+                                            .toList();
+                    if (motion.isEmpty() || !motion.stream().allMatch(MOTION.asMatchPredicate())) {
+                        this.faults.add("%s: no speed per tick in %s".formatted(where, motion));
+                    }
+                });
         context.runOnClient(client -> setExtraOptions(client, config, false));
         context.waitTicks(3);
     }
@@ -358,6 +384,32 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         config.positionHudConfig.showTrueYaw = on;
         config.projectileHudConfig.showSlotCounts = on;
         config.foodHudConfig.showSlotCounts = on;
+    }
+
+    /** The rows a list shows and the ones its last line counts add up to all of them. */
+    private void checkLeftOut(final String where) {
+        final int foods =
+                InventoryCounter.countBy(
+                                InventoryCounter.slots(Minecraft.getInstance().player),
+                                stack -> stack.has(DataComponents.FOOD),
+                                ItemStack::getItem)
+                        .size();
+        this.checkRows(where, new FoodHud(), foods + 1);
+        this.checkRows(where, new EntityHud(), ENTITY_ROWS);
+    }
+
+    private void checkRows(
+            final String where, final IBasicCoreHudElement<?> element, final int expected) {
+        final List<String> lines =
+                element.getLines().stream().map(HudLayoutClientGameTest::plain).toList();
+        final Matcher leftOut = LEFT_OUT.matcher(lines.getLast());
+        final int rows =
+                leftOut.matches()
+                        ? lines.size() - 1 + Integer.parseInt(leftOut.group(1))
+                        : lines.size();
+        if (rows != expected) {
+            this.faults.add("%s: %s does not add up to %d rows".formatted(where, lines, expected));
+        }
     }
 
     /** Every count ends in one column, which is as wide as the longest line needs and no wider. */
@@ -443,10 +495,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final Path file = FabricLoader.getInstance().getConfigDir().resolve("brainagehud.json");
         try {
             ConfigUtils.saveConfigClasses();
-            final JsonObject config = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            final JsonObject config =
+                    JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             for (JsonElement section : config.asMap().values()) {
                 if (section.getAsJsonObject().has("coreSettings")) {
-                    final JsonObject core = section.getAsJsonObject().getAsJsonObject("coreSettings");
+                    final JsonObject core =
+                            section.getAsJsonObject().getAsJsonObject("coreSettings");
                     core.addProperty("x", core.get("x").getAsInt() + 1);
                     core.getAsJsonObject("elementOverrides").remove("numberSpacing");
                     core.getAsJsonObject("elementOverrides").remove("textAlignment");
@@ -764,7 +818,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final List<Integer> columns = new ArrayList<>();
             if (element instanceof IBasicCoreHudElement<?> text) {
                 for (Component line : text.getLines()) {
-                    addLabels(font, line.getVisualOrderText(), labels, columns);
+                    // Sodium names its current way of culling behind its counter
+                    final boolean words = !SECTIONS.matcher(plain(line)).matches();
+                    addLabels(font, line.getVisualOrderText(), words, labels, columns);
                 }
             }
             placements.put(
@@ -785,12 +841,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static void addLabels(
             final Font font,
             final FormattedCharSequence line,
+            final boolean words,
             final StringBuilder labels,
             final List<Integer> columns) {
         final int[] x = {0};
         line.accept(
                 (_, style, character) -> {
-                    if (Character.isLetter(character) || "[](),:/%".indexOf(character) >= 0) {
+                    if (words && Character.isLetter(character)
+                            || "[](),:/%".indexOf(character) >= 0) {
                         labels.appendCodePoint(character);
                         columns.add(x[0]);
                     }

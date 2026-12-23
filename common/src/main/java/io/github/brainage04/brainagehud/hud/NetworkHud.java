@@ -26,6 +26,7 @@ public class NetworkHud
     private static final double GOOD_TPS_THRESHOLD = 18.0D;
     private static final double MODERATE_TPS_THRESHOLD = 15.0D;
     private static final double LOW_TPS_THRESHOLD = 10.0D;
+    private static final String MEASUREMENTS = "measurements";
     private static final String WIDEST_PING = "9999";
     private static final int WIDEST_TPS = 20;
 
@@ -36,7 +37,7 @@ public class NetworkHud
 
         if (config.showPing) {
             final long ping = ModPacketEvents.getPing();
-            lines.line("ping")
+            lines.line(MEASUREMENTS)
                     .text("Ping: ")
                     .style(colour(config, pingColour(ping)))
                     .value(Long.toString(ping), WIDEST_PING)
@@ -44,7 +45,7 @@ public class NetworkHud
         }
 
         if (config.showTps) {
-            final NumberLines.Line line = lines.line("tps").text("TPS: ");
+            final NumberLines.Line line = lines.line(MEASUREMENTS).text("TPS: ");
             final String widest = roundDecimalPlaces(WIDEST_TPS, config.tpsDecimalPlaces);
             if (ModPacketEvents.hasTps()) {
                 final double tps = currentTps();
