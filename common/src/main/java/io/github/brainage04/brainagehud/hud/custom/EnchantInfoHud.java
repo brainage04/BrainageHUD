@@ -42,7 +42,8 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * blacklisted enchantments are never shown as missing. Compact mode puts the enchantments on one
  * line and the missing enchantments on another, without maximum levels, so that a panel that was
  * one line per enchantment becomes at most three lines tall. A compact line is wrapped to the room
- * the panel has before it would touch another HUD element in the same band of the screen.
+ * the panel has before it would touch another HUD element in the same band of the screen. A long
+ * list of missing enchantments ends with how many are left out.
  */
 public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig> {
     private static final TextList NO_LINES = new TextList();
@@ -50,6 +51,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     private static final String GROUP_SEPARATOR = ", ";
     private static final String NAME_SEPARATOR = " / ";
     private static final String WRAPPED_NAME_SEPARATOR = " /";
+
+    static final int MAX_MISSING_LINES = 6;
 
     private static final int CONFIG_FLAG_SHOW_ITEM_NAME = 1;
     private static final int CONFIG_FLAG_SHOW_ENCHANTMENTS = 2;
@@ -413,7 +416,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                                 ? Component.literal("Missing: ").withStyle(ChatFormatting.BOLD)
                                 : Component.empty();
 
-                addCompactLine(lines, prefix, groups, maxLineWidth, measure);
+                addMissing(lines, prefix, groups, maxLineWidth, measure);
                 return lines;
             }
 
@@ -485,6 +488,52 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         }
 
         builder.finish();
+    }
+
+    private static void addMissing(
+            final TextList lines,
+            final Component prefix,
+            final List<List<Component>> groups,
+            final int maxLineWidth,
+            final ToIntFunction<Component> measure) {
+        TextList fitting = new TextList();
+        addCompactLine(fitting, prefix, groups, maxLineWidth, measure);
+        if (fitting.size() <= MAX_MISSING_LINES) {
+            lines.addAll(fitting);
+            return;
+        }
+
+        final int total = groups.stream().mapToInt(List::size).sum();
+        final int nameLines = MAX_MISSING_LINES - countLines(total, maxLineWidth, measure).size();
+        fitting = new TextList();
+        final List<List<Component>> shown = new ArrayList<>();
+        int leftOut = 0;
+        for (List<Component> group : groups) {
+            final List<Component> names = new ArrayList<>();
+            shown.add(names);
+            for (Component name : group) {
+                if (leftOut == 0) {
+                    names.add(name);
+                    final TextList longer = new TextList();
+                    addCompactLine(longer, prefix, shown, maxLineWidth, measure);
+                    if (longer.size() <= nameLines) {
+                        fitting = longer;
+                        continue;
+                    }
+                }
+                leftOut++;
+            }
+        }
+        lines.addAll(fitting);
+        lines.addAll(countLines(leftOut, maxLineWidth, measure));
+    }
+
+    private static TextList countLines(
+            final int count, final int maxLineWidth, final ToIntFunction<Component> measure) {
+        final TextList lines = new TextList();
+        final Component text = HudSpace.leftOut(count).copy().withStyle(ChatFormatting.GRAY);
+        addCompactLine(lines, Component.empty(), List.of(List.of(text)), maxLineWidth, measure);
+        return lines;
     }
 
     private static final class CompactLineBuilder {

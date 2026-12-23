@@ -254,7 +254,7 @@ class EnchantInfoHudTest {
     }
 
     @Test
-    void longMissingListWrapsToTheRoomBesideTheClock() {
+    void longMissingListStaysShortAndCountsTheRest() {
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
         config.showItemName = false;
@@ -275,12 +275,13 @@ class EnchantInfoHudTest {
                     line.length() * MONOSPACE_WIDTH <= ROOM_BESIDE_CLOCK,
                     "line is wider than the room beside the clock: " + line);
         }
-        assertEquals(
-                CROWDED_COUNT,
+        assertEquals(EnchantInfoHud.MAX_MISSING_LINES, lines.size());
+        final int shown =
                 rendered(lines).stream()
                         .mapToInt(line -> line.split("Crowded Enchantment", -1).length - 1)
-                        .sum(),
-                "wrapping must not drop or repeat a name");
+                        .sum();
+        assertTrue(shown > 0, "some names must show");
+        assertEquals("+%d more".formatted(CROWDED_COUNT - shown), rendered(lines).getLast());
     }
 
     @Test
@@ -425,6 +426,27 @@ class EnchantInfoHudTest {
         assertEquals(
                 List.of("Sha", "rpn", "ess /", "Smite"),
                 rendered(lines(enchantments, sword, config, sharpnessAndSmite, fiveChars)));
+    }
+
+    @Test
+    void theCountOfALongMissingListWrapsToANarrowWidth() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+        final int fiveChars = 5 * MONOSPACE_WIDTH;
+
+        final List<String> lines =
+                rendered(
+                        lines(
+                                TestEnchantments.crowdedRegistry(CROWDED_COUNT),
+                                new ItemStack(Items.DIAMOND_SWORD),
+                                config,
+                                List.of(),
+                                fiveChars));
+
+        // no whole name fits beside the count
+        assertEquals(List.of("+%d".formatted(CROWDED_COUNT), "more"), lines);
     }
 
     @Test
