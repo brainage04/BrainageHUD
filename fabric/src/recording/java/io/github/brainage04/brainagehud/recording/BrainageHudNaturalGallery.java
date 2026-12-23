@@ -64,7 +64,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             new GalleryView(1748.5D, 63.0D, -643.5D, 184.75105F, 15.131161F);
     private static final GalleryView PLAINS =
             new GalleryView(-1903.5D, 94.0D, 1704.5D, 96.35834F, 17.458467F);
-    private static final int GALLERY_GUI_SCALE = 2;
     private static final double MIN_TPS = 19.9D;
     private static final int TPS_TIMEOUT_TICKS = 120 * SharedConstants.TICKS_PER_SECOND;
     private static final int TERRAIN_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
@@ -93,25 +92,26 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     }
 
     private void takePictures(final NaturalGallery session) {
-        gallery = session;
-        context = session.context();
-        context.getInput()
+        this.gallery = session;
+        this.context = session.context();
+        this.context
+                .getInput()
                 .resizeWindow(ShowcaseStandard.SHOWCASE_WIDTH, ShowcaseStandard.SHOWCASE_HEIGHT);
-        context.runOnClient(
+        this.context.runOnClient(
                 client -> {
                     client.options.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
-                    client.options.guiScale().set(GALLERY_GUI_SCALE);
+                    client.options.guiScale().set(GalleryPreset.GUI_SCALE);
                     client.resizeGui();
                 });
-        applyBaseHudConfig(context);
-        if (gallery.wants("01-hud-overview")) {
-            overview();
+        applyBaseHudConfig(this.context);
+        if (this.gallery.wants("01-hud-overview")) {
+            this.overview();
         }
-        if (gallery.wants("02-waypoints-in-the-world")) {
-            waypoints();
+        if (this.gallery.wants("02-waypoints-in-the-world")) {
+            this.waypoints();
         }
-        if (gallery.wants("03-fishing-hud-unenchanted")) {
-            fish(
+        if (this.gallery.wants("03-fishing-hud-unenchanted")) {
+            this.fish(
                     "03-fishing-hud-unenchanted",
                     RIVER,
                     level ->
@@ -135,8 +135,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     "Chances: Fish 85%, Treasure 5%, Junk 10%",
                     effect(MobEffects.NIGHT_VISION, 252, 0));
         }
-        if (gallery.wants("04-fishing-hud-max-enchanted")) {
-            fish(
+        if (this.gallery.wants("04-fishing-hud-max-enchanted")) {
+            this.fish(
                     "04-fishing-hud-max-enchanted",
                     BEACH,
                     level ->
@@ -163,13 +163,13 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     effect(MobEffects.WATER_BREATHING, 318, 0),
                     effect(MobEffects.FIRE_RESISTANCE, 145, 0));
         }
-        if (gallery.wants("05-pink-sheep-plains")) {
-            pinkSheep();
+        if (this.gallery.wants("05-pink-sheep-plains")) {
+            this.pinkSheep();
         }
     }
 
     private void overview() {
-        stage(
+        this.stage(
                 CHERRY_GROVE,
                 level ->
                         kit(
@@ -191,10 +191,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                 .vitals(20.0F, 17, 27, 0.65F, 0.0F),
                 effect(MobEffects.SPEED, 102, 1),
                 effect(MobEffects.REGENERATION, 38, 0));
-        context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
-        setItemLog(true);
-        context.waitTicks(ITEM_LOG_TICKS);
-        gallery.onServer(
+        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+        this.setItemLog(true);
+        this.context.waitTicks(ITEM_LOG_TICKS);
+        this.gallery.onServer(
                 viewer -> {
                     viewer.setHealth(18.0F);
                     viewer.getInventory().setItem(12, new ItemStack(Items.DIAMOND, 4));
@@ -202,13 +202,13 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     viewer.getInventory().setItem(14, new ItemStack(Items.CHERRY_LOG, 16));
                     viewer.getInventory().getItem(4).shrink(1);
                 });
-        context.waitTicks(ITEM_LOG_TICKS);
-        capture("01-hud-overview", CHERRY_GROVE);
-        setItemLog(false);
+        this.context.waitTicks(ITEM_LOG_TICKS);
+        this.capture("01-hud-overview", CHERRY_GROVE);
+        this.setItemLog(false);
     }
 
     private void setItemLog(final boolean shown) {
-        context.runOnClient(
+        this.context.runOnClient(
                 _ -> {
                     ModItemLogEvents.log().reset();
                     ConfigUtils.getConfig().itemLogHudConfig.coreSettings.enabled = shown;
@@ -216,7 +216,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     }
 
     private void waypoints() {
-        stage(
+        this.stage(
                 SAVANNA,
                 level ->
                         kit(
@@ -238,7 +238,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                 .vitals(16.0F, 19, 14, 0.30F, 4.0F),
                 effect(MobEffects.SPEED, 135, 0));
         final List<Waypoint> places =
-                gallery.server()
+                this.gallery
+                        .server()
                         .computeOnServer(
                                 server ->
                                         List.of(
@@ -257,15 +258,15 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                                         "Ridge Base",
                                                         SAVANNA.at(210.0D, -58.0D, 0.0D),
                                                         0x55FFFF)));
-        showWaypoints(places);
-        context.waitTicks(TERRAIN_TICKS);
-        context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
-        gallery.onServer(viewer -> viewer.addEffect(effect(MobEffects.ABSORPTION, 48, 0)));
-        context.getInput().holdKey(options -> options.keyUp);
-        context.getInput().holdKey(options -> options.keySprint);
+        this.showWaypoints(places);
+        this.context.waitTicks(TERRAIN_TICKS);
+        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+        this.gallery.onServer(viewer -> viewer.addEffect(effect(MobEffects.ABSORPTION, 48, 0)));
+        this.context.getInput().holdKey(options -> options.keyUp);
+        this.context.getInput().holdKey(options -> options.keySprint);
         try {
-            context.waitTicks(SPRINT_TICKS);
-            context.runOnClient(
+            this.context.waitTicks(SPRINT_TICKS);
+            this.context.runOnClient(
                     client ->
                             ClientGameTestScenes.require(
                                     Math.hypot(
@@ -273,16 +274,16 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                                     client.player.getZ() - client.player.zo)
                                             >= MIN_SPRINT_STEP,
                                     "The player must be sprinting in the waypoint picture"));
-            save("02-waypoints-in-the-world");
+            this.save("02-waypoints-in-the-world");
         } finally {
-            context.getInput().releaseKey(options -> options.keySprint);
-            context.getInput().releaseKey(options -> options.keyUp);
-            showWaypoints(List.of());
+            this.context.getInput().releaseKey(options -> options.keySprint);
+            this.context.getInput().releaseKey(options -> options.keyUp);
+            this.showWaypoints(List.of());
         }
     }
 
     private void showWaypoints(final List<Waypoint> places) {
-        context.runOnClient(
+        this.context.runOnClient(
                 _ -> {
                     final List<Waypoint> stored = WaypointStore.current().orElseThrow();
                     stored.clear();
@@ -312,9 +313,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
             final Function<ServerLevel, GalleryKit> kit,
             final String chances,
             final MobEffectInstance... effects) {
-        stage(shore, level -> kit.apply(level).selected(1), effects);
-        context.getInput().pressKey(options -> options.keyUse);
-        context.waitFor(
+        this.stage(shore, level -> kit.apply(level).selected(1), effects);
+        this.context.getInput().pressKey(options -> options.keyUse);
+        this.context.waitFor(
                 _ -> {
                     final String lines =
                             unpadded(
@@ -327,14 +328,14 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                             && lines.contains(unpadded(chances));
                 },
                 FISHING_TIMEOUT_TICKS);
-        context.waitTicks(CAST_TICKS);
-        capture(shot, shore);
-        context.getInput().pressKey(options -> options.keyUse);
-        context.waitTicks(5);
+        this.context.waitTicks(CAST_TICKS);
+        this.capture(shot, shore);
+        this.context.getInput().pressKey(options -> options.keyUse);
+        this.context.waitTicks(5);
     }
 
     private void pinkSheep() {
-        stage(
+        this.stage(
                 PLAINS,
                 level ->
                         kit(
@@ -356,7 +357,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                 .vitals(20.0F, 18, 19, 0.52F, 0.0F),
                 effect(MobEffects.SPEED, 54, 1),
                 effect(MobEffects.JUMP_BOOST, 96, 0));
-        gallery.onServer(
+        this.gallery.onServer(
                 viewer -> {
                     final Sheep sheep =
                             EntityTypes.SHEEP.create(viewer.level(), EntitySpawnReason.COMMAND);
@@ -376,15 +377,15 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     viewer.level().addFreshEntity(sheep);
                     viewer.setHealth(17.0F);
                 });
-        context.waitFor(_ -> new ReachHud().getLines().toString().contains("Sheep"));
-        capture("05-pink-sheep-plains", PLAINS);
+        this.context.waitFor(_ -> new ReachHud().getLines().toString().contains("Sheep"));
+        this.capture("05-pink-sheep-plains", PLAINS);
     }
 
     private void stage(
             final GalleryView view,
             final Function<ServerLevel, GalleryKit> kit,
             final MobEffectInstance... effects) {
-        gallery.onServer(
+        this.gallery.onServer(
                 viewer -> {
                     ClientGameTestScenes.runCommand(
                             viewer.level().getServer(), GalleryPreset.TimeOfDay.DAYTIME.command());
@@ -395,25 +396,25 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         viewer.addEffect(effect);
                     }
                 });
-        gallery.look(view, CameraType.FIRST_PERSON);
-        gallery.settle();
-        context.waitTicks(TERRAIN_TICKS);
+        this.gallery.look(view, CameraType.FIRST_PERSON);
+        this.gallery.settle();
+        this.context.waitTicks(TERRAIN_TICKS);
     }
 
     private void capture(final String name, final GalleryView view) {
-        gallery.turnClient(view);
-        context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
-        save(name);
+        this.gallery.turnClient(view);
+        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+        this.save(name);
     }
 
     private void save(final String name) {
-        gallery.clearHud();
-        context.runOnClient(
+        this.gallery.clearHud();
+        this.context.runOnClient(
                 _ -> {
                     ClientGameTestScenes.require(ticksKeepUp(), name + ": the server lags");
                     assertNoHudOverlaps(name);
                 });
-        gallery.capture(name);
+        this.gallery.capture(name);
     }
 
     private static boolean ticksKeepUp() {
@@ -431,8 +432,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     config.toggleSprintHudConfig.coreSettings.enabled = true;
                     config.dateTimeHudConfig.coreSettings.enabled = true;
                     config.keystrokesHudConfig.coreSettings.enabled = true;
-                    config.entityHudConfig.coreSettings.enabled = true;
-                    config.motionHudConfig.coreSettings.enabled = true;
                     config.foodHudConfig.coreSettings.enabled = true;
                     config.projectileHudConfig.coreSettings.enabled = true;
                     config.armourInfoHudConfig.coreSettings.enabled = true;
