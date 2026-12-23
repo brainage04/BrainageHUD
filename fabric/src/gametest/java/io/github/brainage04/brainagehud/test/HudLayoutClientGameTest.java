@@ -1,5 +1,7 @@
 package io.github.brainage04.brainagehud.test;
 
+import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -50,6 +52,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -114,17 +117,17 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final Set<String> STILL = Set.of("Position HUD", "Motion HUD");
 
     private static final Pattern SECTIONS = Pattern.compile("C: *(\\p{Nd}+)/ *(\\p{Nd}+).*");
-    private static final Pattern MOTION =
-            Pattern.compile("[\\w ]+: *-?[\\d.,]+ m/s \\( *-?[\\d.,]+ m/tick\\)");
+    private static final double BLOCKS_PER_TICK = 0.25;
+
     /** Enough for a second digit in the Entity HUD and the E counter. */
     private static final int SPAWNED_ENTITIES = 10;
 
-    private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\d+) more");
+    private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\p{Nd}+) more");
 
     /** All entities, then the five groups. */
     private static final int ENTITY_ROWS = 6;
 
-    private static final Pattern AXIS = Pattern.compile("[XYZ]: *-?[\\d.,]+ \\[\\d\\d]");
+    private static final Pattern AXIS = Pattern.compile("[XYZ]: *-?[\\p{Nd}.,\u066B]+ \\[\\p{Nd}{2}]");
 
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
@@ -360,19 +363,30 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(3);
         context.takeScreenshot(picture + "-options");
         context.runOnClient(
-                _ -> {
+                client -> {
                     this.checkOverlaps(where + " with every line on", contents(1));
-                    final List<String> motion =
-                            new MotionHud()
-                                    .getLines().stream()
-                                            .map(HudLayoutClientGameTest::plain)
-                                            .toList();
-                    if (motion.isEmpty() || !motion.stream().allMatch(MOTION.asMatchPredicate())) {
-                        this.faults.add("%s: no speed per tick in %s".formatted(where, motion));
-                    }
+                    this.checkSpeedPerTick(client, config.motionHudConfig.decimalPlaces);
                 });
         context.runOnClient(client -> setExtraOptions(client, config, false));
         context.waitTicks(3);
+    }
+
+    private void checkSpeedPerTick(final Minecraft client, final int decimalPlaces) {
+        final LocalPlayer player = client.player;
+        final double before = player.xo;
+        player.xo = player.getX() + BLOCKS_PER_TICK;
+        final String line = plain(new MotionHud().getLines().getFirst());
+        player.xo = before;
+        final String expected =
+                "Motion X: %s m/s (%s m/tick)"
+                        .formatted(
+                                roundDecimalPlaces(
+                                        -BLOCKS_PER_TICK * SharedConstants.TICKS_PER_SECOND,
+                                        decimalPlaces),
+                                roundDecimalPlaces(-BLOCKS_PER_TICK, decimalPlaces));
+        if (!line.equals(expected)) {
+            this.faults.add("The Motion HUD shows %s, not %s".formatted(line, expected));
+        }
     }
 
     /** The options that add a line or widen one, all off by default. */
@@ -428,7 +442,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final List<Integer> widths = new ArrayList<>();
             for (Component line : element.getLines()) {
                 final String text = plain(line);
-                if (text.matches(".*: *\\d+")) {
+                if (text.matches(".*: *\\p{Nd}+")) {
                     widths.add(font.width(line));
                     widest = Math.max(widest, font.width(line));
                     widestPlain = Math.max(widestPlain, font.width(text));
