@@ -2,9 +2,8 @@ package io.github.brainage04.brainagehud.config;
 
 /**
  * With every element on, the default positions keep the elements apart from a 427x240 GUI up, the
- * least a 16:9 window gives. Elements with the same position stack below each other, and Toggle
- * Sprint sits between the chat history and the chat's input. HudLayoutClientGameTest checks them in
- * four sizes.
+ * least a 16:9 window gives. Elements with the same position stack below each other, and those in a
+ * corner are equally far from both of its edges. HudLayoutClientGameTest checks them in four sizes.
  */
 public final class ConfigDefaults {
     public static final int DATE_TIME_HUD_DEFAULT_X = -91;
@@ -50,9 +49,9 @@ public final class ConfigDefaults {
     public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 110;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
-    public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -18;
+    public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
-    public static final int ARMOUR_INFO_HUD_DEFAULT_X = 171;
+    public static final int ARMOUR_INFO_HUD_DEFAULT_X = 159;
     public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 5;
 
     public static final int ENCHANT_INFO_HUD_DEFAULT_X = -91;

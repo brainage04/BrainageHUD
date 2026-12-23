@@ -235,13 +235,18 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         return keystrokesList;
     }
 
+    /** The row is as wide as its key, so it only needs number spacing for the leading zeros. */
+    private static boolean fillsClicks(final KeystrokesHudConfig settings) {
+        return HudRendererLib.getNumberSpacing(settings.coreSettings) == EnumNumberSpacing.FILL;
+    }
+
     private static Component clicksLabel(final KeystrokesHudConfig settings, final String clicks) {
         final NumberLines lines = new NumberLines(settings.coreSettings);
         final NumberLines.Line line = lines.line("clicks");
         String gap = "";
         for (String word : clicks.split(" ")) {
             line.text(gap);
-            if (Character.isDigit(word.charAt(0))) {
+            if (fillsClicks(settings) && Character.isDigit(word.charAt(0))) {
                 line.value(word, WIDEST_CLICKS);
             } else {
                 line.text(word);
@@ -326,8 +331,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             int growth = 0;
             if (keyStrokesItem.key == null) {
                 label = clicksLabel(settings, name);
-                if (HudRendererLib.getNumberSpacing(settings.coreSettings)
-                        == EnumNumberSpacing.OFF) {
+                if (!fillsClicks(settings)) {
                     // The clicks row is centred with a one-digit first number, and more digits
                     // grow to the left, so CPS stays in place.
                     growth = renderer.width(name.substring(1, name.indexOf(' ')));

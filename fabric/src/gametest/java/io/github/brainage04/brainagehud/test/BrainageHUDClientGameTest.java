@@ -1528,7 +1528,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         final List<String> lines = words(new PositionHud().getLines());
         final boolean hasPosition = lines.stream().anyMatch(line -> line.startsWith("X: 12.5"));
         final boolean hasCCounter = lines.stream().anyMatch(line -> line.startsWith("C: "));
-        final boolean facesSouth = lines.stream().anyMatch(line -> line.startsWith("S (+Z)"));
+        final boolean facesSouth = lines.stream().anyMatch(line -> line.equals("Facing: S (+Z)"));
 
         if (!hasPosition || !hasCCounter || !facesSouth) {
             throw new AssertionError(

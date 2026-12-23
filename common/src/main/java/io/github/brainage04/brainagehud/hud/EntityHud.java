@@ -84,7 +84,7 @@ public class EntityHud
             final boolean shown) {
         if (shown) {
             lines.line("counts")
-                    .label("  %s: ".formatted(group.label))
+                    .label(group.label + ": ")
                     .value(Integer.toString(counts.getOrDefault(group, 0)));
         }
     }

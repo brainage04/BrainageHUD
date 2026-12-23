@@ -4,6 +4,8 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
+import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
+import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -108,11 +110,17 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         if (config.eCounter) {
             final Matcher counts = ENTITY_STATISTICS.matcher(levelExtractor.entityStatistics());
             if (counts.matches()) {
+                final boolean apart =
+                        HudRendererLib.getTextAlignment(config.coreSettings)
+                                == EnumTextAlignment.EDGES;
                 lines.line("entities")
-                        .label("E: ")
-                        .value(counts.group("rendered"), counts.group("total"))
-                        .text("/" + counts.group("total"));
-                lines.line("simulation").label("SD: ").text(counts.group("simulation"));
+                        .label(
+                                "E: %s/%s%s "
+                                        .formatted(
+                                                counts.group("rendered"),
+                                                counts.group("total"),
+                                                apart ? "" : ","))
+                        .text("SD: " + counts.group("simulation"));
             }
         }
 
@@ -195,20 +203,21 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final PositionHudConfig config = this.getElementConfig();
         final int places = config.rotationDecimalPlaces;
         final float yaw = Mth.wrapDegrees(entity.getYRot());
-        final NumberLines.Line line = lines.line("direction").text(getYawString(yaw));
+        lines.line("facing").label("Facing: ").text(getYawString(yaw));
         if (!config.showRotation
                 || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
             return;
         }
-        line.text(" (")
-                .value(
-                        roundDecimalPlaces(yaw, places),
-                        roundDecimalPlaces(-HALF_TURN_DEGREES, places))
-                .text(" / ")
-                .value(
-                        roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
-                        roundDecimalPlaces(-QUARTER_TURN_DEGREES, places))
-                .text(")");
+        final NumberLines.Line line =
+                lines.line("rotation")
+                        .label("Rotation: ")
+                        .value(
+                                roundDecimalPlaces(yaw, places),
+                                roundDecimalPlaces(-HALF_TURN_DEGREES, places))
+                        .text(" / ")
+                        .value(
+                                roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
+                                roundDecimalPlaces(-QUARTER_TURN_DEGREES, places));
         // the stored yaw keeps winding past ±180 as the player turns
         final float trueYaw = entity.getYRot();
         if (config.showTrueYaw && (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES)) {

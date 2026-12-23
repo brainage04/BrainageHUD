@@ -25,6 +25,7 @@ import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.ConfigUtils;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
@@ -33,11 +34,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -128,7 +132,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int ENTITY_ROWS = 6;
 
     /** The lines of the Position HUD that take no more room than they need now. */
-    private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|SD|Light): .*");
+    private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|Light): .*");
 
     private static final Pattern AXIS = Pattern.compile("[XYZ]: .* \\[\\p{Nd}{2}]");
 
@@ -144,7 +148,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int CHAT_WIDTH = 328;
     private static final int CHAT_BOTTOM = 40;
     private static final int OPEN_CHAT_HEIGHT = 180;
-    private static final int CHAT_INPUT_HEIGHT = 14;
 
     private static final List<String> CROWD_EFFECTS =
             List.of("fire_resistance", "night_vision", "jump_boost", "strength", "luck");
@@ -282,6 +285,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     this.checkEverythingShows(where);
                     this.checkPosition(where);
                     this.checkChat(where);
+                    this.checkCorners(where);
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
                         final List<Box> boxes = contents(0);
                         this.checkInsideScreen(where + " with backdrops", boxes);
@@ -382,9 +386,30 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
     }
 
+    /** The element nearest to a corner of the screen is as far from one edge as from the other. */
+    private void checkCorners(final String where) {
+        final int width = HudRenderer.getScaledWidth();
+        final int height = HudRenderer.getScaledHeight();
+        final List<Box> boxes = contents(0);
+        for (boolean right : new boolean[] {false, true}) {
+            for (boolean bottom : new boolean[] {false, true}) {
+                final ToIntFunction<Box> side = box -> right ? width - box.right : box.left;
+                final ToIntFunction<Box> end = box -> bottom ? height - box.bottom : box.top;
+                final Box nearest =
+                        Collections.min(
+                                boxes,
+                                Comparator.comparingInt(
+                                        box -> side.applyAsInt(box) + end.applyAsInt(box)));
+                if (side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
+                    this.faults.add(
+                            "%s: %s is not equally far from both edges".formatted(where, nearest));
+                }
+            }
+        }
+    }
+
     /** The open chat must not cover Motion, Entity or Toggle Sprint. */
     private void checkChat(final String where) {
-        final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         final Box history =
                 new Box(
@@ -393,13 +418,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         height - CHAT_BOTTOM - OPEN_CHAT_HEIGHT,
                         CHAT_WIDTH,
                         height - CHAT_BOTTOM);
-        final Box input = new Box("the chat input", 0, height - CHAT_INPUT_HEIGHT, width, height);
         for (Box box : contents(1)) {
             final boolean besideChat =
                     box.name.equals("Entity HUD") || box.name.equals("Motion HUD");
-            if (box.name.equals("Toggle Sprint HUD") && box.overlaps(input)
-                    || (besideChat || box.name.equals("Toggle Sprint HUD"))
-                            && box.overlaps(history)) {
+            if ((besideChat || box.name.equals("Toggle Sprint HUD")) && box.overlaps(history)) {
                 this.faults.add("%s: %s is under the chat".formatted(where, box));
             }
         }
@@ -493,18 +515,19 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** Every count ends at the right edge of the box, which is no wider than its widest line. */
+    /** Every count ends at the right edge of the box, three spaces from the longest name. */
     private void checkEdges(final String where) {
         final Font font = Minecraft.getInstance().font;
         for (IBasicCoreHudElement<?> element :
                 List.of(new FoodHud(), new EntityHud(), new ProjectileHud())) {
+            final int gap = font.width(" ") * (NumberLines.EDGE_GAP_SPACES - 1);
             int widest = 0;
             final List<Integer> ends = new ArrayList<>();
             for (Component line : element.getLines()) {
                 final String text = plain(line);
                 if (COUNT.matcher(text).matches()) {
                     ends.add(font.width(line));
-                    widest = Math.max(widest, font.width(text));
+                    widest = Math.max(widest, font.width(text) + gap);
                 } else {
                     widest = Math.max(widest, font.width(line));
                 }

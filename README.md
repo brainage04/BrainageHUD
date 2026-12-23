@@ -69,8 +69,8 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Backdrop Opacity**
 - **Padding**
 - **Max Width**
-- **Number Spacing**: keeps numbers in columns with spaces or leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion and Toggle Sprint HUDs, and Global for the others
-- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element, Center lets them meet in the middle, and Left and Right put both on one side. The default is Center for the Reach and Fishing HUDs, and Global (Edges) for the others
+- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion and Toggle Sprint HUDs, and Global for the others
+- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Center for the Reach and Fishing HUDs, and Global (Edges) for the others
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 
