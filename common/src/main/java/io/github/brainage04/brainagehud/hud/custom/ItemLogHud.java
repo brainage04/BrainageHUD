@@ -181,7 +181,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                 this.getElementConfig().coreSettings);
     }
 
-    /** Keeps the width of every text, and returns the widest. */
     private int measure(final TextList texts, final Font font) {
         int widest = 0;
         for (int i = 0; i < texts.size(); i++) {

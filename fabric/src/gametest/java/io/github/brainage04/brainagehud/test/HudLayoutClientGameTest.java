@@ -1234,7 +1234,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (SELDOM_CHANGES.matcher(plain(line)).matches()) {
                         continue;
                     }
-                    // Sodium names its current way of culling behind its counter
+                    // Sodium's total changes while chunks load, and moves the slash before it
                     final boolean words = !SECTIONS.matcher(plain(line)).matches();
                     addLabels(font, line.getVisualOrderText(), words, labels, columns);
                 }
@@ -1264,7 +1264,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         line.accept(
                 (_, style, character) -> {
                     if (words && Character.isLetter(character)
-                            || "[](),:/%".indexOf(character) >= 0) {
+                            || (words ? "[](),:/%" : ":").indexOf(character) >= 0) {
                         labels.appendCodePoint(character);
                         columns.add(x[0]);
                     }
