@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagehud.recording;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.brainage04.brainagehud.BrainageHUD;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
@@ -198,16 +199,18 @@ public final class BrainageHudShowcase {
     private static final int SCORES = 15;
 
     private static int captionTop;
+    private static int drawnFrames;
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
+    private final List<String> faults = new ArrayList<>();
     private final ScreenMouse mouse;
 
     private BrainageHudShowcase(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         this.context = context;
         this.server = server;
-        this.mouse = new ScreenMouse(context);
+        this.mouse = new ScreenMouse(context, () -> drawnFrames);
     }
 
     /** Films every stage, and leaves the mod's config file as it was. */
@@ -259,6 +262,7 @@ public final class BrainageHudShowcase {
                                         CAPTION,
                                         caption ->
                                                 (graphics, deltaTracker) -> {
+                                                    drawnFrames++;
                                                     graphics.pose().pushMatrix();
                                                     graphics.pose().translate(0.0F, captionTop);
                                                     caption.extractRenderState(
@@ -300,6 +304,11 @@ public final class BrainageHudShowcase {
         this.gameHud();
         this.editor();
         this.styles();
+        if (!this.faults.isEmpty()) {
+            throw new AssertionError(
+                    "%d film faults:%n%s"
+                            .formatted(this.faults.size(), String.join("\n", this.faults)));
+        }
     }
 
     private void position() {
@@ -1122,7 +1131,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "game_hud.gone",
                 "Avoid Vanilla HUD on (default)",
-                "They go back when it is gone",
+                "They move back to their places afterwards",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::hideGameHud);
                     this.context.waitFor(
@@ -1374,12 +1383,22 @@ public final class BrainageHudShowcase {
         }
     }
 
+    /** Every fault of a run is reported together, because a run takes long. */
+    private void collectFault(final String id, final Runnable step) {
+        try {
+            step.run();
+        } catch (final AssertionError fault) {
+            BrainageHUD.LOGGER.error("Film fault in {}", id, fault);
+            this.faults.add(id + ": " + fault.getMessage());
+        }
+    }
+
     private void stage(
             final String id, final String title, final String subtitle, final Runnable action) {
         ClientGameTestStages.markStage(id);
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
-        action.run();
-        ClientGameTestStages.endStage(this.context, id);
+        this.collectFault(id, action);
+        this.collectFault(id, () -> ClientGameTestStages.endStage(this.context, id));
     }
 
     /** The picture may stand still while the viewer reads it. */

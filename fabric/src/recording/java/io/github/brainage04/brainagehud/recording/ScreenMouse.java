@@ -5,6 +5,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import me.shedaniel.clothconfig2.api.AbstractConfigEntry;
 import me.shedaniel.clothconfig2.gui.ClothConfigScreen;
 import me.shedaniel.clothconfig2.gui.entries.BooleanListEntry;
@@ -39,9 +40,11 @@ final class ScreenMouse {
     private static final int FIELD_OFFSET = 40;
 
     private final ClientGameTestContext context;
+    private final IntSupplier drawnFrames;
 
-    ScreenMouse(final ClientGameTestContext context) {
+    ScreenMouse(final ClientGameTestContext context, final IntSupplier drawnFrames) {
         this.context = context;
+        this.drawnFrames = drawnFrames;
     }
 
     void click(final Vec2 at) {
@@ -174,10 +177,18 @@ final class ScreenMouse {
         double before = Double.NaN;
         double now = this.context.computeOnClient(client -> config(client).listWidget.getScroll());
         while (Math.abs(now - before) > 0.5D || Double.isNaN(before)) {
-            this.context.waitTick();
+            this.waitForFrame();
             before = now;
             now = this.context.computeOnClient(client -> config(client).listWidget.getScroll());
         }
+    }
+
+    /** The list glides with the frames, which a computer without a graphics card draws slowly. */
+    private void waitForFrame() {
+        final int drawn = this.context.computeOnClient(client -> this.drawnFrames.getAsInt());
+        do {
+            this.context.waitTick();
+        } while (this.context.computeOnClient(client -> this.drawnFrames.getAsInt()) == drawn);
     }
 
     private static Vec2 headerCentre(final AbstractConfigEntry<?> entry) {
