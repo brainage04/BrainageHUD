@@ -1038,7 +1038,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             final ElementCorners corners = corners(settings);
-            if (settings.enabled && corners.right > corners.left) {
+            if (settings.enabled && !settings.hasNoRoom && corners.right > corners.left) {
                 final int inset = HudRendererLib.getPadding(settings) * 2 * paddings;
                 boxes.add(
                         new Box(
