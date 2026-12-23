@@ -200,7 +200,9 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final NumberLines lines = new NumberLines(coreSettings);
         for (int i = 0; i < rowCount; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
+            // the icon takes the place of a label
             lines.line("rows")
+                    .label("")
                     .style(row.delta() > 0 ? GAIN_STYLE : LOSS_STYLE)
                     .value(formatDelta(row.delta()))
                     .text("x")

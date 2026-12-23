@@ -69,8 +69,8 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Backdrop Opacity**
 - **Padding**
 - **Max Width**
-- **Number Spacing**: keeps numbers in columns with spaces or leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion, Entity, Projectile, Food, Toggle Sprint, Armour Info and Item Log HUDs, and Global for the others
-- **Text Alignment**: left, center or right
+- **Number Spacing**: keeps numbers in columns with spaces or leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion and Toggle Sprint HUDs, and Global for the others
+- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element, Center lets them meet in the middle, and Left and Right put both on one side. The default is Center for the Reach and Fishing HUDs, and Global (Edges) for the others
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 
@@ -78,7 +78,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <summary>Position HUD</summary>
 
 - **C Counter**: shows how many of the 16x16x16 chunk sections around the player are rendered, out of all of them, as on the F3 debug screen
-- **E Counter**: shows how many entities are rendered, out of all loaded ones, as on the F3 debug screen
+- **E Counter**: shows how many entities are rendered, out of all loaded ones, and the simulation distance (SD), as on the F3 debug screen
 - **Position Decimal Places**
 - **Rotation Decimal Places**
 - **Rotation Only With Farming Tool**

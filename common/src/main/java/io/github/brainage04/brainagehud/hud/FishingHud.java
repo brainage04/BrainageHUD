@@ -28,12 +28,11 @@ import net.minecraft.world.level.material.FluidState;
  * element repeats the server's check against the client's copy of the world instead.
  */
 public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
-    private static final String NOT_IN_WATER = "Bobber: not in water";
-    private static final String OPEN_WATER = "Open water: yes";
-    private static final String NOT_OPEN_WATER =
-            "Open water: no (needs 5x5 water, 2 deep, open above)";
-    private static final String TREASURE_POSSIBLE = "Treasure: possible";
-    private static final String TREASURE_IMPOSSIBLE = "Treasure: impossible";
+    private static final String NOT_IN_WATER = "not in water";
+    private static final String OPEN_WATER = "yes";
+    private static final String NOT_OPEN_WATER = "no (needs 5x5 water, 2 deep, open above)";
+    private static final String TREASURE_POSSIBLE = "possible";
+    private static final String TREASURE_IMPOSSIBLE = "impossible";
 
     // the weight and quality of each entry in vanilla's gameplay/fishing loot table
     private static final int FISH_WEIGHT = 85;
@@ -64,18 +63,21 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
 
         final BlockPos hookPos = hook.blockPosition();
         if (!hook.level().getFluidState(hookPos).is(FluidTags.WATER)) {
-            lines.line("water").text(NOT_IN_WATER);
+            lines.line("water").label("Bobber: ").text(NOT_IN_WATER);
             return lines.build();
         }
 
         final boolean openWater = isOpenWater(hook.level(), hookPos);
-        lines.line("water").text(openWater ? OPEN_WATER : NOT_OPEN_WATER);
+        lines.line("water").label("Open water: ").text(openWater ? OPEN_WATER : NOT_OPEN_WATER);
         // vanilla's fishing loot table only rolls treasure for a hook in open water
-        lines.line("treasure").text(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
+        lines.line("treasure")
+                .label("Treasure: ")
+                .text(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
 
         final int[] chances = getChances(openWater, getLuck(player));
         lines.line("chances")
-                .text("Chances: Fish ")
+                .label("Chances: ")
+                .text("Fish ")
                 .value(Integer.toString(chances[0]))
                 .text("%, Treasure ")
                 .value(Integer.toString(chances[1]))

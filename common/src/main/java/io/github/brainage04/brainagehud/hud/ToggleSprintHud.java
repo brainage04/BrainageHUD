@@ -11,7 +11,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
 public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConfig> {
@@ -19,45 +18,45 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
+        final NumberLines lines = new NumberLines(this.getElementConfig().coreSettings);
 
         final Minecraft minecraft = Minecraft.getInstance();
         final LocalPlayer player = minecraft.player;
         if (player == null) {
-            return lines;
+            return lines.build();
         }
 
         if (this.getElementConfig().showInternalValues) {
             final Options options = minecraft.options;
-            final NumberLines values = new NumberLines(this.getElementConfig().coreSettings);
-            addInternalValues(values, "Sprint: ", options.toggleSprint().get(), options.keySprint);
-            addInternalValues(values, "Sneak: ", options.toggleCrouch().get(), options.keyShift);
-            lines.addAll(values.build());
+            addInternalValues(lines, "Sprint: ", options.toggleSprint().get(), options.keySprint);
+            addInternalValues(lines, "Sneak: ", options.toggleCrouch().get(), options.keyShift);
         }
 
         if (player.isSprinting()) {
             if (Minecraft.getInstance().options.toggleSprint().get()
                     && Minecraft.getInstance().options.keySprint.isDown()) {
-                lines.add("[Sprinting (Toggled)]");
+                lines.line("state").text("[Sprinting (Toggled)]");
             } else {
-                lines.add("[Sprinting (Vanilla)]");
+                lines.line("state").text("[Sprinting (Vanilla)]");
             }
         }
 
         if (player.isShiftKeyDown()) {
             if (Minecraft.getInstance().options.toggleCrouch().get()
                     && Minecraft.getInstance().options.keyShift.isDown()) {
-                lines.add("[Sneaking (Toggled)]");
+                lines.line("state").text("[Sneaking (Toggled)]");
             } else {
-                lines.add("[Sneaking (Vanilla)]");
+                lines.line("state").text("[Sneaking (Vanilla)]");
             }
         }
 
-        if (lines.isEmpty()) {
-            lines.add(Component.literal("[Walking (Vanilla)]").withStyle(ChatFormatting.GRAY));
+        if (lines.size() == 0) {
+            lines.line("state")
+                    .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
+                    .text("[Walking (Vanilla)]");
         }
 
-        return lines;
+        return lines.build();
     }
 
     private static void addInternalValues(
@@ -67,7 +66,7 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
             final KeyMapping key) {
         lines.line("internal values")
                 .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
-                .text(label)
+                .label(label)
                 .value("toggle")
                 .text(" ")
                 .value(Boolean.toString(toggle), WIDEST_STATE)

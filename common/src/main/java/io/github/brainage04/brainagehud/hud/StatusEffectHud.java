@@ -208,9 +208,13 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         final NumberLines lines = new NumberLines(config.coreSettings);
         final float tickRate = player.level().tickRateManager().tickrate();
         for (MobEffectInstance effect : effects) {
-            final NumberLines.Line line = lines.line("effects").text(getEffectName(effect));
+            final MutableComponent name = getEffectName(effect);
             if (config.showDurations) {
-                line.text(": ").value(formatDuration(effect, tickRate), WIDEST_DURATION);
+                lines.line("effects")
+                        .label(name.append(": "))
+                        .value(formatDuration(effect, tickRate), WIDEST_DURATION);
+            } else {
+                lines.line("effects").text(name);
             }
         }
         return HudSpace.linesAboveNext(config.coreSettings, lines);

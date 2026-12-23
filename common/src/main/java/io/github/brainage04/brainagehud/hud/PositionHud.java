@@ -36,7 +36,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     static final Pattern SECTION_STATISTICS =
             Pattern.compile("C: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+)(?<culling>.*?) ?D: .*");
     private static final Pattern ENTITY_STATISTICS =
-            Pattern.compile("E: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+)(?<rest>.*)");
+            Pattern.compile("E: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+), SD: (?<simulation>.*)");
 
     private static final float YAW_SECTOR_DEGREES = 45.0F;
     private static final float YAW_SECTOR_OFFSET_DEGREES = 22.5F;
@@ -109,9 +109,10 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
             final Matcher counts = ENTITY_STATISTICS.matcher(levelExtractor.entityStatistics());
             if (counts.matches()) {
                 lines.line("entities")
-                        .text("E: ")
+                        .label("E: ")
                         .value(counts.group("rendered"), counts.group("total"))
-                        .text("/" + counts.group("total") + counts.group("rest"));
+                        .text("/" + counts.group("total"));
+                lines.line("simulation").label("SD: ").text(counts.group("simulation"));
             }
         }
 
@@ -130,7 +131,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
         if (config.showLight) {
             lines.line("light")
-                    .text("Light: ")
+                    .label("Light: ")
                     .value(brightness(level, LightLayer.SKY, player))
                     .text(" sky, ")
                     .value(brightness(level, LightLayer.BLOCK, player))
@@ -144,7 +145,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                     .ifPresent(
                             biome ->
                                     lines.line("biome")
-                                            .text("Biome: ")
+                                            .label("Biome: ")
                                             .text(
                                                     Component.translatable(
                                                             biome.toLanguageKey("biome"))));
@@ -161,7 +162,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final PositionHudConfig config = this.getElementConfig();
         final NumberLines.Line line =
                 lines.line("position")
-                        .text(label)
+                        .label(label)
                         .value(
                                 roundDecimalPlaces(position, config.positionDecimalPlaces),
                                 roundDecimalPlaces(
@@ -181,7 +182,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                 SECTION_STATISTICS.matcher(Objects.requireNonNullElse(statistics, ""));
         if (counts.matches()) {
             lines.line("sections")
-                    .text("C: ")
+                    .label("C: ")
                     .value(counts.group("rendered"), WIDEST_SECTIONS)
                     .text("/")
                     .value(counts.group("total"), WIDEST_SECTIONS)

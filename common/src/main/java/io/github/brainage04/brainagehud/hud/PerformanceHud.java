@@ -28,7 +28,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
 
         if (config.showFps) {
             lines.line(MEASUREMENTS)
-                    .text("FPS: ")
+                    .label("FPS: ")
                     .value(Integer.toString(Minecraft.getInstance().getFps()), WIDEST_FPS);
         }
 
@@ -39,7 +39,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
             final String maxMebibytes = Long.toString(max / BYTES_PER_MEBIBYTE);
 
             lines.line(MEASUREMENTS)
-                    .text("RAM: ")
+                    .label("RAM: ")
                     .value(Long.toString(used * MathUtils.PERCENT_SCALE / max), WIDEST_PERCENTAGE)
                     .text("% (")
                     .value(Long.toString(used / BYTES_PER_MEBIBYTE), maxMebibytes)
@@ -87,7 +87,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
             final @Nullable String value,
             final String widest,
             final String unit) {
-        final NumberLines.Line line = lines.line(MEASUREMENTS).text(label);
+        final NumberLines.Line line = lines.line(MEASUREMENTS).label(label);
         if (value == null) {
             line.value(NumberLines.MISSING, widest);
         } else {

@@ -7,7 +7,9 @@ import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,42 +27,39 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
 
         final ProjectileHudConfig config = this.getElementConfig();
         final List<ItemStack> slots = InventoryCounter.slots(player);
-        final NumberLines rows = new NumberLines(config.coreSettings);
-        add(rows, slots, config, config.showArrows, "Arrows", stack -> stack.is(ItemTags.ARROWS));
+        final Map<String, InventoryCounter.Count> counts = new LinkedHashMap<>();
+        add(counts, slots, config.showArrows, "Arrows", stack -> stack.is(ItemTags.ARROWS));
         add(
-                rows,
+                counts,
                 slots,
-                config,
                 config.showSnowballs,
                 "Snowballs",
                 stack -> stack.is(Items.SNOWBALL));
-        add(rows, slots, config, config.showEggs, "Eggs", stack -> stack.is(ItemTags.EGGS));
+        add(counts, slots, config.showEggs, "Eggs", stack -> stack.is(ItemTags.EGGS));
         add(
-                rows,
+                counts,
                 slots,
-                config,
                 config.showEnderPearls,
                 "Ender Pearls",
                 stack -> stack.is(Items.ENDER_PEARL));
         add(
-                rows,
+                counts,
                 slots,
-                config,
                 config.showWindCharges,
                 "Wind Charges",
                 stack -> stack.is(Items.WIND_CHARGE));
 
-        final TextList counts = rows.build();
-        final TextList lines = new TextList();
-        lines.add(InventoryCounter.header("Projectiles:", counts.isEmpty()));
-        lines.addAll(counts);
-        return lines;
+        final NumberLines lines = new NumberLines(config.coreSettings);
+        lines.line("header").text(InventoryCounter.header("Projectiles:", counts.isEmpty()));
+        counts.forEach(
+                (label, count) ->
+                        InventoryCounter.addLine(lines, label, count, config.showSlotCounts));
+        return lines.build();
     }
 
     private static void add(
-            final NumberLines lines,
+            final Map<String, InventoryCounter.Count> counts,
             final List<ItemStack> slots,
-            final ProjectileHudConfig config,
             final boolean shown,
             final String label,
             final Predicate<ItemStack> matches) {
@@ -69,7 +68,7 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
         }
         final InventoryCounter.Count count = InventoryCounter.count(slots, matches);
         if (count.total() > 0) {
-            InventoryCounter.addLine(lines, label, count, config.showSlotCounts);
+            counts.put(label, count);
         }
     }
 

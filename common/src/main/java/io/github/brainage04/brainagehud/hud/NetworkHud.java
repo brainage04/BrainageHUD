@@ -38,14 +38,14 @@ public class NetworkHud
         if (config.showPing) {
             final long ping = ModPacketEvents.getPing();
             lines.line(MEASUREMENTS)
-                    .text("Ping: ")
+                    .label("Ping: ")
                     .style(colour(config, pingColour(ping)))
                     .value(Long.toString(ping), WIDEST_PING)
                     .text("ms");
         }
 
         if (config.showTps) {
-            final NumberLines.Line line = lines.line(MEASUREMENTS).text("TPS: ");
+            final NumberLines.Line line = lines.line(MEASUREMENTS).label("TPS: ");
             final String widest = roundDecimalPlaces(WIDEST_TPS, config.tpsDecimalPlaces);
             if (ModPacketEvents.hasTps()) {
                 final double tps = currentTps();

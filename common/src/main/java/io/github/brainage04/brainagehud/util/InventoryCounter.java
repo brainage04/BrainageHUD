@@ -78,7 +78,7 @@ public final class InventoryCounter {
             final boolean showSlots) {
         final String total = Integer.toString(count.total());
         lines.line("counts")
-                .text(label + ": ")
+                .label(label + ": ")
                 .value(total)
                 .text(format(count, showSlots).substring(total.length()));
     }

@@ -68,7 +68,7 @@ public class EntityHud
             total++;
         }
 
-        lines.line("counts").text("Entities: ").value(Integer.toString(total));
+        lines.line("counts").label("Entities: ").value(Integer.toString(total));
         addCount(lines, counts, EnumGroup.CREATURES, config.showCreatures);
         addCount(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
         addCount(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
@@ -84,7 +84,7 @@ public class EntityHud
             final boolean shown) {
         if (shown) {
             lines.line("counts")
-                    .text("  %s: ".formatted(group.label))
+                    .label("  %s: ".formatted(group.label))
                     .value(Integer.toString(counts.getOrDefault(group, 0)));
         }
     }

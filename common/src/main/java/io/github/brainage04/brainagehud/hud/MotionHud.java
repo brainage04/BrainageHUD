@@ -58,7 +58,7 @@ public class MotionHud
             final MotionHudConfig config) {
         final NumberLines.Line line =
                 lines.line("speed")
-                        .text(label + ": ")
+                        .label(label + ": ")
                         .value(
                                 metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
                                 roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))

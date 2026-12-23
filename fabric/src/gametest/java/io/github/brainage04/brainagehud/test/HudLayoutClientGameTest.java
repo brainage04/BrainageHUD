@@ -21,7 +21,6 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -64,7 +63,7 @@ import net.minecraft.world.item.ItemStack;
  * 320x240, which has no room for the Date/Time HUD between the Position and Keystrokes HUDs. Each
  * size is checked once with the default elements and once with every element on: nothing covers
  * another element or the hotbar, elements whose numbers change all the time keep still, counts
- * share one column, and the HUD editor's own text and buttons stay clear of the elements. Every
+ * end at the edge of their box, and the HUD editor's own text and buttons stay clear of the elements. Every
  * fault of a run is reported together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
@@ -122,13 +121,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** Enough for a second digit in the Entity HUD and the E counter. */
     private static final int SPAWNED_ENTITIES = 10;
 
+    private static final Pattern COUNT = Pattern.compile(".*: *\\p{Nd}+");
     private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\p{Nd}+) more");
 
     /** All entities, then the five groups. */
     private static final int ENTITY_ROWS = 6;
 
     /** The lines of the Position HUD that take no more room than they need now. */
-    private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|Light): .*");
+    private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|SD|Light): .*");
 
     private static final Pattern AXIS = Pattern.compile("[XYZ]: .* \\[\\p{Nd}{2}]");
 
@@ -322,10 +322,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
         context.runOnClient(
                 _ -> {
-                    this.checkColumns(where);
+                    this.checkEdges(where);
                     this.checkLeftOut(where);
                 });
-        this.checkTextOnTheRight(context, picture, where);
+        this.checkAlignments(context, picture, where);
         commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkReach(context, commands, where);
         this.checkAllOptions(context, picture, where);
@@ -445,30 +445,31 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** Every count ends in one column, which is as wide as the longest line needs and no wider. */
-    private void checkColumns(final String where) {
+    /** Every count ends at the right edge of the box, which is no wider than its widest line. */
+    private void checkEdges(final String where) {
         final Font font = Minecraft.getInstance().font;
         for (IBasicCoreHudElement<?> element :
                 List.of(new FoodHud(), new EntityHud(), new ProjectileHud())) {
             int widest = 0;
-            int widestPlain = 0;
-            final List<Integer> widths = new ArrayList<>();
+            final List<Integer> ends = new ArrayList<>();
             for (Component line : element.getLines()) {
                 final String text = plain(line);
-                if (text.matches(".*: *\\p{Nd}+")) {
-                    widths.add(font.width(line));
+                if (COUNT.matcher(text).matches()) {
+                    ends.add(font.width(line));
+                    widest = Math.max(widest, font.width(text));
+                } else {
                     widest = Math.max(widest, font.width(line));
-                    widestPlain = Math.max(widestPlain, font.width(text));
                 }
             }
-            if (widths.stream().distinct().count() > 1 || widest - widestPlain > font.width("0")) {
+            final int edge = widest;
+            if (!ends.stream().allMatch(end -> end == edge)) {
                 this.faults.add(
-                        "%s: the lines of %s are %s wide, the longest without spacing %d"
+                        "%s: the counts of %s end at %s in a box %d wide"
                                 .formatted(
                                         where,
                                         element.getElementConfig().getCoreSettings().elementName,
-                                        widths,
-                                        widestPlain));
+                                        ends,
+                                        edge));
             }
         }
     }
@@ -493,17 +494,17 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         return line.getString().replaceAll("[\u2000-\u2008]", "");
     }
 
-    private void checkTextOnTheRight(
+    private void checkAlignments(
             final ClientGameTestContext context, final String picture, final String where) {
         final HudRendererLibConfig config = context.computeOnClient(_ -> ConfigUtils.getConfig());
-        context.runOnClient(_ -> config.textAlignment = EnumTextAlignment.RIGHT);
-        context.waitTicks(3);
-        context.takeScreenshot(picture + "-text-right");
-        context.runOnClient(
-                _ -> {
-                    this.checkOverlaps(where + " with text on the right", contents(1));
-                    config.textAlignment = EnumTextAlignment.LEFT;
-                });
+        for (EnumTextAlignment alignment : EnumTextAlignment.values()) {
+            context.runOnClient(_ -> config.textAlignment = alignment);
+            context.waitTicks(3);
+            context.takeScreenshot(picture + "-" + alignment.toString().toLowerCase());
+            context.runOnClient(
+                    _ -> this.checkOverlaps(where + " with alignment " + alignment, contents(1)));
+        }
+        context.runOnClient(_ -> config.textAlignment = EnumTextAlignment.EDGES);
         context.waitTicks(3);
     }
 
@@ -546,7 +547,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         ConfigUtils.loadConfigClasses();
         final ModConfig defaults = new ModConfig();
         final ModConfig loaded = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
-        this.checkLoaded(defaults.foodHudConfig.coreSettings, loaded.foodHudConfig.coreSettings);
+        this.checkLoaded(
+                defaults.motionHudConfig.coreSettings, loaded.motionHudConfig.coreSettings);
         this.checkLoaded(defaults.reachHudConfig.coreSettings, loaded.reachHudConfig.coreSettings);
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             element.getElementConfig().getCoreSettings().x--;
@@ -557,7 +559,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkLoaded(final CoreSettings defaults, final CoreSettings loaded) {
         if (loaded.x != defaults.x + 1
                 || loaded.elementOverrides.numberSpacing != defaults.elementOverrides.numberSpacing
-                || loaded.elementOverrides.textAlignment != EnumTextAlignmentOverride.GLOBAL) {
+                || loaded.elementOverrides.textAlignment
+                        != defaults.elementOverrides.textAlignment) {
             this.faults.add(
                     "An older config gave %s x %d, spacing %s and alignment %s"
                             .formatted(

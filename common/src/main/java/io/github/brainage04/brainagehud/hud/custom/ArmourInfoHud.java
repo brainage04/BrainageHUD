@@ -162,8 +162,14 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
 
         final NumberLines lines = new NumberLines(config.coreSettings);
         for (ItemStack stack : stacks) {
-            final NumberLines.Line line = lines.line("items").text(itemName(stack, config));
+            final NumberLines.Line line = lines.line("items");
             final List<String> durability = durability(stack, config);
+            if (durability.isEmpty()) {
+                line.text(itemName(stack, config));
+            } else {
+                // without a name the icon takes its place
+                line.label(itemName(stack, config));
+            }
             for (int i = 0; i < durability.size(); i += 2) {
                 line.value(durability.get(i)).text(durability.get(i + 1));
             }
