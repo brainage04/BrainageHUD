@@ -13,6 +13,7 @@ import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
@@ -94,6 +95,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         int shiftDown = 0;
         if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
             HudSpace.collectObstacles(coreSettings, this.neighbours);
+            VanillaHud.collectDrawn(this.neighbours);
             final int backdropPadding = elementPadding * 2;
             final int left = HudRenderer.getPosX(coreSettings, scaledWidth) - backdropPadding;
             final int right = left + scaledWidth + backdropPadding * 2;
@@ -227,6 +229,11 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     @Override
     public boolean listsNamesAndValues() {
         return true;
+    }
+
+    @Override
+    public boolean placesItself() {
+        return HudSpace.isAnchoredToTop(this.getElementConfig().coreSettings.elementAnchor);
     }
 
     @Override

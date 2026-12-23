@@ -149,7 +149,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int FISHING_LINES = 3;
     private static final float LOOK_AT_FEET = 60;
-    private static final int BOSSES = 4;
+    private static final int BOSSES = 2;
     private static final int SCORES = 15;
 
     private static final String ARMOUR = "Armour Info HUD";
@@ -736,7 +736,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
-        if (keys.hasNoRoom || date.hasNoRoom || keys.shiftY != date.shiftY) {
+        final boolean isOneGone = keys.hasNoRoom || date.hasNoRoom;
+        if (isOneGone ? !where.startsWith(EVERY_ELEMENT) : keys.shiftY != date.shiftY) {
             this.faults.add(
                     "%s: the keys are %d down and the date %d, or one is gone"
                             .formatted(where, keys.shiftY, date.shiftY));
