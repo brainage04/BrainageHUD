@@ -10,9 +10,6 @@ import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
 public class ArmourInfoHudConfig implements ICoreSettingsContainer {
-    /** The numbers above the icons, in the line settings. */
-    public static final String NUMBERS = "numbers";
-
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
@@ -38,7 +35,8 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
 
     public ArmourInfoHudConfig() {
         this.coreSettings.elementOverrides.lines.withSize(
-                NUMBERS, ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_NUMBER_SIZE);
+                ConfigDefaults.ARMOUR_INFO_HUD_NUMBERS_LINE,
+                ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_NUMBER_SIZE);
     }
 
     @Override

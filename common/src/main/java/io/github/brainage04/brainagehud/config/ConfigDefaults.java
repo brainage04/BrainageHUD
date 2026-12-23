@@ -16,6 +16,9 @@ public final class ConfigDefaults {
 
     public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 0;
 
+    /** The numbers above the icons. A constant in a config class would become a setting. */
+    public static final String ARMOUR_INFO_HUD_NUMBERS_LINE = "numbers";
+
     /** Percent of other text. Two numbers of four digits still fit next to each other. */
     public static final int ARMOUR_INFO_HUD_DEFAULT_NUMBER_SIZE = 75;
 

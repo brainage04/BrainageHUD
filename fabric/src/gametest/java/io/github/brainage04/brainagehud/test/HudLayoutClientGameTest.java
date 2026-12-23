@@ -46,6 +46,8 @@ import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import me.shedaniel.autoconfig.AutoConfigClient;
+import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
@@ -259,6 +261,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
                         context.runOnClient(_ -> this.checkConfigWithoutNewSettings());
+                        checkConfigScreenSaves(context);
                         this.checkClicksPerSecond(context);
                         this.checkNudge(context);
                     } finally {
@@ -901,6 +904,18 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                     this.checkOverlaps(shown + " while looking at a block", boxes);
                 });
+    }
+
+    /** Saving writes every field of every config class, so one that cannot be written crashes. */
+    private static void checkConfigScreenSaves(final ClientGameTestContext context) {
+        context.setScreen(() -> AutoConfigClient.getConfigScreen(ModConfig.class, null).get());
+        context.waitTick();
+        context.runOnClient(
+                client -> {
+                    ((AbstractConfigScreen) client.gui.screen()).saveAll(false);
+                    client.gui.setScreen(null);
+                });
+        context.waitTick();
     }
 
     /** A file that BrainageHUD wrote on HudRendererLib 1.1.1 has no spacing or alignment. */

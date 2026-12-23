@@ -168,7 +168,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     private static float numberScale(final ArmourInfoHudConfig config) {
-        return config.coreSettings.elementOverrides.lines().size(ArmourInfoHudConfig.NUMBERS)
+        return config.coreSettings
+                        .elementOverrides
+                        .lines()
+                        .size(ConfigDefaults.ARMOUR_INFO_HUD_NUMBERS_LINE)
                 / (float) LineSettings.FULL_SIZE;
     }
 
