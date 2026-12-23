@@ -1,5 +1,8 @@
 package io.github.brainage04.brainagehud.test;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
@@ -14,12 +17,17 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -31,6 +39,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -184,6 +193,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
+                        context.runOnClient(_ -> this.checkConfigWithoutNewSettings());
                         this.checkClicksPerSecond(context);
                         this.checkNudge(context);
                     } finally {
@@ -426,6 +436,49 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                     this.checkOverlaps(shown + " while looking at a block", boxes);
                 });
+    }
+
+    /** A file that BrainageHUD wrote on HudRendererLib 1.1.1 has no spacing or alignment. */
+    private void checkConfigWithoutNewSettings() {
+        final Path file = FabricLoader.getInstance().getConfigDir().resolve("brainagehud.json");
+        try {
+            ConfigUtils.saveConfigClasses();
+            final JsonObject config = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            for (JsonElement section : config.asMap().values()) {
+                if (section.getAsJsonObject().has("coreSettings")) {
+                    final JsonObject core = section.getAsJsonObject().getAsJsonObject("coreSettings");
+                    core.addProperty("x", core.get("x").getAsInt() + 1);
+                    core.getAsJsonObject("elementOverrides").remove("numberSpacing");
+                    core.getAsJsonObject("elementOverrides").remove("textAlignment");
+                }
+            }
+            Files.writeString(file, config.toString());
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        ConfigUtils.loadConfigClasses();
+        final ModConfig defaults = new ModConfig();
+        final ModConfig loaded = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
+        this.checkLoaded(defaults.foodHudConfig.coreSettings, loaded.foodHudConfig.coreSettings);
+        this.checkLoaded(defaults.reachHudConfig.coreSettings, loaded.reachHudConfig.coreSettings);
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            element.getElementConfig().getCoreSettings().x--;
+        }
+        ConfigUtils.saveConfigClasses();
+    }
+
+    private void checkLoaded(final CoreSettings defaults, final CoreSettings loaded) {
+        if (loaded.x != defaults.x + 1
+                || loaded.elementOverrides.numberSpacing != defaults.elementOverrides.numberSpacing
+                || loaded.elementOverrides.textAlignment != EnumTextAlignmentOverride.GLOBAL) {
+            this.faults.add(
+                    "An older config gave %s x %d, spacing %s and alignment %s"
+                            .formatted(
+                                    loaded.elementName,
+                                    loaded.x,
+                                    loaded.elementOverrides.numberSpacing,
+                                    loaded.elementOverrides.textAlignment));
+        }
     }
 
     /** The Network HUD is drawn below the Performance HUD, and one key press moves it one unit. */
