@@ -130,7 +130,7 @@ public final class BrainageHudShowcase {
     /** How far the elements at the top move down, to clear the film's stopwatch and captions. */
     private static final int STOPWATCH_HEIGHT = 35;
 
-    private static final int CAPTIONS_HEIGHT = 115;
+    private static final int CAPTIONS_HEIGHT = 150;
 
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
