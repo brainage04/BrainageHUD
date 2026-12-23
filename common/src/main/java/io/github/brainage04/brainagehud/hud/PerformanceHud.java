@@ -3,88 +3,96 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.brainagehud.util.TimerUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig> {
     private static final long BYTES_PER_MEBIBYTE = 1_048_576L;
     private static final int USAGE_UPDATE_INTERVAL_MILLIS = 500;
+    private static final String WIDEST_PERCENTAGE = "100";
     private static final String WIDEST_FPS = "9999";
     private static final int WIDEST_FRAME_MILLIS = 999;
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
+        final PerformanceHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
 
-        if (this.getElementConfig().showFps) {
-            lines.add(
-                    FixedNumbers.endingIn(
-                            this.getElementConfig().coreSettings,
-                            Component.literal("FPS: "),
-                            Integer.toString(Minecraft.getInstance().getFps()),
-                            WIDEST_FPS));
+        if (config.showFps) {
+            lines.line("fps")
+                    .text("FPS: ")
+                    .value(Integer.toString(Minecraft.getInstance().getFps()), WIDEST_FPS);
         }
 
-        if (this.getElementConfig().showRamUsage) {
-            final long l = Runtime.getRuntime().maxMemory();
-            final long m = Runtime.getRuntime().totalMemory();
-            final long n = Runtime.getRuntime().freeMemory();
-            final long o = m - n;
-            final long maxMebibytes = l / BYTES_PER_MEBIBYTE;
+        if (config.showRamUsage) {
+            final Runtime runtime = Runtime.getRuntime();
+            final long max = runtime.maxMemory();
+            final long used = runtime.totalMemory() - runtime.freeMemory();
+            final String maxMebibytes = Long.toString(max / BYTES_PER_MEBIBYTE);
 
-            lines.add(
-                    FixedNumbers.line(
-                            "RAM: %d%% (%d/%dMB)"
-                                    .formatted(
-                                            o * MathUtils.PERCENT_SCALE / l,
-                                            o / BYTES_PER_MEBIBYTE,
-                                            maxMebibytes),
-                            FixedNumbers.WIDEST_PERCENTAGE,
-                            Long.toString(maxMebibytes)));
+            lines.line("ram")
+                    .text("RAM: ")
+                    .value(Long.toString(used * MathUtils.PERCENT_SCALE / max), WIDEST_PERCENTAGE)
+                    .text("% (")
+                    .value(Long.toString(used / BYTES_PER_MEBIBYTE), maxMebibytes)
+                    .text("/%sMB)".formatted(maxMebibytes));
         }
 
-        if (this.getElementConfig().showGpuUsage) {
+        if (config.showGpuUsage) {
             final OptionalLong usage = TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS);
-            lines.add(
-                    usage.isPresent()
-                            ? FixedNumbers.line(
-                                    "GPU: %d%%".formatted(usage.getAsLong()),
-                                    FixedNumbers.WIDEST_PERCENTAGE)
-                            : FixedNumbers.missing("GPU: ", FixedNumbers.WIDEST_PERCENTAGE + "%"));
+            addMeasurement(
+                    lines,
+                    "GPU: ",
+                    usage.isPresent() ? Long.toString(usage.getAsLong()) : null,
+                    WIDEST_PERCENTAGE,
+                    "%");
         }
 
-        if (this.getElementConfig().showGpuFrameTime) {
+        if (config.showGpuFrameTime) {
             final OptionalDouble frameTime =
                     TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
-            final String widest = MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1);
-            lines.add(
+            addMeasurement(
+                    lines,
+                    "GPU Time: ",
                     frameTime.isPresent()
-                            ? FixedNumbers.line(
-                                    "GPU Time: %s ms"
-                                            .formatted(
-                                                    MathUtils.roundDecimalPlaces(
-                                                            frameTime.getAsDouble(), 1)),
-                                    widest)
-                            : FixedNumbers.missing("GPU Time: ", widest + " ms"));
+                            ? MathUtils.roundDecimalPlaces(frameTime.getAsDouble(), 1)
+                            : null,
+                    MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1),
+                    " ms");
         }
 
-        if (this.getElementConfig().showCpuUsage) {
-            lines.add(
-                    FixedNumbers.line(
-                            "CPU: %d%%"
-                                    .formatted(
-                                            TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)),
-                            FixedNumbers.WIDEST_PERCENTAGE));
+        if (config.showCpuUsage) {
+            addMeasurement(
+                    lines,
+                    "CPU: ",
+                    Long.toString(TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)),
+                    WIDEST_PERCENTAGE,
+                    "%");
         }
 
-        return lines;
+        return lines.build();
+    }
+
+    /** A null value is not known yet, so it shows as a dash without its unit. */
+    private static void addMeasurement(
+            final NumberLines lines,
+            final String label,
+            final @Nullable String value,
+            final String widest,
+            final String unit) {
+        final NumberLines.Line line = lines.line(label).text(label);
+        if (value == null) {
+            line.value(NumberLines.MISSING, widest + unit);
+        } else {
+            line.value(value, widest).text(unit);
+        }
     }
 
     public static boolean isGpuProfilingEnabled() {

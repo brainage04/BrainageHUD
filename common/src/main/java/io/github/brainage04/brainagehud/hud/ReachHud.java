@@ -3,15 +3,16 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
@@ -21,8 +22,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
-    private static final String WIDEST_COORDINATE = "-999";
-
     private TextList cachedLines = new TextList();
     private boolean attackWasDown;
     private boolean wasClickMode;
@@ -47,83 +46,68 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
     }
 
     private TextList calculateLines(final ReachHudConfig config) {
-        final TextList lines = new TextList();
+        final NumberLines lines = new NumberLines(config.coreSettings);
 
         final Minecraft client = Minecraft.getInstance();
-        if (client.getCameraEntity() == null) {
-            return lines;
-        }
         final LocalPlayer player = client.player;
-        if (player == null) {
-            return lines;
-        }
         final ClientLevel world = client.level;
-        if (world == null) {
-            return lines;
-        }
-
         final HitResult hitResult = client.hitResult;
-        if (hitResult == null) {
-            return lines;
+        if (client.getCameraEntity() == null
+                || player == null
+                || world == null
+                || hitResult == null
+                || hitResult.getType() == HitResult.Type.MISS) {
+            return lines.build();
         }
 
-        if (hitResult.getType() != HitResult.Type.MISS) {
-            final double range =
-                    Math.max(player.blockInteractionRange(), player.entityInteractionRange());
-            reserveCoordinates(player, Mth.ceil(range));
-            if (hitResult.getType() == HitResult.Type.BLOCK) {
-                final BlockHitResult blockHitResult = (BlockHitResult) hitResult;
-                final Block block = world.getBlockState(blockHitResult.getBlockPos()).getBlock();
-
-                if (block != null && block != Blocks.AIR) {
-                    if (config.showName) {
-                        lines.add(block.getName().getString());
-                    }
-
-                    if (config.showCoordinates) {
-                        lines.add(
-                                FixedNumbers.line(
-                                        blockHitResult.getBlockPos().toShortString(),
-                                        WIDEST_COORDINATE));
-                    }
-                }
-            } else if (hitResult.getType() == HitResult.Type.ENTITY) {
-                final EntityHitResult entityHitResult = (EntityHitResult) hitResult;
-                final Entity entity = entityHitResult.getEntity();
-
-                if (config.showName) {
-                    lines.add(entity.getName().getString());
-                }
-
-                if (config.showCoordinates) {
-                    lines.add(
-                            FixedNumbers.line(
-                                    entity.blockPosition().toShortString(), WIDEST_COORDINATE));
-                }
+        final double range =
+                Math.max(player.blockInteractionRange(), player.entityInteractionRange());
+        if (hitResult instanceof BlockHitResult blockHitResult) {
+            final BlockPos target = blockHitResult.getBlockPos();
+            final Block block = world.getBlockState(target).getBlock();
+            if (block != Blocks.AIR) {
+                addTarget(lines, config, block.getName(), target, player, range);
             }
-
-            lines.add(
-                    FixedNumbers.line(
-                            "%s blocks"
-                                    .formatted(
-                                            MathUtils.roundDecimalPlaces(
-                                                    player.getEyePosition()
-                                                            .distanceTo(hitResult.getLocation()),
-                                                    config.decimalPlaces)),
-                            MathUtils.roundDecimalPlaces(range, config.decimalPlaces)));
+        } else if (hitResult instanceof EntityHitResult entityHitResult) {
+            final Entity entity = entityHitResult.getEntity();
+            addTarget(lines, config, entity.getName(), entity.blockPosition(), player, range);
         }
 
-        return lines;
+        lines.line("distance")
+                .value(
+                        MathUtils.roundDecimalPlaces(
+                                player.getEyePosition().distanceTo(hitResult.getLocation()),
+                                config.decimalPlaces),
+                        MathUtils.roundDecimalPlaces(range, config.decimalPlaces))
+                .text(" blocks");
+        return lines.build();
     }
 
-    /** Widens the coordinates before a target needs it, for everything the player can reach. */
-    private static void reserveCoordinates(final LocalPlayer player, final int range) {
-        final BlockPos feet = player.blockPosition();
-        for (Direction.Axis axis : Direction.Axis.VALUES) {
-            final int coordinate = feet.get(axis);
-            FixedNumbers.columnWidth(Integer.toString(coordinate - range), WIDEST_COORDINATE);
-            FixedNumbers.columnWidth(Integer.toString(coordinate + range), WIDEST_COORDINATE);
+    private static void addTarget(
+            final NumberLines lines,
+            final ReachHudConfig config,
+            final Component name,
+            final BlockPos target,
+            final LocalPlayer player,
+            final double range) {
+        if (config.showName) {
+            lines.line("name").text(name.getString());
         }
+        if (config.showCoordinates) {
+            final NumberLines.Line line = lines.line("coordinates");
+            for (Direction.Axis axis : Direction.Axis.VALUES) {
+                line.text(axis == Direction.Axis.X ? "" : ", ")
+                        .value(
+                                Integer.toString(target.get(axis)),
+                                widestInReach(player.blockPosition().get(axis), Mth.ceil(range)));
+            }
+        }
+    }
+
+    private static String widestInReach(final int feet, final int range) {
+        final String lowest = Integer.toString(feet - range);
+        final String highest = Integer.toString(feet + range);
+        return lowest.length() > highest.length() ? lowest : highest;
     }
 
     @Override

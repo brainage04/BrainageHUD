@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ProjectileHudConfig;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -17,15 +18,14 @@ import net.minecraft.world.item.Items;
 public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> {
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
         final LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
-            return lines;
+            return new TextList();
         }
 
         final ProjectileHudConfig config = this.getElementConfig();
         final List<ItemStack> slots = InventoryCounter.slots(player);
-        final TextList rows = new TextList();
+        final NumberLines rows = new NumberLines(config.coreSettings);
         add(rows, slots, config, config.showArrows, "Arrows", stack -> stack.is(ItemTags.ARROWS));
         add(
                 rows,
@@ -50,13 +50,15 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
                 "Wind Charges",
                 stack -> stack.is(Items.WIND_CHARGE));
 
-        lines.add(InventoryCounter.header("Projectiles:", rows.isEmpty()));
-        lines.addAll(rows);
+        final TextList counts = rows.build();
+        final TextList lines = new TextList();
+        lines.add(InventoryCounter.header("Projectiles:", counts.isEmpty()));
+        lines.addAll(counts);
         return lines;
     }
 
     private static void add(
-            final TextList lines,
+            final NumberLines lines,
             final List<ItemStack> slots,
             final ProjectileHudConfig config,
             final boolean shown,
@@ -67,7 +69,7 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
         }
         final InventoryCounter.Count count = InventoryCounter.count(slots, matches);
         if (count.total() > 0) {
-            lines.add(InventoryCounter.line(label, count, config.showSlotCounts));
+            InventoryCounter.addLine(lines, label, count, config.showSlotCounts);
         }
     }
 

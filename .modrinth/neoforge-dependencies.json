@@ -1,6 +1,6 @@
 {
   "depends": {
     "cloth-config": ">=${cloth_config_version}",
-    "hudrendererlib": ">=${hudrendererlib_version} <2.0.0"
+    "hudrendererlib": ">=${hudrendererlib_version} <3.0.0"
   }
 }

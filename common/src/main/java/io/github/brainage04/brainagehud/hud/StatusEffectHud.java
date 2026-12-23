@@ -4,12 +4,12 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import com.google.common.collect.Ordering;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,18 +86,11 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             final List<FormattedCharSequence> rows = new ArrayList<>();
             addRows(renderer, rows, getEffectName(effect), maxWidth, wrapWidth);
             if (config.showDurations) {
-                addRows(
-                        renderer,
-                        rows,
-                        Component.literal(formatDuration(effect, tickRate)),
-                        maxWidth,
-                        wrapWidth);
+                final NumberLines duration = new NumberLines(coreSettings);
+                duration.line("duration").value(formatDuration(effect, tickRate), WIDEST_DURATION);
+                addRows(renderer, rows, duration.build().getFirst(), maxWidth, wrapWidth);
             }
-            int entryTextWidth =
-                    config.showDurations
-                            ? FixedNumbers.columnWidth(
-                                    formatDuration(effect, tickRate), WIDEST_DURATION)
-                            : 0;
+            int entryTextWidth = 0;
             for (FormattedCharSequence row : rows) {
                 entryTextWidth = Math.max(entryTextWidth, renderer.width(row));
             }
@@ -148,15 +141,12 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         final boolean textShadows = HudRendererLib.getTextShadows(coreSettings);
         int entryPosY = posY;
         for (Entry entry : entries) {
-            final int entryPosX =
-                    HudRenderer.alignContentX(
-                            coreSettings, posX, elementWidth, ICON_TEXT_OFFSET + entry.textWidth());
             // effects that hide their icon keep its column, so their text lines up with the rest
             if (entry.effect() != null && entry.effect().showIcon()) {
                 drawContext.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
                         Hud.getMobEffectSprite(entry.effect().getEffect()),
-                        entryPosX,
+                        posX,
                         entryPosY - ICON_RAISE,
                         ICON_SIZE,
                         ICON_SIZE);
@@ -170,7 +160,11 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
                 drawContext.text(
                         renderer,
                         row,
-                        entryPosX + ICON_TEXT_OFFSET,
+                        HudRenderer.alignContentX(
+                                coreSettings,
+                                posX + ICON_TEXT_OFFSET,
+                                elementWidth - ICON_TEXT_OFFSET,
+                                renderer.width(row)),
                         rowPosY,
                         textColour,
                         textShadows);
@@ -207,19 +201,14 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
     }
 
     private TextList getLines(final LocalPlayer player, final List<MobEffectInstance> effects) {
-        final TextList lines = new TextList();
         final StatusEffectHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
         final float tickRate = player.level().tickRateManager().tickrate();
         for (MobEffectInstance effect : effects) {
-            final MutableComponent line = getEffectName(effect);
+            final NumberLines.Line line = lines.line("effects").text(getEffectName(effect));
             if (config.showDurations) {
-                FixedNumbers.endingIn(
-                        config.coreSettings,
-                        line.append(": "),
-                        formatDuration(effect, tickRate),
-                        WIDEST_DURATION);
+                line.text(": ").value(formatDuration(effect, tickRate), WIDEST_DURATION);
             }
-            lines.add(line);
         }
         return HudSpace.linesAboveNext(config.coreSettings, lines);
     }

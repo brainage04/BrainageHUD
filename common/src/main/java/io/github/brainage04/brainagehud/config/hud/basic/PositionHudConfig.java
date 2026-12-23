@@ -5,6 +5,7 @@ import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -16,7 +17,8 @@ public class PositionHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.POSITION_HUD_DEFAULT_X,
                     ConfigDefaults.POSITION_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                    EnumElementAnchor.TOP_LEFT,
+                    EnumNumberSpacingOverride.SPACES);
 
     public boolean showPosition = true;
 

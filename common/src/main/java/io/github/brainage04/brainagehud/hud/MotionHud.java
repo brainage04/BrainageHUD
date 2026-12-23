@@ -4,9 +4,9 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
@@ -26,13 +26,13 @@ public class MotionHud
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
         final Entity entity = Minecraft.getInstance().getCameraEntity();
         if (entity == null) {
-            return lines;
+            return new TextList();
         }
 
         final MotionHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
         final double dx = entity.getX() - entity.xo;
         final double dy = entity.getY() - entity.yo;
         final double dz = entity.getZ() - entity.zo;
@@ -47,20 +47,29 @@ public class MotionHud
             addSpeed(lines, "Speed", Math.sqrt(dx * dx + dz * dz), tickRate, config);
         }
 
-        return lines;
+        return lines.build();
     }
 
     private static void addSpeed(
-            final TextList lines,
+            final NumberLines lines,
             final String label,
             final double blocksPerTick,
             final float tickRate,
             final MotionHudConfig config) {
-        lines.add(
-                FixedNumbers.line(
-                        speed(label, blocksPerTick, tickRate, config),
-                        roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces),
-                        roundDecimalPlaces(WIDEST_METRES_PER_TICK, config.decimalPlaces)));
+        final NumberLines.Line line =
+                lines.line("speed")
+                        .text(label + ": ")
+                        .value(
+                                roundDecimalPlaces(blocksPerTick * tickRate, config.decimalPlaces),
+                                roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
+                        .text(" m/s");
+        if (config.showBlocksPerTick) {
+            line.text(" (")
+                    .value(
+                            roundDecimalPlaces(blocksPerTick, config.decimalPlaces),
+                            roundDecimalPlaces(WIDEST_METRES_PER_TICK, config.decimalPlaces))
+                    .text(" m/tick)");
+        }
     }
 
     /** The client slows down with {@code /tick rate} but never speeds up or freezes with it. */
@@ -68,24 +77,6 @@ public class MotionHud
         return manager.runsNormally()
                 ? Math.min(SharedConstants.TICKS_PER_SECOND, manager.tickrate())
                 : SharedConstants.TICKS_PER_SECOND;
-    }
-
-    static String speed(
-            final String label,
-            final double blocksPerTick,
-            final float tickRate,
-            final MotionHudConfig config) {
-        String line =
-                "%s: %s m/s"
-                        .formatted(
-                                label,
-                                roundDecimalPlaces(blocksPerTick * tickRate, config.decimalPlaces));
-        if (config.showBlocksPerTick) {
-            line +=
-                    " (%s m/tick)"
-                            .formatted(roundDecimalPlaces(blocksPerTick, config.decimalPlaces));
-        }
-        return line;
     }
 
     @Override

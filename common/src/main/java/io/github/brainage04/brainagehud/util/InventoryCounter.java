@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.util;
 
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,14 +12,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class InventoryCounter {
-    public static final String WIDEST_COUNT = "9999";
-
-    private static final String WIDEST_SLOT_COUNT = Integer.toString(Item.ABSOLUTE_MAX_STACK_SIZE);
-
     private InventoryCounter() {}
 
     public record Count(int total, List<Integer> perSlot) {
@@ -75,12 +71,17 @@ public final class InventoryCounter {
         return header;
     }
 
-    /** The label may hold a number of its own, so only the counts go into fixed columns. */
-    public static Component line(final String label, final Count count, final boolean showSlots) {
-        return Component.literal(label + ": ")
-                .append(
-                        FixedNumbers.line(
-                                format(count, showSlots), WIDEST_COUNT, WIDEST_SLOT_COUNT));
+    /** The total is a value in a column, and the slots follow it as they are. */
+    public static void addLine(
+            final NumberLines lines,
+            final String label,
+            final Count count,
+            final boolean showSlots) {
+        final String total = Integer.toString(count.total());
+        lines.line("counts")
+                .text(label + ": ")
+                .value(total)
+                .text(format(count, showSlots).substring(total.length()));
     }
 
     static String format(final Count count, final boolean showSlots) {

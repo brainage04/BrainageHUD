@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ToggleSprintHudConfig;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
@@ -11,8 +12,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 
 public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConfig> {
+    private static final String WIDEST_STATE = Boolean.toString(false);
+
     @Override
     public TextList getLines() {
         final TextList lines = new TextList();
@@ -25,8 +29,10 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
 
         if (this.getElementConfig().showInternalValues) {
             final Options options = minecraft.options;
-            lines.add(internalValues("Sprint", options.toggleSprint().get(), options.keySprint));
-            lines.add(internalValues("Sneak", options.toggleCrouch().get(), options.keyShift));
+            final NumberLines values = new NumberLines(this.getElementConfig().coreSettings);
+            addInternalValues(values, "Sprint: ", options.toggleSprint().get(), options.keySprint);
+            addInternalValues(values, "Sneak: ", options.toggleCrouch().get(), options.keyShift);
+            lines.addAll(values.build());
         }
 
         if (player.isSprinting()) {
@@ -54,10 +60,19 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
         return lines;
     }
 
-    private static Component internalValues(
-            final String name, final boolean toggle, final KeyMapping key) {
-        return Component.literal("%s: toggle %s, key down %s".formatted(name, toggle, key.isDown()))
-                .withStyle(ChatFormatting.GRAY);
+    private static void addInternalValues(
+            final NumberLines lines,
+            final String label,
+            final boolean toggle,
+            final KeyMapping key) {
+        lines.line("internal values")
+                .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
+                .text(label)
+                .value("toggle")
+                .text(" ")
+                .value(Boolean.toString(toggle), WIDEST_STATE)
+                .text(", key down ")
+                .value(Boolean.toString(key.isDown()), WIDEST_STATE);
     }
 
     @Override

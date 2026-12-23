@@ -26,10 +26,4 @@ class ItemLogHudTest {
         assertEquals(0, ItemLogHud.fadeAlpha(0));
         assertEquals(0, ItemLogHud.fadeAlpha(-3));
     }
-
-    @Test
-    void deltaShowsItsSignAndCount() {
-        assertEquals("+3x", ItemLogHud.formatDelta(3));
-        assertEquals("-12x", ItemLogHud.formatDelta(-12));
-    }
 }

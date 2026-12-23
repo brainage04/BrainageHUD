@@ -4,23 +4,24 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
+import java.util.Objects;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.lighting.LightEngine;
+import org.jetbrains.annotations.Nullable;
 
 public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final float FULL_TURN_DEGREES = 360.0F;
@@ -29,9 +30,12 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     private static final int WIDEST_COORDINATE = -99_999;
     private static final int WIDEST_TRUE_YAW = -9999;
-    private static final String WIDEST_IN_SECTION = Integer.toString(SectionPos.SECTION_MAX_INDEX);
-    private static final String WIDEST_SIMULATION_DISTANCE = "32";
-    private static final String WIDEST_LIGHT = Integer.toString(LightEngine.MAX_LEVEL);
+
+    // LevelExtractor.java:619-632 and 635-639 (26.3)
+    static final Pattern SECTION_STATISTICS =
+            Pattern.compile("C: (?<rendered>\\d+)/(?<total>\\d+)(?<culling>.*?) ?D: .*");
+    private static final Pattern ENTITY_STATISTICS =
+            Pattern.compile("E: (?<rendered>\\d+)/(?<total>\\d+)(?<rest>.*)");
 
     private static final float YAW_SECTOR_DEGREES = 45.0F;
     private static final float YAW_SECTOR_OFFSET_DEGREES = 22.5F;
@@ -80,170 +84,138 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
+        final PositionHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
 
         final LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
-            return lines;
+            return lines.build();
         }
 
-        if (this.getElementConfig().showPosition) {
-            String x =
-                    "X: %s"
-                            .formatted(
-                                    roundDecimalPlaces(
-                                            player.getX(),
-                                            this.getElementConfig().positionDecimalPlaces));
-            String y =
-                    "Y: %s"
-                            .formatted(
-                                    roundDecimalPlaces(
-                                            player.getY(),
-                                            this.getElementConfig().positionDecimalPlaces));
-            String z =
-                    "Z: %s"
-                            .formatted(
-                                    roundDecimalPlaces(
-                                            player.getZ(),
-                                            this.getElementConfig().positionDecimalPlaces));
-
-            if (this.getElementConfig().showChunkPosition) {
-                x += " [%d]".formatted(SectionPos.sectionRelative(player.blockPosition().getX()));
-                y += " [%d]".formatted(SectionPos.sectionRelative(player.blockPosition().getY()));
-                z += " [%d]".formatted(SectionPos.sectionRelative(player.blockPosition().getZ()));
-            }
-
-            final String widest =
-                    roundDecimalPlaces(
-                            WIDEST_COORDINATE, this.getElementConfig().positionDecimalPlaces);
-            lines.add(FixedNumbers.line(x, widest, WIDEST_IN_SECTION));
-            lines.add(FixedNumbers.line(y, widest, WIDEST_IN_SECTION));
-            lines.add(FixedNumbers.line(z, widest, WIDEST_IN_SECTION));
+        if (config.showPosition) {
+            this.addAxis(lines, "X: ", player.getX(), player.blockPosition().getX());
+            this.addAxis(lines, "Y: ", player.getY(), player.blockPosition().getY());
+            this.addAxis(lines, "Z: ", player.getZ(), player.blockPosition().getZ());
         }
 
         final var levelExtractor = Minecraft.getInstance().levelExtractor;
 
-        if (this.getElementConfig().cCounter) {
-            // Matches LevelExtractor.sectionStatistics(): its ViewArea is the vanilla C-counter
-            // denominator.
-            final var viewArea = Minecraft.getInstance().levelRenderer.viewArea();
-            if (viewArea != null) {
-                final int completedChunks = levelExtractor.countRenderedSections();
-                final int totalChunks = viewArea.size();
+        if (config.cCounter) {
+            addSectionStatistics(lines, levelExtractor.sectionStatistics());
+        }
 
-                lines.add(
-                        FixedNumbers.line(
-                                "C: %d/%d%s"
-                                        .formatted(
-                                                completedChunks,
-                                                totalChunks,
-                                                Minecraft.getInstance().smartCull ? " (s)" : ""),
-                                Integer.toString(totalChunks)));
+        if (config.eCounter) {
+            final Matcher counts = ENTITY_STATISTICS.matcher(levelExtractor.entityStatistics());
+            if (counts.matches()) {
+                lines.line("entities")
+                        .text("E: ")
+                        .value(counts.group("rendered"), counts.group("total"))
+                        .text("/" + counts.group("total") + counts.group("rest"));
             }
         }
 
-        if (this.getElementConfig().eCounter) {
-            lines.add(
-                    FixedNumbers.line(
-                            levelExtractor.entityStatistics(),
-                            EntityHud.WIDEST_COUNT,
-                            EntityHud.WIDEST_COUNT,
-                            WIDEST_SIMULATION_DISTANCE));
-        }
-
-        if (this.getElementConfig().showDirection) {
+        if (config.showDirection) {
             final Entity entity = Minecraft.getInstance().getCameraEntity();
             if (entity == null) {
-                return lines;
+                return lines.build();
             }
-
-            final float yaw = Mth.wrapDegrees(entity.getYRot());
-
-            String yawString = getYawString(yaw);
-
-            final float pitch = Mth.wrapDegrees(entity.getXRot());
-
-            if (this.getElementConfig().showRotation
-                    && (!this.getElementConfig().rotationOnlyWithFarmingTool
-                            || isFarmingTool(player.getMainHandItem()))) {
-                yawString +=
-                        " (%s / %s)"
-                                .formatted(
-                                        roundDecimalPlaces(
-                                                yaw, this.getElementConfig().rotationDecimalPlaces),
-                                        roundDecimalPlaces(
-                                                pitch,
-                                                this.getElementConfig().rotationDecimalPlaces));
-                // the stored yaw keeps winding past ±180 as the player turns
-                final float trueYaw = entity.getYRot();
-                if (this.getElementConfig().showTrueYaw
-                        && (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES)) {
-                    yawString +=
-                            " [%s]"
-                                    .formatted(
-                                            roundDecimalPlaces(
-                                                    trueYaw,
-                                                    this.getElementConfig().rotationDecimalPlaces));
-                }
-            }
-
-            lines.add(
-                    FixedNumbers.line(
-                            yawString,
-                            roundDecimalPlaces(
-                                    -HALF_TURN_DEGREES,
-                                    this.getElementConfig().rotationDecimalPlaces),
-                            roundDecimalPlaces(
-                                    -QUARTER_TURN_DEGREES,
-                                    this.getElementConfig().rotationDecimalPlaces),
-                            roundDecimalPlaces(
-                                    WIDEST_TRUE_YAW,
-                                    this.getElementConfig().rotationDecimalPlaces)));
+            this.addDirection(lines, entity, player.getMainHandItem());
         }
 
-        if (this.getElementConfig().showLight) {
-            final ClientLevel level = Minecraft.getInstance().level;
-            if (level == null) {
-                return lines;
-            }
-
-            lines.add(
-                    FixedNumbers.line(
-                            "Light: %s sky, %s block"
-                                    .formatted(
-                                            level.getBrightness(
-                                                    LightLayer.SKY, player.blockPosition()),
-                                            level.getBrightness(
-                                                    LightLayer.BLOCK, player.blockPosition())),
-                            WIDEST_LIGHT));
+        final ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return lines.build();
         }
 
-        if (this.getElementConfig().showBiome) {
-            final ClientLevel level = Minecraft.getInstance().level;
-            if (level == null) {
-                return lines;
-            }
+        if (config.showLight) {
+            lines.line("light")
+                    .text("Light: ")
+                    .value(brightness(level, LightLayer.SKY, player))
+                    .text(" sky, ")
+                    .value(brightness(level, LightLayer.BLOCK, player))
+                    .text(" block");
+        }
 
-            final Holder<Biome> biome = level.getBiome(player.blockPosition());
-
-            biome.unwrapKey()
+        if (config.showBiome) {
+            level.getBiome(player.blockPosition())
+                    .unwrapKey()
+                    .map(ResourceKey::identifier)
                     .ifPresent(
-                            biomeRegistryKey ->
-                                    lines.add(
-                                            Component.literal("Biome: ")
-                                                    .append(
-                                                            Component.translatable(
-                                                                    "biome.%s.%s"
-                                                                            .formatted(
-                                                                                    biomeRegistryKey
-                                                                                            .identifier()
-                                                                                            .getNamespace(),
-                                                                                    biomeRegistryKey
-                                                                                            .identifier()
-                                                                                            .getPath())))));
+                            biome ->
+                                    lines.line("biome")
+                                            .text("Biome: ")
+                                            .text(
+                                                    Component.translatable(
+                                                            biome.toLanguageKey("biome"))));
         }
 
-        return lines;
+        return lines.build();
+    }
+
+    private void addAxis(
+            final NumberLines lines,
+            final String label,
+            final double position,
+            final int blockPosition) {
+        final PositionHudConfig config = this.getElementConfig();
+        final NumberLines.Line line =
+                lines.line("position")
+                        .text(label)
+                        .value(
+                                roundDecimalPlaces(position, config.positionDecimalPlaces),
+                                roundDecimalPlaces(
+                                        WIDEST_COORDINATE, config.positionDecimalPlaces));
+        if (config.showChunkPosition) {
+            line.text(" [%02d]".formatted(SectionPos.sectionRelative(blockPosition)));
+        }
+    }
+
+    /** Mods that replace the terrain renderer, such as Sodium, report their own counts here. */
+    private static void addSectionStatistics(
+            final NumberLines lines, final @Nullable String statistics) {
+        final Matcher counts =
+                SECTION_STATISTICS.matcher(Objects.requireNonNullElse(statistics, ""));
+        if (counts.matches()) {
+            lines.line("sections")
+                    .text("C: ")
+                    .value(counts.group("rendered"), counts.group("total"))
+                    .text("/" + counts.group("total") + counts.group("culling"));
+        }
+    }
+
+    private void addDirection(
+            final NumberLines lines, final Entity entity, final ItemStack heldItem) {
+        final PositionHudConfig config = this.getElementConfig();
+        final int places = config.rotationDecimalPlaces;
+        final float yaw = Mth.wrapDegrees(entity.getYRot());
+        final NumberLines.Line line = lines.line("direction").text(getYawString(yaw));
+        if (!config.showRotation
+                || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
+            return;
+        }
+        line.text(" (")
+                .value(
+                        roundDecimalPlaces(yaw, places),
+                        roundDecimalPlaces(-HALF_TURN_DEGREES, places))
+                .text(" / ")
+                .value(
+                        roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
+                        roundDecimalPlaces(-QUARTER_TURN_DEGREES, places))
+                .text(")");
+        // the stored yaw keeps winding past ±180 as the player turns
+        final float trueYaw = entity.getYRot();
+        if (config.showTrueYaw && (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES)) {
+            line.text(" [")
+                    .value(
+                            roundDecimalPlaces(trueYaw, places),
+                            roundDecimalPlaces(WIDEST_TRUE_YAW, places))
+                    .text("]");
+        }
+    }
+
+    private static String brightness(
+            final ClientLevel level, final LightLayer layer, final LocalPlayer player) {
+        return Integer.toString(level.getBrightness(layer, player.blockPosition()));
     }
 
     @Override

@@ -4,11 +4,16 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
+import io.github.brainage04.brainagehud.hud.EntityHud;
+import io.github.brainage04.brainagehud.hud.FoodHud;
+import io.github.brainage04.brainagehud.hud.PositionHud;
+import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
-import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
+import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -22,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.SharedConstants;
@@ -40,9 +47,9 @@ import net.minecraft.util.FormattedCharSequence;
  * Checks the default HUD layout from the smallest GUI a 16:9 window gives up. A 4:3 window can give
  * 320x240, which has no room for the Date/Time HUD between the Position and Keystrokes HUDs. Each
  * size is checked once with the default elements and once with every element on: nothing covers
- * another element or the hotbar, no box or label moves while only numbers change, and the HUD
- * editor's own text and buttons stay clear of the elements. Every fault of a run is reported
- * together.
+ * another element or the hotbar, elements whose numbers change all the time keep still, counts
+ * share one column, and the HUD editor's own text and buttons stay clear of the elements. Every
+ * fault of a run is reported together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
@@ -88,7 +95,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** Longer than the item log takes to see the inventory settle. */
     private static final int SETTLE_TICKS = 15;
 
-    private static final int SPAWNED_ENTITIES = 10;
+    /**
+     * Their numbers change width all the time, so their boxes and labels must not move with them.
+     */
+    private static final Set<String> STILL = Set.of("Position HUD", "Motion HUD");
+
+    private static final Pattern SECTIONS = Pattern.compile("C: *(\\d+)/(\\d+).*");
+    private static final Pattern AXIS = Pattern.compile("[XYZ]: *-?[\\d.,]+ \\[\\d\\d]");
 
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
@@ -233,6 +246,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 _ -> {
                     this.checkOverlaps(where, contents(1));
                     this.checkEverythingShows(where);
+                    this.checkPosition(where);
                     this.checkChat(where);
                     if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
                         final List<Box> boxes = contents(0);
@@ -257,12 +271,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("give @a minecraft:arrow 5");
         commands.accept("give @a minecraft:bread 5");
         commands.accept("item replace entity @a armor.head with minecraft:iron_helmet[damage=160]");
-        for (int i = 0; i < SPAWNED_ENTITIES; i++) {
-            commands.accept("execute at @p run summon minecraft:armor_stand ~ ~ ~-5");
-        }
         context.waitTicks(SETTLE_TICKS);
         final Map<String, Placement> after = context.computeOnClient(_ -> placements());
-        commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkStillness(where, before, after);
 
         context.setScreen(HudElementEditor::new);
@@ -277,7 +287,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-crowded");
         context.runOnClient(
                 _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
-        this.checkReachAndDuration(context, commands, where);
+        context.runOnClient(_ -> this.checkColumns(where));
+        this.checkTextOnTheRight(context, picture, where);
+        this.checkReach(context, commands, where);
         this.checkAllOptions(context, picture, where);
         commands.accept("effect clear @a");
         commands.accept("effect give @a minecraft:speed 9999 1");
@@ -338,26 +350,82 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         config.foodHudConfig.showSlotCounts = on;
     }
 
-    private void checkReachAndDuration(
+    /** Every count ends in one column, which is as wide as the longest line needs and no wider. */
+    private void checkColumns(final String where) {
+        final Font font = Minecraft.getInstance().font;
+        for (IBasicCoreHudElement<?> element :
+                List.of(new FoodHud(), new EntityHud(), new ProjectileHud())) {
+            int widest = 0;
+            int widestPlain = 0;
+            final List<Integer> widths = new ArrayList<>();
+            for (Component line : element.getLines()) {
+                final String text = plain(line);
+                if (text.matches(".*: *\\d+")) {
+                    widths.add(font.width(line));
+                    widest = Math.max(widest, font.width(line));
+                    widestPlain = Math.max(widestPlain, font.width(text));
+                }
+            }
+            if (widths.stream().distinct().count() > 1 || widest - widestPlain > font.width("0")) {
+                this.faults.add(
+                        "%s: the lines of %s are %s wide, the longest without spacing %d"
+                                .formatted(
+                                        where,
+                                        element.getElementConfig().getCoreSettings().elementName,
+                                        widths,
+                                        widestPlain));
+            }
+        }
+    }
+
+    private void checkPosition(final String where) {
+        final List<String> lines =
+                new PositionHud().getLines().stream().map(HudLayoutClientGameTest::plain).toList();
+        final List<Matcher> sections =
+                lines.stream().map(SECTIONS::matcher).filter(Matcher::matches).toList();
+        if (sections.size() != 1
+                || Integer.parseInt(sections.getFirst().group(1))
+                        > Integer.parseInt(sections.getFirst().group(2))) {
+            this.faults.add("%s: the C counter is wrong in %s".formatted(where, lines));
+        }
+        if (lines.stream().filter(AXIS.asMatchPredicate()).count() != 3) {
+            this.faults.add("%s: no two digits per chunk position in %s".formatted(where, lines));
+        }
+    }
+
+    /** The text without the pixel spaces of NumberLines. */
+    private static String plain(final Component line) {
+        return line.getString().replaceAll("[\u2000-\u2008]", "");
+    }
+
+    private void checkTextOnTheRight(
+            final ClientGameTestContext context, final String picture, final String where) {
+        final HudRendererLibConfig config = context.computeOnClient(_ -> ConfigUtils.getConfig());
+        context.runOnClient(_ -> config.textAlignment = EnumTextAlignment.RIGHT);
+        context.waitTicks(3);
+        context.takeScreenshot(picture + "-text-right");
+        context.runOnClient(
+                _ -> {
+                    this.checkOverlaps(where + " with text on the right", contents(1));
+                    config.textAlignment = EnumTextAlignment.LEFT;
+                });
+        context.waitTicks(3);
+    }
+
+    private void checkReach(
             final ClientGameTestContext context,
             final Consumer<String> commands,
             final String shown) {
-        commands.accept("effect clear @a");
-        commands.accept("effect give @a luck 3700");
         commands.accept("tp @a 8.5 -60 8.5 0 60");
         context.waitTicks(SETTLE_TICKS);
-        final Map<String, Placement> before = context.computeOnClient(_ -> placements());
-        commands.accept("effect clear @a");
-        commands.accept("effect give @a luck 500");
-        commands.accept("tp @a 8.5 -60 8.5 0 35");
-        context.waitTicks(SETTLE_TICKS);
-        final Map<String, Placement> after = context.computeOnClient(_ -> placements());
-        if (!before.containsKey("Reach HUD")) {
-            this.faults.add("The Reach HUD shows nothing");
-        }
-        this.checkStillness("the next block and the last hour of an effect", before, after);
         context.runOnClient(
-                _ -> this.checkOverlaps(shown + " while looking at a block", contents(1)));
+                _ -> {
+                    final List<Box> boxes = contents(1);
+                    if (boxes.stream().noneMatch(box -> box.name.equals("Reach HUD"))) {
+                        this.faults.add(shown + ": the Reach HUD shows nothing");
+                    }
+                    this.checkOverlaps(shown + " while looking at a block", boxes);
+                });
     }
 
     /** The Network HUD is drawn below the Performance HUD, and one key press moves it one unit. */
@@ -634,14 +702,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             final ElementCorners corners = corners(settings);
-            if (!settings.enabled || corners.right <= corners.left) {
+            if (!STILL.contains(settings.elementName)
+                    || !settings.enabled
+                    || corners.right <= corners.left) {
                 continue;
             }
             final StringBuilder labels = new StringBuilder();
             final List<Integer> columns = new ArrayList<>();
             if (element instanceof IBasicCoreHudElement<?> text) {
                 for (Component line : text.getLines()) {
-                    addLabels(font, line.getVisualOrderText(), settings, labels, columns);
+                    addLabels(font, line.getVisualOrderText(), labels, columns);
                 }
             }
             placements.put(
@@ -662,15 +732,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static void addLabels(
             final Font font,
             final FormattedCharSequence line,
-            final CoreSettings settings,
             final StringBuilder labels,
             final List<Integer> columns) {
         final int[] x = {0};
-        if (settings.elementAnchor == EnumElementAnchor.TOP_RIGHT
-                || settings.elementAnchor == EnumElementAnchor.RIGHT
-                || settings.elementAnchor == EnumElementAnchor.BOTTOM_RIGHT) {
-            x[0] = -font.width(line);
-        }
         line.accept(
                 (_, style, character) -> {
                     if (Character.isLetter(character) || "[](),:/%".indexOf(character) >= 0) {

@@ -4,6 +4,7 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -15,7 +16,8 @@ public class ProjectileHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.PROJECTILE_HUD_DEFAULT_X,
                     ConfigDefaults.PROJECTILE_HUD_DEFAULT_Y,
-                    EnumElementAnchor.BOTTOM_RIGHT);
+                    EnumElementAnchor.BOTTOM_RIGHT,
+                    EnumNumberSpacingOverride.SPACES);
 
     public boolean showArrows = true;
     public boolean showSnowballs = true;

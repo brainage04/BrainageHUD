@@ -3,9 +3,9 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -54,32 +54,35 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
+        final NumberLines lines = new NumberLines(this.getElementConfig().coreSettings);
 
         final LocalPlayer player = Minecraft.getInstance().player;
         final FishingHook hook = player == null ? null : player.fishing;
         if (hook == null) {
-            return lines;
+            return lines.build();
         }
 
         final BlockPos hookPos = hook.blockPosition();
         if (!hook.level().getFluidState(hookPos).is(FluidTags.WATER)) {
-            lines.add(NOT_IN_WATER);
-            return lines;
+            lines.line("water").text(NOT_IN_WATER);
+            return lines.build();
         }
 
         final boolean openWater = isOpenWater(hook.level(), hookPos);
-        lines.add(openWater ? OPEN_WATER : NOT_OPEN_WATER);
+        lines.line("water").text(openWater ? OPEN_WATER : NOT_OPEN_WATER);
         // vanilla's fishing loot table only rolls treasure for a hook in open water
-        lines.add(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
+        lines.line("treasure").text(openWater ? TREASURE_POSSIBLE : TREASURE_IMPOSSIBLE);
 
         final int[] chances = getChances(openWater, getLuck(player));
-        lines.add(
-                FixedNumbers.line(
-                        "Chances: Fish %d%%, Treasure %d%%, Junk %d%%"
-                                .formatted(chances[0], chances[1], chances[2]),
-                        FixedNumbers.WIDEST_PERCENTAGE));
-        return lines;
+        lines.line("chances")
+                .text("Chances: Fish ")
+                .value(Integer.toString(chances[0]))
+                .text("%, Treasure ")
+                .value(Integer.toString(chances[1]))
+                .text("%, Junk ")
+                .value(Integer.toString(chances[2]))
+                .text("%");
+        return lines.build();
     }
 
     /**

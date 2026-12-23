@@ -5,17 +5,16 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 
 public class NetworkHud
         implements IBasicCoreHudElement<NetworkHudConfig>, IYieldingHudElement<NetworkHudConfig> {
@@ -32,43 +31,35 @@ public class NetworkHud
 
     @Override
     public TextList getLines() {
-        final TextList lines = new TextList();
-        final boolean colour = this.getElementConfig().colourValues;
+        final NetworkHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
 
-        if (this.getElementConfig().showPing) {
+        if (config.showPing) {
             final long ping = ModPacketEvents.getPing();
-            lines.add(line("Ping: ", ping + "ms", WIDEST_PING, colour ? pingColour(ping) : null));
+            lines.line("ping")
+                    .text("Ping: ")
+                    .style(colour(config, pingColour(ping)))
+                    .value(Long.toString(ping), WIDEST_PING)
+                    .text("ms");
         }
 
-        if (this.getElementConfig().showTps) {
-            final int places = this.getElementConfig().tpsDecimalPlaces;
-            final String widest = roundDecimalPlaces(WIDEST_TPS, places);
-            if (!ModPacketEvents.hasTps()) {
-                lines.add(FixedNumbers.missing("TPS: ", widest));
-            } else {
+        if (config.showTps) {
+            final NumberLines.Line line = lines.line("tps").text("TPS: ");
+            final String widest = roundDecimalPlaces(WIDEST_TPS, config.tpsDecimalPlaces);
+            if (ModPacketEvents.hasTps()) {
                 final double tps = currentTps();
-                lines.add(
-                        line(
-                                "TPS: ",
-                                roundDecimalPlaces(tps, places),
-                                widest,
-                                colour ? tpsColour(tps) : null));
+                line.style(colour(config, tpsColour(tps)))
+                        .value(roundDecimalPlaces(tps, config.tpsDecimalPlaces), widest);
+            } else {
+                line.value(NumberLines.MISSING, widest);
             }
         }
 
-        return lines;
+        return lines.build();
     }
 
-    private static Component line(
-            final String label,
-            final String value,
-            final String widestNumber,
-            final ChatFormatting colour) {
-        final MutableComponent valueText = FixedNumbers.line(value, widestNumber);
-        if (colour != null) {
-            valueText.withStyle(colour);
-        }
-        return Component.literal(label).append(valueText);
+    private static Style colour(final NetworkHudConfig config, final ChatFormatting colour) {
+        return config.colourValues ? Style.EMPTY.applyFormat(colour) : Style.EMPTY;
     }
 
     static ChatFormatting pingColour(final long ping) {

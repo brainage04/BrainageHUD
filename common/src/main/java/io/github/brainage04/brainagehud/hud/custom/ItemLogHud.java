@@ -2,13 +2,10 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
-import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.HudSpace;
-import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
@@ -16,17 +13,20 @@ import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
@@ -39,12 +39,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     static final int ICON_SIZE = 16;
     static final int ICON_TEXT_GAP = 4;
     private static final int PERCENT = 100;
-    private static final int GAIN_COLOUR = 0x55FF55;
-    private static final int LOSS_COLOUR = 0xFF5555;
-    private static final int ALPHA_SHIFT = 24;
+    private static final int TEXT_OFFSET = ICON_SIZE + ICON_TEXT_GAP;
+    private static final Style GAIN_STYLE = Style.EMPTY.applyFormat(ChatFormatting.GREEN);
+    private static final Style LOSS_STYLE = Style.EMPTY.applyFormat(ChatFormatting.RED);
     private static final int MAX_ALPHA = 0xFF;
-
-    private static final String WIDEST_DELTA = "+" + InventoryCounter.WIDEST_COUNT;
 
     /** How long the end of a row's life takes to fade out. */
     static final int FADE_OUT_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
@@ -69,11 +67,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return Math.clamp(Math.round(MAX_ALPHA * remainingTicks / FADE_OUT_TICKS), 0, MAX_ALPHA);
     }
 
-    static String formatDelta(final int delta) {
-        return "%+dx".formatted(delta);
-    }
-
-    private final RowView[] views = new RowView[ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES];
     private final List<ElementCorners> neighbours = new ArrayList<>();
 
     @Override
@@ -96,10 +89,12 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final float scale = config.scalePercent / (float) PERCENT;
 
-        int contentWidth = 0;
-        for (int i = 0; i < shownRows; i++) {
-            contentWidth = Math.max(contentWidth, this.view(font, row(log, preview, i), i).width());
+        final TextList texts = texts(coreSettings, log, preview, shownRows);
+        int textWidth = 0;
+        for (Component text : texts) {
+            textWidth = Math.max(textWidth, font.width(text));
         }
+        final int contentWidth = TEXT_OFFSET + textWidth;
         final int scaledWidth = (int) Math.ceil(contentWidth * scale);
         int shiftDown = 0;
         if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
@@ -157,26 +152,17 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                 continue;
             }
 
-            final RowView view = this.view(font, row, i);
-            final int rowX = HudRenderer.alignContentX(coreSettings, 0, contentWidth, view.width());
+            final Component text = texts.get(i);
             final int rowY = i * (ICON_SIZE + elementPadding);
-            final int textY = rowY + (ICON_SIZE - font.lineHeight) / 2;
-            final int deltaColour = row.delta() > 0 ? GAIN_COLOUR : LOSS_COLOUR;
 
-            drawContext.item(view.stack(), rowX, rowY);
+            drawContext.item(row.item().getDefaultInstance(), 0, rowY);
             drawContext.text(
                     font,
-                    view.delta(),
-                    rowX + ICON_SIZE + ICON_TEXT_GAP,
-                    textY,
-                    alpha << ALPHA_SHIFT | deltaColour,
-                    textShadows);
-            drawContext.text(
-                    font,
-                    view.name(),
-                    rowX + view.nameOffset(),
-                    textY,
-                    alpha << ALPHA_SHIFT | (textColour & ~(MAX_ALPHA << ALPHA_SHIFT)),
+                    text,
+                    HudRenderer.alignContentX(
+                            coreSettings, TEXT_OFFSET, textWidth, font.width(text)),
+                    rowY + (ICON_SIZE - font.lineHeight) / 2,
+                    ARGB.color(alpha, textColour),
                     textShadows);
         }
         drawContext.pose().popMatrix();
@@ -202,38 +188,24 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return log.row(index);
     }
 
-    private RowView view(final Font font, final ItemChangeLog.Row<Item> row, final int index) {
-        RowView view = this.views[index];
-
-        if (view == null || view.row() != row || view.font() != font) {
-            final ItemStack stack = row.item().getDefaultInstance();
-            final Component delta = FixedNumbers.line(formatDelta(row.delta()), WIDEST_DELTA);
-            final Component name = stack.getHoverName();
-            final int nameOffset = ICON_SIZE + ICON_TEXT_GAP + font.width(delta) + font.width(" ");
-
-            view =
-                    new RowView(
-                            row,
-                            font,
-                            stack,
-                            delta,
-                            name,
-                            nameOffset,
-                            nameOffset + font.width(name));
-            this.views[index] = view;
+    private static TextList texts(
+            final CoreSettings coreSettings,
+            final ItemChangeLog<Item> log,
+            final boolean preview,
+            final int rowCount) {
+        final NumberLines lines = new NumberLines(coreSettings);
+        for (int i = 0; i < rowCount; i++) {
+            final ItemChangeLog.Row<Item> row = row(log, preview, i);
+            lines.line("rows")
+                    .style(row.delta() > 0 ? GAIN_STYLE : LOSS_STYLE)
+                    .value("%+d".formatted(row.delta()))
+                    .text("x")
+                    .style(Style.EMPTY)
+                    .text(" ")
+                    .text(row.item().getDefaultInstance().getHoverName());
         }
-
-        return view;
+        return lines.build();
     }
-
-    private record RowView(
-            ItemChangeLog.Row<Item> row,
-            Font font,
-            ItemStack stack,
-            Component delta,
-            Component name,
-            int nameOffset,
-            int width) {}
 
     @Override
     public ItemLogHudConfig getElementConfig() {

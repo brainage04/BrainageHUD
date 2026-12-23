@@ -5,10 +5,11 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
 import io.github.brainage04.brainagehud.hud.IYieldingHudElement;
-import io.github.brainage04.brainagehud.util.FixedNumbers;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
+import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -31,7 +32,7 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
 
     public static String generateItemInfo(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
-        return itemName(itemStack, settings) + durability(itemStack, settings);
+        return itemName(itemStack, settings) + String.join("", durability(itemStack, settings));
     }
 
     private static String itemName(final ItemStack itemStack, final ArmourInfoHudConfig settings) {
@@ -46,35 +47,29 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
                 : name;
     }
 
-    private static String durability(
+    /** The numbers of the durability, each followed by the text after it. */
+    private static List<String> durability(
             final ItemStack itemStack, final ArmourInfoHudConfig settings) {
         final int maxDurability = itemStack.getMaxDamage();
         if (maxDurability <= 0) {
-            return "";
+            return List.of();
         }
 
         final int currentDurability = maxDurability - itemStack.getDamageValue();
+        final String current = Integer.toString(currentDurability);
         return switch (settings.durabilityFormat) {
-            case NONE -> "";
-            case FIRST_NUMBER -> "%d".formatted(currentDurability);
-            case BOTH_NUMBERS -> "%d / %d".formatted(currentDurability, maxDurability);
+            case NONE -> List.of();
+            case FIRST_NUMBER -> List.of(current, "");
+            case BOTH_NUMBERS -> List.of(current, " / ", Integer.toString(maxDurability), "");
             case PERCENTAGE ->
-                    "%s%%"
-                            .formatted(
-                                    MathUtils.roundDecimalPlaces(
-                                            (double) currentDurability
-                                                    / maxDurability
-                                                    * MathUtils.PERCENT_SCALE,
-                                            settings.durabilityDecimalPlaces));
+                    List.of(
+                            MathUtils.roundDecimalPlaces(
+                                    (double) currentDurability
+                                            / maxDurability
+                                            * MathUtils.PERCENT_SCALE,
+                                    settings.durabilityDecimalPlaces),
+                            "%");
         };
-    }
-
-    private static String widestDurability(
-            final ItemStack itemStack, final ArmourInfoHudConfig settings) {
-        return settings.durabilityFormat == EnumDurabilityFormat.PERCENTAGE
-                ? MathUtils.roundDecimalPlaces(
-                        MathUtils.PERCENT_SCALE, settings.durabilityDecimalPlaces)
-                : Integer.toString(itemStack.getMaxDamage());
     }
 
     @Override
@@ -105,21 +100,17 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
 
         for (int i = 0; i < items.size(); i++) {
             final ItemInfo item = items.get(i);
-            final int contentWidth = itemTextOffset + item.textWidth();
-            final int linePosX =
-                    HudRenderer.alignContentX(
-                            config.coreSettings, posX, elementWidth, contentWidth);
             final int itemPosY = posY + i * (ITEM_ICON_SIZE + elementPadding);
             final int linePosY = itemPosY + TEXT_OFFSET_Y;
 
-            drawContext.item(item.stack(), linePosX, itemPosY);
+            drawContext.item(item.stack(), posX, itemPosY);
 
             if (config.showDurabilityBar
                     && item.stack().getMaxDamage() > 0
                     && item.stack().getDamageValue() > 0) {
                 final int barWidth = item.stack().getBarWidth();
                 final int barColour = item.stack().getBarColor();
-                final int barX = linePosX + 2;
+                final int barX = posX + 2;
                 final int barY = linePosY + DURABILITY_BAR_OFFSET_Y;
                 drawContext.fill(
                         RenderPipelines.GUI,
@@ -140,7 +131,11 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
             drawContext.text(
                     renderer,
                     item.text(),
-                    linePosX + itemTextOffset,
+                    HudRenderer.alignContentX(
+                            config.coreSettings,
+                            posX + itemTextOffset,
+                            elementWidth - itemTextOffset,
+                            item.textWidth()),
                     linePosY,
                     HudRendererLib.getTextColour(config.coreSettings),
                     HudRendererLib.getTextShadows(config.coreSettings));
@@ -149,19 +144,34 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
 
     private static List<ItemInfo> items(
             final LocalPlayer player, final ArmourInfoHudConfig config, final Font renderer) {
-        final List<ItemInfo> items = new ArrayList<>(MAX_DISPLAYED_ITEMS);
+        final List<ItemStack> stacks = new ArrayList<>(MAX_DISPLAYED_ITEMS);
 
         if (config.showOffHand) {
-            addItem(items, player.getOffhandItem(), config, renderer);
+            stacks.add(player.getOffhandItem());
         }
         if (config.showMainHand) {
-            addItem(items, player.getMainHandItem(), config, renderer);
+            stacks.add(player.getMainHandItem());
         }
         if (config.showArmour) {
-            addItem(items, player.getItemBySlot(EquipmentSlot.HEAD), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.CHEST), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.LEGS), config, renderer);
-            addItem(items, player.getItemBySlot(EquipmentSlot.FEET), config, renderer);
+            stacks.add(player.getItemBySlot(EquipmentSlot.HEAD));
+            stacks.add(player.getItemBySlot(EquipmentSlot.CHEST));
+            stacks.add(player.getItemBySlot(EquipmentSlot.LEGS));
+            stacks.add(player.getItemBySlot(EquipmentSlot.FEET));
+        }
+        stacks.removeIf(ItemStack::isEmpty);
+
+        final NumberLines lines = new NumberLines(config.coreSettings);
+        for (ItemStack stack : stacks) {
+            final NumberLines.Line line = lines.line("items").text(itemName(stack, config));
+            final List<String> durability = durability(stack, config);
+            for (int i = 0; i < durability.size(); i += 2) {
+                line.value(durability.get(i)).text(durability.get(i + 1));
+            }
+        }
+        final TextList texts = lines.build();
+        final List<ItemInfo> items = new ArrayList<>(stacks.size());
+        for (int i = 0; i < stacks.size(); i++) {
+            items.add(new ItemInfo(stacks.get(i), texts.get(i), renderer.width(texts.get(i))));
         }
         return items;
     }
@@ -185,24 +195,6 @@ public class ArmourInfoHud implements IYieldingHudElement<ArmourInfoHudConfig> {
                 : size(
                         items(minecraft.player, config, minecraft.font),
                         HudRendererLib.getPadding(config.coreSettings));
-    }
-
-    private static void addItem(
-            final List<ItemInfo> items,
-            final ItemStack stack,
-            final ArmourInfoHudConfig config,
-            final Font renderer) {
-        if (stack.isEmpty()) {
-            return;
-        }
-
-        final Component text =
-                Component.literal(itemName(stack, config))
-                        .append(
-                                FixedNumbers.line(
-                                        durability(stack, config),
-                                        widestDurability(stack, config)));
-        items.add(new ItemInfo(stack, text, renderer.width(text)));
     }
 
     private record ItemInfo(ItemStack stack, Component text, int textWidth) {}

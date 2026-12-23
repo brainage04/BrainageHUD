@@ -27,7 +27,7 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - Minecraft 26.3
 - Java 25+
 - [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
-- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 1.1.1+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
+- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 2.0.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
 - [Cloth Config](https://modrinth.com/mod/cloth-config) 26.3.159+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional on Fabric, adds a config button in the mods list) ([download the latest release](https://modrinth.com/mod/modmenu/versions))
 
@@ -69,6 +69,8 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Backdrop Opacity**
 - **Padding**
 - **Max Width**
+- **Number Spacing**: keeps numbers in columns with spaces or leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion, Entity, Projectile, Food, Toggle Sprint, Armour Info and Item Log HUDs, and Global for the others
+- **Text Alignment**: left, center or right
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 
