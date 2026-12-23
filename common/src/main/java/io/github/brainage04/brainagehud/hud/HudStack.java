@@ -11,6 +11,7 @@ import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
@@ -18,10 +19,8 @@ import net.minecraft.client.gui.Font;
  * Entities, Food and Projectiles, one above the other and equally wide. An element that the player
  * puts somewhere else leaves the stack. A list that does not fit gets shorter, and says by how
  * much.
- *
- * <p>The lowest list is drawn first, and measures the others for it.
  */
-final class HudStack {
+public final class HudStack {
     enum EnumMember {
         ENTITIES,
         FOOD,
@@ -30,6 +29,7 @@ final class HudStack {
         private static final EnumMember[] ALL = values();
 
         private IStackedHudElement<?> element;
+        private NumberLines lines;
         private int width;
         private int lineCount;
         private int shownLines;
@@ -59,6 +59,11 @@ final class HudStack {
                     && settings.elementAnchor == EnumElementAnchor.BOTTOM_RIGHT;
         }
 
+        private void measure(final NumberLines lines) {
+            this.width = lines.size() == 0 ? 0 : lines.width();
+            this.lineCount = lines.size();
+        }
+
         private int height() {
             return this.isStacked() && this.shownLines > 0
                     ? HudSpace.boxHeight(this.settings(), this.shownLines)
@@ -76,20 +81,31 @@ final class HudStack {
 
     private HudStack() {}
 
+    /** The lowest list comes first, because it needs the size of the others to be drawn. */
+    public static void registerElements() {
+        for (IStackedHudElement<?> element :
+                List.of(new ProjectileHud(), new FoodHud(), new EntityHud())) {
+            element.member().element = element;
+            HudRendererLib.registerHudElement(element);
+        }
+    }
+
+    /** Every line of {@code element}, which the lowest list may have asked for already. */
+    static NumberLines takeLines(final IStackedHudElement<?> element) {
+        final EnumMember member = element.member();
+        final NumberLines prepared = member.lines;
+        member.lines = null;
+        return prepared != null && member.isStacked() ? prepared : element.allLines();
+    }
+
     /** Takes the size of a list, and says how many of its lines there is room for. */
-    static int shownLines(final EnumMember member, final int width, final int lineCount) {
-        member.width = width;
-        member.lineCount = lineCount;
+    static int shownLines(final EnumMember member, final NumberLines lines) {
+        member.measure(lines);
         if (isLowest(member)) {
-            measureAbove(member);
+            prepareAbove(member);
         }
         layOut();
         return member.shownLines;
-    }
-
-    /** Where the size of {@code member} comes from while a list below it is drawn. */
-    static void setElement(final EnumMember member, final IStackedHudElement<?> element) {
-        member.element = element;
     }
 
     private static boolean isLowest(final EnumMember member) {
@@ -101,13 +117,12 @@ final class HudStack {
         return true;
     }
 
-    private static void measureAbove(final EnumMember member) {
+    private static void prepareAbove(final EnumMember member) {
         for (int i = 0; i < member.ordinal(); i++) {
             final EnumMember other = EnumMember.ALL[i];
-            if (other.isStacked() && other.element != null) {
-                final NumberLines lines = other.element.allLines();
-                other.width = lines.size() == 0 ? 0 : lines.width();
-                other.lineCount = lines.size();
+            if (other.isStacked()) {
+                other.lines = other.element.allLines();
+                other.measure(other.lines);
             }
         }
     }

@@ -675,27 +675,33 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("effect give @a minecraft:unluck infinite");
         this.checkClear(context, where + " with effects", 0, false);
         context.runOnClient(_ -> effects.hideVanillaStatusEffects = true);
-        for (int i = 0; i < BOSSES; i++) {
-            commands.accept("bossbar add layout:" + i + " \"Boss\"");
-            commands.accept("bossbar set layout:" + i + " players @a");
-            if (i < USUAL_BOSSES) {
-                this.checkClear(
-                        context, "%s with %d boss bars".formatted(where, i + 1), i + 1, false);
-            }
+        for (int i = 0; i < USUAL_BOSSES; i++) {
+            addBoss(commands, i);
+            this.checkClear(context, "%s with %d boss bars".formatted(where, i + 1), i + 1, false);
         }
-        this.checkClear(context, where + " with boss bars", BOSSES, false);
         commands.accept("scoreboard objectives add layout dummy \"Scores\"");
         for (int i = 0; i < SCORES; i++) {
             commands.accept("scoreboard players set Player_" + (char) ('A' + i) + " layout 100");
         }
         commands.accept("scoreboard objectives setdisplay sidebar layout");
         context.runOnClient(_ -> effects.hideVanillaStatusEffects = false);
-        this.checkClear(context, where + " with everything", BOSSES, true);
+        this.checkClear(context, where + " with everything", USUAL_BOSSES, true);
         context.takeScreenshot(picture + "-vanilla-hud");
+        for (int i = USUAL_BOSSES; i < BOSSES; i++) {
+            addBoss(commands, i);
+        }
+        this.checkClear(
+                context,
+                "%s with everything and %d boss bars".formatted(where, BOSSES),
+                BOSSES,
+                true);
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = true);
+        commands.accept("scoreboard objectives setdisplay sidebar");
+        this.checkClear(context, "%s with %d boss bars".formatted(where, BOSSES), BOSSES, false);
+        commands.accept("scoreboard objectives setdisplay sidebar layout");
         for (int i = 0; i < BOSSES; i++) {
             commands.accept("bossbar remove layout:" + i);
         }
-        context.runOnClient(_ -> effects.hideVanillaStatusEffects = true);
         this.checkClear(context, where + " with a scoreboard", 0, true);
         commands.accept("scoreboard objectives remove layout");
         context.runOnClient(_ -> effects.hideVanillaStatusEffects = hides);
@@ -710,6 +716,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": hidden effects still move the keys");
                     }
                 });
+    }
+
+    private static void addBoss(final Consumer<String> commands, final int index) {
+        commands.accept("bossbar add layout:" + index + " \"Boss\"");
+        commands.accept("bossbar set layout:" + index + " players @a");
     }
 
     private void checkClear(

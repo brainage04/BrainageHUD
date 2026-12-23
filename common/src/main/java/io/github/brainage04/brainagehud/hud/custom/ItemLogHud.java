@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
@@ -69,6 +70,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     }
 
     private final List<ElementCorners> neighbours = new ArrayList<>();
+    private final int[] textWidths = new int[ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES];
 
     @Override
     public void render(
@@ -91,7 +93,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final float scale = config.scalePercent / (float) PERCENT;
 
         TextList texts = texts(coreSettings, log, preview, shownRows);
-        int scaledWidth = scaledWidth(texts, font, scale);
+        int widest = this.measure(texts, font);
+        int scaledWidth = scaledWidth(widest, scale);
         int shiftDown = 0;
         if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
             HudSpace.collectObstacles(coreSettings, this.neighbours);
@@ -127,7 +130,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             }
             if (shownRows < texts.size()) {
                 texts = texts(coreSettings, log, preview, shownRows);
-                scaledWidth = scaledWidth(texts, font, scale);
+                widest = this.measure(texts, font);
+                scaledWidth = scaledWidth(widest, scale);
             }
         }
 
@@ -146,7 +150,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         drawContext.pose().pushMatrix();
         drawContext.pose().translate(origin.x(), origin.y());
         drawContext.pose().scale(scale, scale);
-        final int widest = widestText(texts, font);
         for (int i = 0; i < shownRows; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
             final int alpha = fadeAlpha(row.expiresAtTick() - tick);
@@ -161,7 +164,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             drawContext.text(
                     font,
                     text,
-                    HudRenderer.alignContentX(coreSettings, TEXT_OFFSET, widest, font.width(text)),
+                    HudRenderer.alignContentX(
+                            coreSettings, TEXT_OFFSET, widest, this.textWidths[i]),
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
                     textShadows);
@@ -177,16 +181,18 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                 this.getElementConfig().coreSettings);
     }
 
-    private static int widestText(final TextList texts, final Font font) {
-        int width = 0;
-        for (Component text : texts) {
-            width = Math.max(width, font.width(text));
+    /** Keeps the width of every text, and returns the widest. */
+    private int measure(final TextList texts, final Font font) {
+        int widest = 0;
+        for (int i = 0; i < texts.size(); i++) {
+            this.textWidths[i] = font.width(texts.get(i));
+            widest = Math.max(widest, this.textWidths[i]);
         }
-        return width;
+        return widest;
     }
 
-    private static int scaledWidth(final TextList texts, final Font font, final float scale) {
-        return (int) Math.ceil((TEXT_OFFSET + widestText(texts, font)) * scale);
+    private static int scaledWidth(final int widestText, final float scale) {
+        return (int) Math.ceil((TEXT_OFFSET + widestText) * scale);
     }
 
     private static int scaledHeight(final int rows, final int elementPadding, final float scale) {

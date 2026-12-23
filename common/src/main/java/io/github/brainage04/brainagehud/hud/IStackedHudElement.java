@@ -30,14 +30,14 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
 
     @Override
     default TextList getLines() {
-        final NumberLines lines = this.allLines();
+        final NumberLines lines = HudStack.takeLines(this);
         if (lines.size() == 0) {
             return new TextList();
         }
         if (!this.member().isStacked()) {
             return HudSpace.linesAboveNext(this.getElementConfig().getCoreSettings(), lines);
         }
-        final int shown = HudStack.shownLines(this.member(), lines.width(), lines.size());
+        final int shown = HudStack.shownLines(this.member(), lines);
         if (shown == 0) {
             return new TextList();
         }
@@ -48,7 +48,6 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
     @Override
     default void extractRenderState(
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        HudStack.setElement(this.member(), this);
         final CoreSettings settings = this.getElementConfig().getCoreSettings();
         if (!settings.enabled || !this.member().isStacked()) {
             HudRenderer.render(graphics, deltaTracker, this);
