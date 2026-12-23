@@ -52,8 +52,7 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
         final int shift = HudStack.shift(this.member());
         settings.y += shift;
         try {
-            HudRenderer.renderElement(
-                    Minecraft.getInstance().font, graphics, lines, settings);
+            HudRenderer.renderElement(Minecraft.getInstance().font, graphics, lines, settings);
         } finally {
             settings.y -= shift;
         }

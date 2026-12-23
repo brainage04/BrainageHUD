@@ -159,10 +159,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     font,
                     text,
                     HudRenderer.alignContentX(
-                            coreSettings,
-                            TEXT_OFFSET,
-                            widestText(texts, font),
-                            font.width(text)),
+                            coreSettings, TEXT_OFFSET, widestText(texts, font), font.width(text)),
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
                     textShadows);

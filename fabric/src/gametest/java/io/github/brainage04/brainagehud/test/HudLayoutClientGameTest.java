@@ -145,6 +145,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final float LOOK_AT_FEET = 60;
     private static final int BOSSES = 4;
     private static final int SCORES = 15;
+    /** From this GUI width on, the armour row and the lists fit beside each other. */
+    private static final int WIDE_ENOUGH_FOR_ARMOUR = 640;
+
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
@@ -424,6 +427,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         final List<Box> boxes = contents(0);
+        // it is beside the hotbar, and the lists are above it where the screen is narrow
+        boxes.removeIf(box -> box.name.equals("Armour Info HUD"));
         for (boolean right : new boolean[] {false, true}) {
             for (boolean bottom : new boolean[] {false, true}) {
                 final ToIntFunction<Box> side = box -> right ? width - box.right : box.left;
@@ -433,7 +438,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 boxes,
                                 Comparator.comparingInt(
                                         box -> side.applyAsInt(box) + end.applyAsInt(box)));
-                if (side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
+                final boolean isAboveArmour = right && bottom && width < WIDE_ENOUGH_FOR_ARMOUR;
+                if (!isAboveArmour && side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
                     this.faults.add(
                             "%s: %s is not equally far from both edges".formatted(where, nearest));
                 }
@@ -636,7 +642,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
-                    boxes.addAll(vanillaBoxes(client, bosses, hasScoreboard));
+                    for (Box vanilla : vanillaBoxes(client, bosses, hasScoreboard)) {
+                        for (Box box : boxes) {
+                            if (box.overlaps(vanilla)) {
+                                this.faults.add("%s: %s covers %s".formatted(where, box, vanilla));
+                            }
+                        }
+                    }
                     this.checkOverlaps(where, boxes);
                 });
     }
@@ -769,7 +781,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** Status effects are drawn below the Performance HUD, and one key press moves them one unit. */
+    /**
+     * Status effects are drawn below the Performance HUD, and one key press moves them one unit.
+     */
     private void checkNudge(final ClientGameTestContext context) {
         context.setScreen(HudElementEditor::new);
         context.waitTicks(3);
@@ -913,8 +927,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static boolean isLeftOutWhenLow(final String name) {
         final int height = HudRenderer.getScaledHeight();
         return switch (name) {
-            case "Motion HUD", "Item Log HUD" -> height <= HELP_FITS_HEIGHT;
-            case "Entity HUD" -> height < ROOMY_HEIGHT;
+            case "Motion HUD" -> height <= HELP_FITS_HEIGHT;
+            case "Entity HUD" -> height <= ROOMY_HEIGHT;
             default -> false;
         };
     }

@@ -189,18 +189,23 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final CoreSettings settings,
             final int width,
             final int height) {
-        final int shift =
-                isBesideHotbar(settings)
-                        ? besideHotbar()
-                                + HudRendererLib.getPadding(settings) * 2
-                                - HudRenderer.getPosX(settings, width)
-                                + settings.shiftX
-                        : 0;
-        settings.x += shift;
+        int shiftX = 0;
+        int shiftY = 0;
+        if (isBesideHotbar(settings)) {
+            final int padding = HudRendererLib.getPadding(settings) * 2;
+            final int lastLeft = HudRenderer.getScaledWidth() - screenMargin() - width - padding * 2;
+            final int left = Math.min(besideHotbar(), lastLeft);
+            // a list that is too wide for the place beside the hotbar goes above it
+            shiftY = left < besideHotbar() ? -HudSpace.BARS_HEIGHT : 0;
+            shiftX = left + padding - HudRenderer.getPosX(settings, width) + settings.shiftX;
+        }
+        settings.x += shiftX;
+        settings.y += shiftY;
         try {
             return CustomHudLayout.place(drawContext, settings, width, height);
         } finally {
-            settings.x -= shift;
+            settings.x -= shiftX;
+            settings.y -= shiftY;
         }
     }
 

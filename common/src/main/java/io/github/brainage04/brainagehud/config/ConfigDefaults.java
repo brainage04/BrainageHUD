@@ -69,8 +69,8 @@ public final class ConfigDefaults {
      */
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_PADDING = 3;
 
-    public static final int ITEM_LOG_HUD_DEFAULT_X = -5;
-    public static final int ITEM_LOG_HUD_DEFAULT_Y = 134;
+    public static final int ITEM_LOG_HUD_DEFAULT_X = -86;
+    public static final int ITEM_LOG_HUD_DEFAULT_Y = 44;
     public static final int ITEM_LOG_HUD_MIN_SCALE_PERCENT = 50;
     public static final int ITEM_LOG_HUD_MAX_SCALE_PERCENT = 300;
     public static final int ITEM_LOG_HUD_DEFAULT_SCALE_PERCENT = 100;

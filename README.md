@@ -265,7 +265,7 @@ The default layout fits a GUI of 427x240 units or more, which every 16:9 window 
 
 At their default places, the Food, Entity and Projectile HUDs are one stack of equally wide lists in the bottom right corner. A list that doesn't fit says how many lines it leaves out, such as "+2 more". A list that you move leaves the stack. The Armour Info HUD sits on the right of the hotbar until you move it.
 
-With every element on, a GUI up to 360 units high has no room for the Motion HUD and the item log, and one less than 270 units high has none for the Entity HUD.
+With every element on, a GUI up to 360 units high has no room for the Motion HUD, and one up to 270 units high has none for the Entity HUD.
 
 Elements make way for the game's status effects, boss bars and scoreboard, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 

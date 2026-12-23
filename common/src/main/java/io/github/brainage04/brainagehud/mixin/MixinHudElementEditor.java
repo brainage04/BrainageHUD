@@ -60,13 +60,13 @@ abstract class MixinHudElementEditor {
             final CoreSettingsElement element =
                     HudElementEditor.CORE_SETTINGS_ELEMENTS.get(this.selectedElementIndex);
             final int shift = HudSpace.drawnShift(element);
-            element.coreSettings.y += shift;
-            this.selectedElementY += shift;
             if (element.coreSettings == ConfigUtils.getConfig().armourInfoHudConfig.coreSettings) {
                 final int shiftX = ArmourInfoHud.takeFromHotbar();
                 element.coreSettings.x += shiftX;
                 this.selectedElementX += shiftX;
             }
+            element.coreSettings.y += shift;
+            this.selectedElementY += shift;
         }
     }
 }

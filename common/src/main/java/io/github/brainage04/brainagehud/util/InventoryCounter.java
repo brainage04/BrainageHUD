@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -89,6 +90,13 @@ public final class InventoryCounter {
         return lines.line("counts")
                 .label(label + ": ")
                 .value(Integer.toString(total), WIDEST_COUNT);
+    }
+
+    /** The width of a line that its name leaves for the rest. */
+    public static int roomForCount(final Font font) {
+        return font.width(":")
+                + font.width(" ") * NumberLines.EDGE_GAP_SPACES
+                + font.width(WIDEST_COUNT);
     }
 
     static String format(final Count count, final boolean showSlots) {

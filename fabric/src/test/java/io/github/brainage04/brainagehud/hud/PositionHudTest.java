@@ -19,9 +19,7 @@ class PositionHudTest {
     }
 
     private static void assertSections(
-            final String statistics,
-            final String rendered,
-            final String total) {
+            final String statistics, final String rendered, final String total) {
         final Matcher counts = PositionHud.SECTION_STATISTICS.matcher(statistics);
         assertTrue(counts.matches(), statistics);
         assertEquals(rendered, counts.group("rendered"));

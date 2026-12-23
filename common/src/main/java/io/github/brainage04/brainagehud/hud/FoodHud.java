@@ -35,7 +35,9 @@ public class FoodHud implements IStackedHudElement<FoodHudConfig> {
                 (item, count) ->
                         InventoryCounter.addLine(
                                 lines,
-                                new ItemStack(item).getHoverName().getString(),
+                                HudStack.fit(
+                                        this.member(),
+                                        new ItemStack(item).getHoverName().getString()),
                                 count,
                                 config.showSlotCounts));
         return lines;

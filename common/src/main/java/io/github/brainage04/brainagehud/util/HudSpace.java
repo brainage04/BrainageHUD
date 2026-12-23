@@ -41,7 +41,7 @@ public final class HudSpace {
     // The hotbar, the hearts 39 above the bottom and the armour 10 above those (26.3
     // Hud.java:575, 787-799). The game has no value to ask for them.
     private static final int BARS_WIDTH = 182;
-    private static final int BARS_HEIGHT = 49;
+    public static final int BARS_HEIGHT = 49;
 
     private HudSpace() {}
 

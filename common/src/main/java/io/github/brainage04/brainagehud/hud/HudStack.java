@@ -4,15 +4,20 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 
 /**
  * Food, Entities and Projectiles, one above the other and equally wide. An element that the player
- * puts somewhere else leaves the stack. A list that does not fit gets shorter, and says by how much.
+ * puts somewhere else leaves the stack. A list that does not fit gets shorter, and says by how
+ * much.
  *
  * <p>Each list leaves its size here when it is drawn, so the others follow it in the next frame.
  */
@@ -54,6 +59,8 @@ final class HudStack {
     /** A title, one entry and the count of the others. */
     private static final int LEAST_LINES = 3;
 
+    private static final String ELLIPSIS = "\u2026";
+
     /** Where the stack ends, above the Armour Info HUD if that is under it. */
     private static int bottom;
 
@@ -77,6 +84,21 @@ final class HudStack {
         return width;
     }
 
+    /** The name, cut so that a list takes at most a quarter of the screen. */
+    static String fit(final EnumMember member, final String name) {
+        if (!member.isStacked()) {
+            return name;
+        }
+        final Font font = Minecraft.getInstance().font;
+        final int width =
+                HudRenderer.getScaledWidth() / 4
+                        - HudRendererLib.getPadding(member.settings()) * 4
+                        - InventoryCounter.roomForCount(font);
+        return font.width(name) <= width
+                ? name
+                : font.plainSubstrByWidth(name, width - font.width(ELLIPSIS)).strip() + ELLIPSIS;
+    }
+
     /** What to add to the Y setting of a list to put it at its place in the stack. */
     static int shift(final EnumMember member) {
         int below = 0;
@@ -94,8 +116,7 @@ final class HudStack {
         final EnumMember food = EnumMember.FOOD;
         final EnumMember projectiles = EnumMember.PROJECTILES;
         while (food.height() + projectiles.height() > room) {
-            final EnumMember longer =
-                    projectiles.shownLines > food.shownLines ? projectiles : food;
+            final EnumMember longer = projectiles.shownLines > food.shownLines ? projectiles : food;
             if (longer.shownLines > LEAST_LINES) {
                 longer.shownLines--;
             } else if (food.shownLines > 0) {
@@ -107,8 +128,7 @@ final class HudStack {
         final EnumMember entities = EnumMember.ENTITIES;
         room -= food.height() + projectiles.height();
         while (entities.height() > room) {
-            entities.shownLines =
-                    entities.shownLines > LEAST_LINES ? entities.shownLines - 1 : 0;
+            entities.shownLines = entities.shownLines > LEAST_LINES ? entities.shownLines - 1 : 0;
         }
     }
 
@@ -124,6 +144,7 @@ final class HudStack {
             }
         }
         final int left = right - widest - padding * 4;
+        final int vanilla = VanillaHud.bottomBetween(left, right);
         bottom = HudRenderer.getScaledHeight() + ConfigDefaults.LIST_STACK_DEFAULT_Y;
         final ElementCorners armour = shown(getConfig().armourInfoHudConfig.coreSettings);
         if (armour != null && armour.right > left && armour.left < right && isLow(armour)) {
@@ -133,10 +154,13 @@ final class HudStack {
         final ElementCorners keys = shown(keystrokes);
         int top = 0;
         if (keys != null && keys.right > left && keys.left < right && !isLow(keys)) {
-            // a box of lines has its padding below its text once, and the one around the keys twice
-            top = keys.bottom - HudRendererLib.getPadding(keystrokes) * 2 + padding;
+            top = keys.bottom;
+            if (HudRendererLib.getOpacity(keystrokes) == 0) {
+                // a box of lines has its padding below its text once, and the one of the keys twice
+                top -= HudRendererLib.getPadding(keystrokes) * 2 - padding;
+            }
         }
-        return bottom - top;
+        return bottom - Math.max(top, vanilla);
     }
 
     private static boolean isLow(final ElementCorners corners) {
@@ -145,8 +169,6 @@ final class HudStack {
 
     private static ElementCorners shown(final CoreSettings settings) {
         final ElementCorners corners = HudSpace.corners(settings);
-        return settings.enabled && corners != null && corners.right > corners.left
-                ? corners
-                : null;
+        return settings.enabled && corners != null && corners.right > corners.left ? corners : null;
     }
 }
