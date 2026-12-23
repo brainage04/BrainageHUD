@@ -125,15 +125,11 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         };
     }
 
-    private static String clicksPerSecondText(final EnumClicksPerSecondFormat format) {
+    private String clicksPerSecondText(final EnumClicksPerSecondFormat format) {
         return switch (format) {
-            case LEFT_CLICK -> "%d CPS".formatted(ModClickEvents.getAttackClicksPerSecond());
-            case RIGHT_CLICK -> "%d CPS (R)".formatted(ModClickEvents.getUseClicksPerSecond());
-            case BOTH ->
-                    "%d | %d CPS"
-                            .formatted(
-                                    ModClickEvents.getAttackClicksPerSecond(),
-                                    ModClickEvents.getUseClicksPerSecond());
+            case LEFT_CLICK -> "%d CPS".formatted(this.shownAttackClicks);
+            case RIGHT_CLICK -> "%d CPS (R)".formatted(this.shownUseClicks);
+            case BOTH -> "%d | %d CPS".formatted(this.shownAttackClicks, this.shownUseClicks);
             default -> "";
         };
     }
@@ -148,7 +144,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final String cps =
                 settings.clicksPerSecondFormat == EnumClicksPerSecondFormat.NONE
                         ? null
-                        : clicksPerSecondText(settings.clicksPerSecondFormat);
+                        : this.clicksPerSecondText(settings.clicksPerSecondFormat);
         return layout(KeystrokesHud::keyMapping, settings, cps);
     }
 
@@ -282,8 +278,16 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     public void render(final GuiGraphicsExtractor drawContext, final DeltaTracker tickCounter) {
         final KeystrokesHudConfig settings = this.getElementConfig();
         final Minecraft minecraft = Minecraft.getInstance();
-        final int attackClicks = ModClickEvents.getAttackClicksPerSecond();
-        final int useClicks = ModClickEvents.getUseClicksPerSecond();
+        final EnumClicksPerSecondFormat format = settings.clicksPerSecondFormat;
+        final boolean showsBoth = format == EnumClicksPerSecondFormat.BOTH;
+        final int attackClicks =
+                showsBoth || format == EnumClicksPerSecondFormat.LEFT_CLICK
+                        ? ModClickEvents.getAttackClicksPerSecond()
+                        : 0;
+        final int useClicks =
+                showsBoth || format == EnumClicksPerSecondFormat.RIGHT_CLICK
+                        ? ModClickEvents.getUseClicksPerSecond()
+                        : 0;
         if (attackClicks != this.shownAttackClicks || useClicks != this.shownUseClicks) {
             this.shownAttackClicks = attackClicks;
             this.shownUseClicks = useClicks;

@@ -54,6 +54,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
     private final OncePerTick<List<Entry>> measuredEntries = new OncePerTick<>(this::buildEntries);
     private final OncePerTick<TextList> drawnLines = new OncePerTick<>(this::buildLines);
     private final OncePerTick<List<Entry>> drawnEntries = new OncePerTick<>(this::buildEntries);
+    private int measuredY;
     private int drawnY;
 
     public TextList getLines() {
@@ -83,10 +84,17 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             this.drawnLines.expire();
             this.drawnEntries.expire();
         }
-        final List<Entry> allEntries = config.showIcons ? this.drawnEntries.get() : List.of();
+        final boolean hasMoved = this.drawnY != this.measuredY;
+        final List<Entry> allEntries =
+                config.showIcons
+                        ? (hasMoved ? this.drawnEntries : this.measuredEntries).get()
+                        : List.of();
         if (allEntries.isEmpty()) {
             HudRenderer.renderElement(
-                    renderer, drawContext, this.drawnLines.get(), config.coreSettings);
+                    renderer,
+                    drawContext,
+                    (hasMoved ? this.drawnLines : this.measuredLines).get(),
+                    config.coreSettings);
             return;
         }
 
@@ -291,6 +299,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
     @Override
     public Size size() {
         final StatusEffectHudConfig config = this.getElementConfig();
+        this.measuredY = config.coreSettings.y;
         final List<Entry> shown = config.showIcons ? this.measuredEntries.get() : List.of();
         if (shown.isEmpty()) {
             return HudSpace.textSize(config.coreSettings, this.getLines(), 2);

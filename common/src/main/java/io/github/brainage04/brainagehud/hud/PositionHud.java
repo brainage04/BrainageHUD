@@ -91,6 +91,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     // the mouse turns the camera in every frame
     private float lastYaw;
     private float lastPitch;
+    private boolean showsRotation;
 
     @Override
     public TextList getLines() {
@@ -99,7 +100,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         if (camera != null
                 && config.showDirection
                 && (camera.getYRot() != this.lastYaw
-                        || config.showRotation && camera.getXRot() != this.lastPitch)) {
+                        || this.showsRotation && camera.getXRot() != this.lastPitch)) {
             this.lastYaw = camera.getYRot();
             this.lastPitch = camera.getXRot();
             this.lines.expire();
@@ -225,8 +226,10 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final int places = config.rotationDecimalPlaces;
         final float yaw = Mth.wrapDegrees(entity.getYRot());
         lines.line("facing").label("Facing: ").text(getYawString(yaw));
-        if (!config.showRotation
-                || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
+        this.showsRotation =
+                config.showRotation
+                        && (!config.rotationOnlyWithFarmingTool || isFarmingTool(heldItem));
+        if (!this.showsRotation) {
             return;
         }
         final NumberLines.Line line = lines.line("rotation").label("Rotation: ");
