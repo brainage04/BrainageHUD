@@ -76,8 +76,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         final StatusEffectHudConfig config = this.getElementConfig();
         final List<Entry> allEntries = config.showIcons ? this.entries.get() : List.of();
         if (allEntries.isEmpty()) {
-            HudRenderer.renderElement(
-                    renderer, drawContext, this.getLines(), config.coreSettings);
+            HudRenderer.renderElement(renderer, drawContext, this.getLines(), config.coreSettings);
             return;
         }
 

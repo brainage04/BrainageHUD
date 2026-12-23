@@ -95,7 +95,8 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     @Override
     public TextList getLines() {
         final Entity camera = Minecraft.getInstance().getCameraEntity();
-        if (camera != null && (camera.getYRot() != this.lastYaw || camera.getXRot() != this.lastPitch)) {
+        if (camera != null
+                && (camera.getYRot() != this.lastYaw || camera.getXRot() != this.lastPitch)) {
             this.lastYaw = camera.getYRot();
             this.lastPitch = camera.getXRot();
             this.lines.expire();

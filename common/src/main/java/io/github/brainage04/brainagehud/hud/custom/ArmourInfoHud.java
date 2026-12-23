@@ -131,7 +131,8 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         final int slotWidth = this.slotWidth.get();
         final int rowWidth = slotWidth * stacks.size() - (HOTBAR_SLOT_WIDTH - ITEM_ICON_SIZE);
         if (config.showItemNames || rowWidth > free) {
-            this.drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
+            this.drawList(
+                    drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
             return;
         }
         final float scale = numberScale(config);

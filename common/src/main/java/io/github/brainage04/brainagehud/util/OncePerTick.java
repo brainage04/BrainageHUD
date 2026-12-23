@@ -4,8 +4,8 @@ import io.github.brainage04.brainagehud.event.ModTickEvents;
 import java.util.function.Supplier;
 
 /**
- * Builds what an element shows once per client tick instead of once per frame. The game changes
- * the values behind it that often, so the frames in between would build the same again.
+ * Builds what an element shows once per client tick instead of once per frame. The game changes the
+ * values behind it that often, so the frames in between would build the same again.
  */
 public final class OncePerTick<T> {
     private final Supplier<T> builder;
