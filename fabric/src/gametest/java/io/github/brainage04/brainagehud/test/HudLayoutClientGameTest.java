@@ -78,6 +78,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private record GuiSize(int windowWidth, int windowHeight, int scale) {}
 
     private record Box(String name, int left, int top, int right, int bottom) {
+        Box with(final int margin) {
+            return new Box(
+                    this.name,
+                    this.left - margin,
+                    this.top - margin,
+                    this.right + margin,
+                    this.bottom + margin);
+        }
+
         boolean overlaps(final Box other) {
             return this.left < other.right
                     && other.left < this.right
@@ -683,6 +692,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("scoreboard objectives remove layout");
         context.runOnClient(_ -> effects.hideVanillaStatusEffects = hides);
         context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                _ -> {
+                    final CoreSettings keys =
+                            io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                                    .keystrokesHudConfig
+                                    .coreSettings;
+                    if (hides && (keys.shiftX != 0 || keys.shiftY != 0)) {
+                        this.faults.add(where + ": hidden effects still move the keys");
+                    }
+                });
     }
 
     private void checkClear(
@@ -708,10 +727,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     this.checkPlacement(where);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
+                    final int margin = ConfigUtils.getConfig().screenMargin;
                     for (Box vanilla : vanillaBoxes(client, bosses, hasScoreboard)) {
                         for (Box box : boxes) {
-                            if (box.overlaps(vanilla)) {
-                                this.faults.add("%s: %s covers %s".formatted(where, box, vanilla));
+                            if (box.overlaps(vanilla.with(margin))) {
+                                this.faults.add(
+                                        "%s: %s is within %d of %s"
+                                                .formatted(where, box, margin, vanilla));
                             }
                         }
                     }
@@ -813,6 +835,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkAlignments(
             final ClientGameTestContext context, final String picture, final String where) {
         final HudRendererLibConfig config = context.computeOnClient(_ -> ConfigUtils.getConfig());
+        final EnumTextAlignment original = config.textAlignment;
         for (EnumTextAlignment alignment : EnumTextAlignment.values()) {
             context.runOnClient(_ -> config.textAlignment = alignment);
             context.waitTicks(3);
@@ -820,7 +843,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             context.runOnClient(
                     _ -> this.checkOverlaps(where + " with alignment " + alignment, contents(1)));
         }
-        context.runOnClient(_ -> config.textAlignment = EnumTextAlignment.EDGES);
+        context.runOnClient(_ -> config.textAlignment = original);
         context.waitTicks(3);
     }
 

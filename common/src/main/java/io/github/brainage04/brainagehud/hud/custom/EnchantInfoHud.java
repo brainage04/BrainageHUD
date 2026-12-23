@@ -702,7 +702,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 || settings.y != ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_Y
                 || settings.elementAnchor != EnumElementAnchor.TOP_LEFT
                 || !position.enabled
-                || corners == null) {
+                || position.elementAnchor != EnumElementAnchor.TOP_LEFT
+                || corners == null
+                || corners.left - position.shiftX > settings.x) {
             return 0;
         }
         return Math.max(

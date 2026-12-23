@@ -21,6 +21,10 @@ public class StatusEffectHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.Tooltip public boolean showIcons = true;
     @ConfigEntry.Gui.Tooltip public boolean hideVanillaStatusEffects = true;
 
+    public StatusEffectHudConfig() {
+        this.coreSettings.elementOverrides.lines.with("effects");
+    }
+
     @Override
     public CoreSettings getCoreSettings() {
         return this.coreSettings;

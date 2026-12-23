@@ -9,6 +9,7 @@ import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
@@ -139,7 +140,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         for (int i = 0; i < stacks.size(); i++) {
             final int iconX = origin.x() + i * slotWidth;
             drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
-            final String text = String.join("", durability(stacks.get(i), config));
+            final String text = String.join("", shownDurability(stacks.get(i), config));
             // the last pixel of a character is the space behind it
             final float textX = iconX + (ITEM_ICON_SIZE - (renderer.width(text) - 1) * scale) / 2;
             final float textY = originY + iconY - ICON_TEXT_GAP - renderer.lineHeight * scale;
@@ -149,6 +150,21 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             drawText(drawContext, Component.literal(text), 0, 0, settings);
             drawContext.pose().popMatrix();
         }
+    }
+
+    /** The durability with leading zeros up to its longest number, if the player wants them. */
+    private static List<String> shownDurability(
+            final ItemStack stack, final ArmourInfoHudConfig config) {
+        final List<String> texts = durability(stack, config);
+        if (HudRendererLib.getNumberSpacing(config.coreSettings) != EnumNumberSpacing.FILL) {
+            return texts;
+        }
+        final List<String> longest = durability(stack.getMaxDamage(), stack.getMaxDamage(), config);
+        final List<String> filled = new ArrayList<>(texts);
+        for (int i = 0; i < texts.size(); i += 2) {
+            filled.set(i, NumberLines.fill(texts.get(i), longest.get(i).length()));
+        }
+        return filled;
     }
 
     private static float numberScale(final ArmourInfoHudConfig config) {

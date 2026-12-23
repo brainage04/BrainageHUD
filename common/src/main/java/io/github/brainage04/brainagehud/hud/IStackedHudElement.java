@@ -49,7 +49,7 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
     default void extractRenderState(
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
         final CoreSettings settings = this.getElementConfig().getCoreSettings();
-        if (!settings.enabled || settings.hasNoRoom || !this.member().isStacked()) {
+        if (!settings.enabled || !this.member().isStacked()) {
             HudRenderer.render(graphics, deltaTracker, this);
             return;
         }

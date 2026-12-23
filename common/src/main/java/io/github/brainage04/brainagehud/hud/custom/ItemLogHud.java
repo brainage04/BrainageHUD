@@ -146,6 +146,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         drawContext.pose().pushMatrix();
         drawContext.pose().translate(origin.x(), origin.y());
         drawContext.pose().scale(scale, scale);
+        final int widest = widestText(texts, font);
         for (int i = 0; i < shownRows; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
             final int alpha = fadeAlpha(row.expiresAtTick() - tick);
@@ -160,8 +161,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             drawContext.text(
                     font,
                     text,
-                    HudRenderer.alignContentX(
-                            coreSettings, TEXT_OFFSET, widestText(texts, font), font.width(text)),
+                    HudRenderer.alignContentX(coreSettings, TEXT_OFFSET, widest, font.width(text)),
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
                     textShadows);

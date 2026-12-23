@@ -49,14 +49,16 @@ public final class BrainageHUD {
         HudRendererLib.registerHudElement(new KeystrokesHud());
 
         HudRendererLib.registerHudElement(new DateTimeHud());
-        HudRendererLib.registerHudElement(new EntityHud());
         HudRendererLib.registerHudElement(new FishingHud());
+        // a list needs the sizes of those below it, so the lowest one comes first
+        HudRendererLib.registerHudElement(new ProjectileHud());
         HudRendererLib.registerHudElement(new FoodHud());
+        HudRendererLib.registerHudElement(new EntityHud());
+
         HudRendererLib.registerHudElement(new MotionHud());
         HudRendererLib.registerHudElement(new NetworkHud());
         HudRendererLib.registerHudElement(new PerformanceHud());
         HudRendererLib.registerHudElement(new PositionHud());
-        HudRendererLib.registerHudElement(new ProjectileHud());
         HudRendererLib.registerHudElement(new ReachHud());
         HudRendererLib.registerHudElement(new StatusEffectHud());
         HudRendererLib.registerHudElement(new ToggleSprintHud());
