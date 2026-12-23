@@ -6,6 +6,7 @@ import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -18,7 +19,8 @@ public class MotionHudConfig implements ICoreSettingsContainer {
                     ConfigDefaults.MOTION_HUD_DEFAULT_X,
                     ConfigDefaults.MOTION_HUD_DEFAULT_Y,
                     EnumElementAnchor.TOP_RIGHT,
-                    EnumNumberSpacingOverride.SPACES);
+                    EnumNumberSpacingOverride.SPACES,
+                    EnumTextAlignmentOverride.EDGES);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)

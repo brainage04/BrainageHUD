@@ -7,7 +7,6 @@ import io.github.brainage04.brainagehud.hud.EntityHud;
 import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
 import io.github.brainage04.brainagehud.hud.MotionHud;
-import io.github.brainage04.brainagehud.hud.NetworkHud;
 import io.github.brainage04.brainagehud.hud.PerformanceHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
@@ -53,7 +52,6 @@ public final class BrainageHUD {
         HudRendererLib.registerHudElement(new FishingHud());
         HudRendererLib.registerHudElement(new FoodHud());
         HudRendererLib.registerHudElement(new MotionHud());
-        HudRendererLib.registerHudElement(new NetworkHud());
         HudRendererLib.registerHudElement(new PerformanceHud());
         HudRendererLib.registerHudElement(new PositionHud());
         HudRendererLib.registerHudElement(new ProjectileHud());

@@ -4,6 +4,8 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -15,7 +17,9 @@ public class ItemLogHudConfig implements ICoreSettingsContainer {
                     true,
                     ConfigDefaults.ITEM_LOG_HUD_DEFAULT_X,
                     ConfigDefaults.ITEM_LOG_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_RIGHT);
+                    EnumElementAnchor.TOP_RIGHT,
+                    EnumNumberSpacingOverride.GLOBAL,
+                    EnumTextAlignmentOverride.EDGES);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(

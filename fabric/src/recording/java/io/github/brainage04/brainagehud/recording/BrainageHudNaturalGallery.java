@@ -252,7 +252,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     final ModConfig config = ConfigUtils.getConfig();
                     config.positionHudConfig.coreSettings.enabled = true;
                     config.performanceHudConfig.coreSettings.enabled = true;
-                    config.networkHudConfig.coreSettings.enabled = true;
                     config.statusEffectHudConfig.coreSettings.enabled = true;
                     config.statusEffectHudConfig.coreSettings.elementAnchor =
                             EnumElementAnchor.LEFT;

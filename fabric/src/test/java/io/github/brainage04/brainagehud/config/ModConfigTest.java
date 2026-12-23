@@ -9,9 +9,9 @@ class ModConfigTest {
     @Test
     void handEditedValuesCannotCreateZeroDivisorsOrInvalidRenderingRanges() {
         final ModConfig config = new ModConfig();
-        config.networkHudConfig.updatePingTickInterval = 0;
-        config.networkHudConfig.pingIntervalsTracked = -5;
-        config.networkHudConfig.tpsIntervalsTracked = -1;
+        config.performanceHudConfig.updatePingTickInterval = 0;
+        config.performanceHudConfig.pingIntervalsTracked = -5;
+        config.performanceHudConfig.tpsIntervalsTracked = -1;
         config.positionHudConfig.positionDecimalPlaces = -1;
         config.waypointConfig.labelScalePercent = -100;
         config.itemLogHudConfig.scalePercent = 0;
@@ -22,9 +22,9 @@ class ModConfigTest {
 
         config.validatePostLoad();
 
-        assertEquals(1, config.networkHudConfig.updatePingTickInterval);
-        assertEquals(1, config.networkHudConfig.pingIntervalsTracked);
-        assertEquals(1, config.networkHudConfig.tpsIntervalsTracked);
+        assertEquals(1, config.performanceHudConfig.updatePingTickInterval);
+        assertEquals(1, config.performanceHudConfig.pingIntervalsTracked);
+        assertEquals(1, config.performanceHudConfig.tpsIntervalsTracked);
         assertEquals(0, config.positionHudConfig.positionDecimalPlaces);
         assertEquals(50, config.waypointConfig.labelScalePercent);
         assertEquals(
@@ -59,8 +59,8 @@ class ModConfigTest {
     @Test
     void validCustomSettingsSurvivePostLoadValidation() {
         final ModConfig config = new ModConfig();
-        config.networkHudConfig.updatePingTickInterval = 7;
-        config.networkHudConfig.tpsIntervalsTracked = 9;
+        config.performanceHudConfig.updatePingTickInterval = 7;
+        config.performanceHudConfig.tpsIntervalsTracked = 9;
         config.motionHudConfig.decimalPlaces = 3;
         config.waypointConfig.labelScalePercent = 175;
         config.itemLogHudConfig.scalePercent = 150;
@@ -70,8 +70,8 @@ class ModConfigTest {
 
         config.validatePostLoad();
 
-        assertEquals(7, config.networkHudConfig.updatePingTickInterval);
-        assertEquals(9, config.networkHudConfig.tpsIntervalsTracked);
+        assertEquals(7, config.performanceHudConfig.updatePingTickInterval);
+        assertEquals(9, config.performanceHudConfig.tpsIntervalsTracked);
         assertEquals(3, config.motionHudConfig.decimalPlaces);
         assertEquals(175, config.waypointConfig.labelScalePercent);
         assertEquals(150, config.itemLogHudConfig.scalePercent);

@@ -16,12 +16,12 @@ public class ModPacketEvents {
 
     /** Called on the network thread with the round trip time of a ping. */
     public static void onPong(final long roundTripMillis) {
-        PING.add(roundTripMillis, getConfig().networkHudConfig.pingIntervalsTracked);
+        PING.add(roundTripMillis, getConfig().performanceHudConfig.pingIntervalsTracked);
     }
 
     public static void onServerGameTime(final long gameTime) {
         TICK_RATE.record(
-                gameTime, System.nanoTime(), getConfig().networkHudConfig.tpsIntervalsTracked);
+                gameTime, System.nanoTime(), getConfig().performanceHudConfig.tpsIntervalsTracked);
     }
 
     public static long getPing() {

@@ -3,21 +3,16 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
-import io.github.brainage04.brainagehud.util.HudSpace;
-import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
-import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
-public class EntityHud
-        implements IBasicCoreHudElement<EntityHudConfig>, IYieldingHudElement<EntityHudConfig> {
+public class EntityHud implements IStackedHudElement<EntityHudConfig> {
     enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
@@ -43,17 +38,13 @@ public class EntityHud
         }
     }
 
-    /** What {@link #size} counted, so that a frame goes through the entities once. */
-    private NumberLines counted;
-
     @Override
-    public TextList getLines() {
-        final NumberLines lines = this.counted == null ? this.count() : this.counted;
-        this.counted = null;
-        return HudSpace.linesAboveNext(this.getElementConfig().coreSettings, lines);
+    public HudStack.EnumMember member() {
+        return HudStack.EnumMember.ENTITIES;
     }
 
-    private NumberLines count() {
+    @Override
+    public NumberLines allLines() {
         final EntityHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
         final ClientLevel level = Minecraft.getInstance().level;
@@ -68,12 +59,13 @@ public class EntityHud
             total++;
         }
 
-        lines.line("counts").label("Entities: ").value(Integer.toString(total));
+        lines.line("header").text(InventoryCounter.header("Entities:", false));
         addCount(lines, counts, EnumGroup.CREATURES, config.showCreatures);
         addCount(lines, counts, EnumGroup.WATER_CREATURES, config.showWaterCreatures);
         addCount(lines, counts, EnumGroup.AMBIENT, config.showAmbient);
         addCount(lines, counts, EnumGroup.MONSTERS, config.showMonsters);
         addCount(lines, counts, EnumGroup.OTHERS, config.showOthers);
+        InventoryCounter.addLine(lines, "Total", total);
         return lines;
     }
 
@@ -83,22 +75,8 @@ public class EntityHud
             final EnumGroup group,
             final boolean shown) {
         if (shown) {
-            lines.line("counts")
-                    .label(group.label + ": ")
-                    .value(Integer.toString(counts.getOrDefault(group, 0)));
+            InventoryCounter.addLine(lines, group.label, counts.getOrDefault(group, 0));
         }
-    }
-
-    @Override
-    public Size size() {
-        this.counted = this.count();
-        return HudSpace.textSize(this.getElementConfig().coreSettings, this.counted.build(), 2);
-    }
-
-    @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        IYieldingHudElement.super.extractRenderState(graphics, deltaTracker);
     }
 
     @Override

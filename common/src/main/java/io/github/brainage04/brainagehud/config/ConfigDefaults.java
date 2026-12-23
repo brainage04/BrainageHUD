@@ -6,56 +6,55 @@ package io.github.brainage04.brainagehud.config;
  * corner are equally far from both of its edges. HudLayoutClientGameTest checks them in four sizes.
  */
 public final class ConfigDefaults {
-    public static final int DATE_TIME_HUD_DEFAULT_X = -91;
-    public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
+    /** Food, Entities and Projectiles are one stack in the bottom right corner at this place. */
+    public static final int LIST_STACK_DEFAULT_X = -5;
 
-    public static final int ENTITY_HUD_DEFAULT_X = -5;
-    public static final int ENTITY_HUD_DEFAULT_Y = 139;
+    public static final int LIST_STACK_DEFAULT_Y = -5;
+
+    /** At this place, the Armour Info HUD is on the right of the hotbar. */
+    public static final int ARMOUR_INFO_HUD_DEFAULT_X = 0;
+
+    public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 0;
+
+    /** Wraps a long list of enchantments into about three short lines. */
+    public static final int ENCHANT_INFO_HUD_DEFAULT_MAX_WIDTH = 140;
+
+    public static final int DATE_TIME_HUD_DEFAULT_X = -86;
+    public static final int DATE_TIME_HUD_DEFAULT_Y = 5;
 
     public static final int FISHING_HUD_DEFAULT_X = 0;
     public static final int FISHING_HUD_DEFAULT_Y = 56;
 
-    public static final int FOOD_HUD_DEFAULT_X = -5;
-    public static final int FOOD_HUD_DEFAULT_Y = 139;
-
     public static final int MOTION_HUD_DEFAULT_X = -5;
-    public static final int MOTION_HUD_DEFAULT_Y = 139;
+    public static final int MOTION_HUD_DEFAULT_Y = 134;
 
-    public static final int NETWORK_HUD_DEFAULT_X = 5;
-    public static final int NETWORK_HUD_DEFAULT_Y = 110;
-    public static final int NETWORK_HUD_MIN_PING_TICK_INTERVAL = 1;
-    public static final int NETWORK_HUD_MAX_PING_TICK_INTERVAL = 20;
-    public static final int NETWORK_HUD_DEFAULT_PING_TICK_INTERVAL = 10;
-    public static final int NETWORK_HUD_MIN_PING_INTERVALS_TRACKED = 1;
-    public static final int NETWORK_HUD_MAX_PING_INTERVALS_TRACKED = 30;
-    public static final int NETWORK_HUD_DEFAULT_PING_INTERVALS_TRACKED = 3;
-    public static final int NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED = 1;
-    public static final int NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED = 30;
-    public static final int NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
+    public static final int PERFORMANCE_HUD_MIN_PING_TICK_INTERVAL = 1;
+    public static final int PERFORMANCE_HUD_MAX_PING_TICK_INTERVAL = 20;
+    public static final int PERFORMANCE_HUD_DEFAULT_PING_TICK_INTERVAL = 10;
+    public static final int PERFORMANCE_HUD_MIN_PING_INTERVALS_TRACKED = 1;
+    public static final int PERFORMANCE_HUD_MAX_PING_INTERVALS_TRACKED = 30;
+    public static final int PERFORMANCE_HUD_DEFAULT_PING_INTERVALS_TRACKED = 3;
+    public static final int PERFORMANCE_HUD_MIN_TPS_INTERVALS_TRACKED = 1;
+    public static final int PERFORMANCE_HUD_MAX_TPS_INTERVALS_TRACKED = 30;
+    public static final int PERFORMANCE_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
 
     public static final int PERFORMANCE_HUD_DEFAULT_X = 5;
-    public static final int PERFORMANCE_HUD_DEFAULT_Y = 110;
+    public static final int PERFORMANCE_HUD_DEFAULT_Y = 99;
 
     public static final int POSITION_HUD_DEFAULT_X = 5;
     public static final int POSITION_HUD_DEFAULT_Y = 5;
-
-    public static final int PROJECTILE_HUD_DEFAULT_X = -5;
-    public static final int PROJECTILE_HUD_DEFAULT_Y = -5;
 
     public static final int REACH_HUD_DEFAULT_X = 0;
     public static final int REACH_HUD_DEFAULT_Y = 23;
 
     public static final int STATUS_EFFECT_HUD_DEFAULT_X = 5;
-    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 110;
+    public static final int STATUS_EFFECT_HUD_DEFAULT_Y = 99;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
-    public static final int ARMOUR_INFO_HUD_DEFAULT_X = 159;
-    public static final int ARMOUR_INFO_HUD_DEFAULT_Y = 5;
-
-    public static final int ENCHANT_INFO_HUD_DEFAULT_X = -91;
-    public static final int ENCHANT_INFO_HUD_DEFAULT_Y = 49;
+    public static final int ENCHANT_INFO_HUD_DEFAULT_X = 169;
+    public static final int ENCHANT_INFO_HUD_DEFAULT_Y = 5;
 
     public static final int KEYSTROKES_HUD_DEFAULT_X = -5;
     public static final int KEYSTROKES_HUD_DEFAULT_Y = 5;
@@ -71,7 +70,7 @@ public final class ConfigDefaults {
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_PADDING = 3;
 
     public static final int ITEM_LOG_HUD_DEFAULT_X = -5;
-    public static final int ITEM_LOG_HUD_DEFAULT_Y = 139;
+    public static final int ITEM_LOG_HUD_DEFAULT_Y = 134;
     public static final int ITEM_LOG_HUD_MIN_SCALE_PERCENT = 50;
     public static final int ITEM_LOG_HUD_MAX_SCALE_PERCENT = 300;
     public static final int ITEM_LOG_HUD_DEFAULT_SCALE_PERCENT = 100;

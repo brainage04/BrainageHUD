@@ -10,6 +10,7 @@ import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.EntityHud;
+import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
 import io.github.brainage04.brainagehud.hud.MotionHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,8 +130,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final Pattern COUNT = Pattern.compile(".*: *\\p{Nd}+");
     private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\p{Nd}+) more");
 
-    /** All entities, then the five groups. */
-    private static final int ENTITY_ROWS = 6;
+    /** The title, the five groups and the total. */
+    private static final int ENTITY_ROWS = 7;
 
     /** The lines of the Position HUD that take no more room than they need now. */
     private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|Light): .*");
@@ -139,7 +141,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** Enough for the bobber to land. */
     private static final int CAST_TICKS = 60;
 
+    private static final int FISHING_LINES = 3;
     private static final float LOOK_AT_FEET = 60;
+    private static final int BOSSES = 4;
+    private static final int SCORES = 15;
     private static final int LOG_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
@@ -336,11 +341,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         this.checkAlignments(context, picture, where);
         commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkReach(context, commands, where);
-        this.checkFishing(context, commands, picture, where);
         this.checkAllOptions(context, picture, where);
+        this.checkFishing(context, commands, picture, where);
         commands.accept("effect clear @a");
         commands.accept("effect give @a minecraft:speed 9999 1");
         CROWD_ITEMS.forEach(item -> commands.accept("clear @a " + item));
+        this.checkVanillaHud(context, commands, picture, where);
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a minecraft:speed 9999 1");
     }
 
     /** A bobber in shallow water gives the widest Fishing HUD. */
@@ -351,10 +359,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final String where) {
         commands.accept("tp @a 100.5 -60 100.5 0 20");
         commands.accept("item replace entity @a weapon.mainhand with minecraft:fishing_rod");
-        commands.accept("effect give @a minecraft:regeneration 600");
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a minecraft:speed infinite 1");
+        commands.accept("effect give @a minecraft:luck infinite");
         context.waitTicks(SETTLE_TICKS);
         commands.accept("fill 93 -61 103 108 -61 118 minecraft:water");
         context.waitTicks(SETTLE_TICKS);
+        final Box effects = context.computeOnClient(_ -> content("Status Effect HUD"));
         context.getInput().pressKey(options -> options.keyUse);
         context.waitTicks(CAST_TICKS);
         context.runOnClient(client -> client.player.setXRot(LOOK_AT_FEET));
@@ -362,6 +373,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-fishing");
         context.runOnClient(
                 _ -> {
+                    if (new FishingHud().getLines().size() != FISHING_LINES) {
+                        this.faults.add(where + ": the bobber is not in closed water");
+                    }
+                    if (!effects.equals(content("Status Effect HUD"))) {
+                        this.faults.add(
+                                "%s: fishing changes %s to %s"
+                                        .formatted(where, effects, content("Status Effect HUD")));
+                    }
                     final List<Box> boxes = contents(1);
                     this.checkOverlaps(where + " while fishing", boxes);
                     final Map<String, Box> shown = new LinkedHashMap<>();
@@ -380,11 +399,24 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                         .formatted(where, fishing, reach));
                     }
                 });
+        commands.accept("effect give @a minecraft:fire_resistance infinite");
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                _ -> {
+                    this.checkOverlaps(where + " while fishing with a long effect", contents(1));
+                    if (content("Status Effect HUD") == null) {
+                        this.faults.add(where + ": fishing hides the long effect");
+                    }
+                });
         context.getInput().pressKey(options -> options.keyUse);
         commands.accept(
                 "item replace entity @a weapon.mainhand with minecraft:diamond_pickaxe[damage=5]");
         commands.accept("tp @a 8.5 -60 8.5 0 0");
         context.waitTicks(SETTLE_TICKS);
+    }
+
+    private static Box content(final String name) {
+        return contents(1).stream().filter(box -> box.name.equals(name)).findFirst().orElse(null);
     }
 
     /** The element nearest to a corner of the screen is as far from one edge as from the other. */
@@ -409,7 +441,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The open chat must not cover Motion, Entity or Toggle Sprint. */
+    /** The history of the open chat must not cover Motion, Entity or Toggle Sprint. */
     private void checkChat(final String where) {
         final int height = HudRenderer.getScaledHeight();
         final Box history =
@@ -506,6 +538,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final String where, final IBasicCoreHudElement<?> element, final int expected) {
         final List<String> lines =
                 element.getLines().stream().map(HudLayoutClientGameTest::plain).toList();
+        if (lines.isEmpty()) {
+            return;
+        }
         final Matcher leftOut = LEFT_OUT.matcher(lines.getLast());
         final int rows =
                 leftOut.matches()
@@ -516,34 +551,125 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** Every count ends at the right edge of the box, three spaces from the longest name. */
+    /** The lists are equally wide, with at least three spaces between a name and its count. */
     private void checkEdges(final String where) {
         final Font font = Minecraft.getInstance().font;
+        final int gap = font.width(" ") * (NumberLines.EDGE_GAP_SPACES - 1);
+        final Set<Integer> widths = new HashSet<>();
         for (IBasicCoreHudElement<?> element :
                 List.of(new FoodHud(), new EntityHud(), new ProjectileHud())) {
-            final int gap = font.width(" ") * (NumberLines.EDGE_GAP_SPACES - 1);
-            int widest = 0;
-            final List<Integer> ends = new ArrayList<>();
+            if (!element.getElementConfig().getCoreSettings().enabled) {
+                continue;
+            }
             for (Component line : element.getLines()) {
                 final String text = plain(line);
                 if (COUNT.matcher(text).matches()) {
-                    ends.add(font.width(line));
-                    widest = Math.max(widest, font.width(text) + gap);
-                } else {
-                    widest = Math.max(widest, font.width(line));
+                    widths.add(font.width(line));
+                    if (font.width(line) < font.width(text) + gap) {
+                        this.faults.add("%s: no space in \"%s\"".formatted(where, text));
+                    }
                 }
             }
-            final int edge = widest;
-            if (!ends.stream().allMatch(end -> end == edge)) {
-                this.faults.add(
-                        "%s: the counts of %s end at %s in a box %d wide"
-                                .formatted(
-                                        where,
-                                        element.getElementConfig().getCoreSettings().elementName,
-                                        ends,
-                                        edge));
+        }
+        if (widths.size() > 1) {
+            this.faults.add("%s: the lists are %s wide".formatted(where, widths));
+        }
+    }
+
+    /** What the game draws itself: effects, boss bars and a full scoreboard, then all of them. */
+    private void checkVanillaHud(
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String picture,
+            final String where) {
+        final var effects =
+                context.computeOnClient(
+                        _ ->
+                                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                                        .statusEffectHudConfig);
+        final boolean hides = effects.hideVanillaStatusEffects;
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = false);
+        commands.accept("effect clear @a");
+        commands.accept("effect give @a minecraft:speed infinite 1");
+        commands.accept("effect give @a minecraft:luck infinite");
+        commands.accept("effect give @a minecraft:unluck infinite");
+        this.checkClear(context, where + " with effects", 0, false);
+        for (int i = 0; i < BOSSES; i++) {
+            commands.accept("bossbar add layout:" + i + " \"Boss\"");
+            commands.accept("bossbar set layout:" + i + " players @a");
+            if (i == 0) {
+                this.checkClear(context, where + " with a boss bar", 1, false);
             }
         }
+        this.checkClear(context, where + " with boss bars", BOSSES, false);
+        commands.accept("scoreboard objectives add layout dummy \"Scores\"");
+        for (int i = 0; i < SCORES; i++) {
+            commands.accept("scoreboard players set Player_" + (char) ('A' + i) + " layout 100");
+        }
+        commands.accept("scoreboard objectives setdisplay sidebar layout");
+        this.checkClear(context, where + " with everything", BOSSES, true);
+        context.takeScreenshot(picture + "-vanilla-hud");
+        for (int i = 0; i < BOSSES; i++) {
+            commands.accept("bossbar remove layout:" + i);
+        }
+        this.checkClear(context, where + " with a scoreboard", 0, true);
+        commands.accept("scoreboard objectives remove layout");
+        context.runOnClient(_ -> effects.hideVanillaStatusEffects = hides);
+        context.waitTicks(SETTLE_TICKS);
+    }
+
+    private void checkClear(
+            final ClientGameTestContext context,
+            final String where,
+            final int bosses,
+            final boolean hasScoreboard) {
+        context.waitTicks(SETTLE_TICKS);
+        final List<Box> settled = context.computeOnClient(_ -> contents(1));
+        context.waitTicks(3);
+        context.runOnClient(
+                client -> {
+                    final List<Box> boxes = contents(1);
+                    if (!boxes.equals(settled)) {
+                        this.faults.add(
+                                "%s: the elements keep moving, from %s to %s"
+                                        .formatted(where, settled, boxes));
+                    }
+                    // the crosshair's own elements keep their place when one is pushed there
+                    boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
+                    boxes.addAll(vanillaBoxes(client, bosses, hasScoreboard));
+                    this.checkOverlaps(where, boxes);
+                });
+    }
+
+    // Hud.java:491-515 and 680-722, BossHealthOverlay.java:57-76 (26.3)
+    private static List<Box> vanillaBoxes(
+            final Minecraft client, final int bosses, final boolean hasScoreboard) {
+        final int width = HudRenderer.getScaledWidth();
+        final int height = HudRenderer.getScaledHeight();
+        final List<Box> boxes = new ArrayList<>();
+        boxes.add(new Box("the good effects", width - 50, 1, width - 1, 25));
+        boxes.add(new Box("the bad effect", width - 25, 27, width - 1, 51));
+        if (bosses > 0) {
+            boxes.add(
+                    new Box(
+                            "the boss bars",
+                            width / 2 - 91,
+                            3,
+                            width / 2 + 91,
+                            17 + 19 * (bosses - 1)));
+        }
+        if (hasScoreboard) {
+            final int rows = SCORES * 9;
+            final int bottom = height / 2 + rows / 3;
+            boxes.add(
+                    new Box(
+                            "the scoreboard",
+                            width - client.font.width("Player_A: 100") - 5,
+                            bottom - rows - 10,
+                            width - 1,
+                            bottom));
+        }
+        return boxes;
     }
 
     private void checkPosition(final String where) {
@@ -643,33 +769,33 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The Network HUD is drawn below the Performance HUD, and one key press moves it one unit. */
+    /** Status effects are drawn below the Performance HUD, and one key press moves them one unit. */
     private void checkNudge(final ClientGameTestContext context) {
         context.setScreen(HudElementEditor::new);
         context.waitTicks(3);
         final int[] tops = new int[5];
-        final CoreSettings network =
+        final CoreSettings effects =
                 context.computeOnClient(
                         _ ->
                                 io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
-                                        .networkHudConfig
+                                        .statusEffectHudConfig
                                         .coreSettings);
-        final int configured = context.computeOnClient(_ -> network.y);
+        final int configured = context.computeOnClient(_ -> effects.y);
         context.runOnClient(
                 client -> {
-                    tops[0] = corners(network).top;
+                    tops[0] = corners(effects).top;
                     ((HudElementEditor) client.gui.screen()).selectedElementIndex =
-                            network.elementId;
+                            effects.elementId;
                 });
         for (int i = 1; i < tops.length; i++) {
             final int press = i;
             context.getInput().pressKey(i == 3 ? InputConstants.KEY_UP : InputConstants.KEY_DOWN);
             context.waitTicks(2);
-            context.runOnClient(_ -> tops[press] = corners(network).top);
+            context.runOnClient(_ -> tops[press] = corners(effects).top);
         }
         context.runOnClient(
                 client -> {
-                    network.y = configured;
+                    effects.y = configured;
                     ((HudElementEditor) client.gui.screen()).onClose();
                 });
         context.waitTicks(2);
@@ -680,35 +806,35 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 || tops[3] != start + 1
                 || tops[4] != start + 2) {
             this.faults.add(
-                    "The Network HUD, set to y %d, went to %s with down, down, up, down"
+                    "The Status Effect HUD, set to y %d, went to %s with down, down, up, down"
                             .formatted(configured, Arrays.toString(tops)));
         }
-        this.checkNudgeAgainstNeighbour(context, network, configured);
+        this.checkNudgeAgainstNeighbour(context, effects, configured);
     }
 
     private void checkNudgeAgainstNeighbour(
-            final ClientGameTestContext context, final CoreSettings network, final int configured) {
+            final ClientGameTestContext context, final CoreSettings effects, final int configured) {
         context.setScreen(HudElementEditor::new);
         context.waitTicks(3);
         context.runOnClient(
                 client ->
                         ((HudElementEditor) client.gui.screen()).selectedElementIndex =
-                                network.elementId);
-        final int start = context.computeOnClient(_ -> corners(network).top);
+                                effects.elementId);
+        final int start = context.computeOnClient(_ -> corners(effects).top);
         for (int key :
                 new int[] {InputConstants.KEY_UP, InputConstants.KEY_UP, InputConstants.KEY_DOWN}) {
             context.getInput().pressKey(key);
             context.waitTicks(2);
         }
-        final int end = context.computeOnClient(_ -> corners(network).top);
+        final int end = context.computeOnClient(_ -> corners(effects).top);
         context.runOnClient(
                 client -> {
-                    network.y = configured;
+                    effects.y = configured;
                     ((HudElementEditor) client.gui.screen()).onClose();
                 });
         if (end != start + 1) {
             this.faults.add(
-                    "The Network HUD went from %d to %d with up, up, down against its neighbour"
+                    "The Status Effect HUD went from %d to %d with up, up, down against its neighbour"
                             .formatted(start, end));
         }
     }
@@ -787,7 +913,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static boolean isLeftOutWhenLow(final String name) {
         final int height = HudRenderer.getScaledHeight();
         return switch (name) {
-            case "Motion HUD", "Item Log HUD" -> height < HELP_FITS_HEIGHT;
+            case "Motion HUD", "Item Log HUD" -> height <= HELP_FITS_HEIGHT;
             case "Entity HUD" -> height < ROOMY_HEIGHT;
             default -> false;
         };

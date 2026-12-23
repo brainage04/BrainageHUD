@@ -15,6 +15,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 public final class InventoryCounter {
+    private static final String WIDEST_COUNT = "999";
+
     private InventoryCounter() {}
 
     public record Count(int total, List<Integer> perSlot) {
@@ -76,11 +78,17 @@ public final class InventoryCounter {
             final String label,
             final Count count,
             final boolean showSlots) {
-        final String total = Integer.toString(count.total());
-        lines.line("counts")
+        final int total = count.total();
+        addLine(lines, label, total)
+                .text(format(count, showSlots).substring(Integer.toString(total).length()));
+    }
+
+    /** A count with room for a few hundred, so that a list keeps its width when one changes. */
+    public static NumberLines.Line addLine(
+            final NumberLines lines, final String label, final int total) {
+        return lines.line("counts")
                 .label(label + ": ")
-                .value(total)
-                .text(format(count, showSlots).substring(total.length()));
+                .value(Integer.toString(total), WIDEST_COUNT);
     }
 
     static String format(final Count count, final boolean showSlots) {

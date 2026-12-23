@@ -5,8 +5,7 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 ## Features
 
 - **Position HUD**: block and chunk positions, C and E counters, direction (including +/- X/Z), rotation (wrapped or unwrapped/true, always or when holding certain items), light levels, biome
-- **Network HUD**: ping + TPS (green/yellow/red for good/meh/bad)
-- **Performance HUD**: FPS, RAM + CPU usage, GPU usage + frame times
+- **Performance HUD**: ping and TPS (green/yellow/red for good/meh/bad), FPS, RAM + CPU usage, GPU usage + frame times
 - **Date/Time HUD**: date, time (12/24 hour), timezone
 - **Motion HUD**: X/Y/Z speed, horizontal speed in blocks per second/tick
 - **Entity HUD**: entities loaded (grouped into creatures, water creatures, ambient mobs, monsters, others)
@@ -69,8 +68,8 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Backdrop Opacity**
 - **Padding**
 - **Max Width**
-- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Motion and Toggle Sprint HUDs, and Global for the others
-- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Center for the Reach and Fishing HUDs, and Global (Edges) for the others
+- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion and Toggle Sprint HUDs, and Global for the others
+- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together, and Automatic does so on the side of the screen that the element is on. The default is Edges for the Position, Food, Entity, Projectile, Motion, Toggle Sprint, Armour Info and Item Log HUDs, and Global (Automatic) for the others
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 
@@ -93,26 +92,20 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 </details>
 
 <details>
-<summary>Network HUD</summary>
+<summary>Performance HUD</summary>
 
 - **Colour Values**
 - **Ping Intervals Tracked**
-- **Show Ping**
-- **Show TPS**
-- **TPS Decimal Places**
-- **TPS Intervals Tracked**: how many of the server's game time reports (sent about once a second) the TPS is averaged over
-- **Update Ping Tick Interval**
-
-</details>
-
-<details>
-<summary>Performance HUD</summary>
-
 - **Show CPU Usage**
 - **Show FPS**
 - **Show GPU Frame Time**
 - **Show GPU Usage**
+- **Show Ping**
 - **Show RAM Usage**
+- **Show TPS**
+- **TPS Decimal Places**
+- **TPS Intervals Tracked**: how many of the server's game time reports (sent about once a second) the TPS is averaged over
+- **Update Ping Tick Interval**
 
 </details>
 
@@ -268,7 +261,13 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 
 Dragging and nudging elements in the element editor is explained in [HudRendererLib's README](https://github.com/brainage04/HudRendererLib#commandskeybinds). The editor's Help button lists the controls.
 
-The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off. Food, status effects and entity groups that don't fit above the next element are counted, such as "+2 more". With every element on, a GUI less than 360 units high has no room for the Motion HUD and the item log, and one less than 270 units high has none for the Entity HUD.
+The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off.
+
+At their default places, the Food, Entity and Projectile HUDs are one stack of equally wide lists in the bottom right corner. A list that doesn't fit says how many lines it leaves out, such as "+2 more". A list that you move leaves the stack. The Armour Info HUD sits on the right of the hotbar until you move it.
+
+With every element on, a GUI up to 360 units high has no room for the Motion HUD and the item log, and one less than 270 units high has none for the Entity HUD.
+
+Elements make way for the game's status effects, boss bars and scoreboard, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 
 ## For Minecraft 1.8.9
 

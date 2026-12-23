@@ -7,7 +7,6 @@ import io.github.brainage04.brainagehud.config.hud.basic.EntityHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.FoodHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
-import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ProjectileHudConfig;
@@ -52,9 +51,6 @@ public class ModConfig implements ConfigData {
     public MotionHudConfig motionHudConfig = new MotionHudConfig();
 
     @ConfigEntry.Gui.CollapsibleObject
-    public NetworkHudConfig networkHudConfig = new NetworkHudConfig();
-
-    @ConfigEntry.Gui.CollapsibleObject
     public PerformanceHudConfig performanceHudConfig = new PerformanceHudConfig();
 
     @ConfigEntry.Gui.CollapsibleObject
@@ -88,23 +84,23 @@ public class ModConfig implements ConfigData {
         this.qualityOfLifeConfig.fullbright =
                 Math.clamp(this.qualityOfLifeConfig.fullbright, -1.0F, 1.0F);
 
-        this.networkHudConfig.updatePingTickInterval =
+        this.performanceHudConfig.updatePingTickInterval =
                 Math.clamp(
-                        this.networkHudConfig.updatePingTickInterval,
-                        ConfigDefaults.NETWORK_HUD_MIN_PING_TICK_INTERVAL,
-                        ConfigDefaults.NETWORK_HUD_MAX_PING_TICK_INTERVAL);
-        this.networkHudConfig.pingIntervalsTracked =
+                        this.performanceHudConfig.updatePingTickInterval,
+                        ConfigDefaults.PERFORMANCE_HUD_MIN_PING_TICK_INTERVAL,
+                        ConfigDefaults.PERFORMANCE_HUD_MAX_PING_TICK_INTERVAL);
+        this.performanceHudConfig.pingIntervalsTracked =
                 Math.clamp(
-                        this.networkHudConfig.pingIntervalsTracked,
-                        ConfigDefaults.NETWORK_HUD_MIN_PING_INTERVALS_TRACKED,
-                        ConfigDefaults.NETWORK_HUD_MAX_PING_INTERVALS_TRACKED);
-        this.networkHudConfig.tpsIntervalsTracked =
+                        this.performanceHudConfig.pingIntervalsTracked,
+                        ConfigDefaults.PERFORMANCE_HUD_MIN_PING_INTERVALS_TRACKED,
+                        ConfigDefaults.PERFORMANCE_HUD_MAX_PING_INTERVALS_TRACKED);
+        this.performanceHudConfig.tpsIntervalsTracked =
                 Math.clamp(
-                        this.networkHudConfig.tpsIntervalsTracked,
-                        ConfigDefaults.NETWORK_HUD_MIN_TPS_INTERVALS_TRACKED,
-                        ConfigDefaults.NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED);
-        this.networkHudConfig.tpsDecimalPlaces =
-                clampDecimalPlaces(this.networkHudConfig.tpsDecimalPlaces);
+                        this.performanceHudConfig.tpsIntervalsTracked,
+                        ConfigDefaults.PERFORMANCE_HUD_MIN_TPS_INTERVALS_TRACKED,
+                        ConfigDefaults.PERFORMANCE_HUD_MAX_TPS_INTERVALS_TRACKED);
+        this.performanceHudConfig.tpsDecimalPlaces =
+                clampDecimalPlaces(this.performanceHudConfig.tpsDecimalPlaces);
 
         this.positionHudConfig.positionDecimalPlaces =
                 clampDecimalPlaces(this.positionHudConfig.positionDecimalPlaces);

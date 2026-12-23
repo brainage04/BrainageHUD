@@ -4,9 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ProjectileHudConfig;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
-import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
-import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +15,17 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> {
+public class ProjectileHud implements IStackedHudElement<ProjectileHudConfig> {
     @Override
-    public TextList getLines() {
+    public HudStack.EnumMember member() {
+        return HudStack.EnumMember.PROJECTILES;
+    }
+
+    @Override
+    public NumberLines allLines() {
         final LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
-            return new TextList();
+            return new NumberLines(this.getElementConfig().coreSettings);
         }
 
         final ProjectileHudConfig config = this.getElementConfig();
@@ -49,7 +52,7 @@ public class ProjectileHud implements IBasicCoreHudElement<ProjectileHudConfig> 
         counts.forEach(
                 (label, count) ->
                         InventoryCounter.addLine(lines, label, count, config.showSlotCounts));
-        return lines.build();
+        return lines;
     }
 
     private static void add(

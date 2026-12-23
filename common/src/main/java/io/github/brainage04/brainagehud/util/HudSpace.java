@@ -28,7 +28,7 @@ public final class HudSpace {
     static final int ELEMENT_GAP = 4;
 
     /** Below this much room an element that wraps its text is better left out than squeezed. */
-    public static final int MIN_TEXT_WIDTH = 64;
+    public static final int MIN_TEXT_WIDTH = 60;
 
     /** Returned by {@code widthForLines} in {@link #fit} to stop without another rebuild. */
     public static final int STOP_FIT = -1;
@@ -245,11 +245,8 @@ public final class HudSpace {
         final ModConfig config = ConfigUtils.getConfig();
         final List<CoreSettings> yielding =
                 List.of(
-                        config.armourInfoHudConfig.coreSettings,
-                        config.networkHudConfig.coreSettings,
+                        config.performanceHudConfig.coreSettings,
                         config.statusEffectHudConfig.coreSettings,
-                        config.foodHudConfig.coreSettings,
-                        config.entityHudConfig.coreSettings,
                         config.motionHudConfig.coreSettings,
                         config.itemLogHudConfig.coreSettings);
         final int rank = yielding.indexOf(coreSettings);
@@ -294,15 +291,24 @@ public final class HudSpace {
                 : freeTop - top;
     }
 
+    /** How far below its setting an element is drawn, or above it when that is negative. */
     public static int drawnShift(final CoreSettingsElement element) {
         final CoreSettings coreSettings = element.coreSettings;
-        if (!isAnchoredToTop(coreSettings.elementAnchor)
-                || element.corners.right <= element.corners.left) {
+        final ElementCorners corners = element.corners;
+        if (corners.right <= corners.left) {
             return 0;
         }
-        final int top =
-                HudRenderer.getPosY(coreSettings, 0) - HudRendererLib.getPadding(coreSettings) * 2;
-        return Math.max(0, element.corners.top - top);
+        return switch (coreSettings.elementAnchor) {
+            case TOP_LEFT, TOP, TOP_RIGHT -> {
+                final int top =
+                        HudRenderer.getPosY(coreSettings, 0)
+                                - HudRendererLib.getPadding(coreSettings) * 2;
+                yield Math.max(0, corners.top - top);
+            }
+            case BOTTOM_LEFT, BOTTOM, BOTTOM_RIGHT ->
+                    corners.bottom - HudRenderer.getScaledHeight() - coreSettings.y;
+            default -> 0;
+        };
     }
 
     /**
@@ -430,10 +436,30 @@ public final class HudSpace {
         if (all.size() <= fitting) {
             return all;
         }
-        final int shown = fitting - 1;
-        lines.truncate(shown);
-        lines.line("left out").text(leftOut(all.size() - shown));
+        shorten(lines, fitting);
         return lines.build();
+    }
+
+    /** Leaves {@code lineCount} lines, of which the last says how many are left out. */
+    public static void shorten(final NumberLines lines, final int lineCount) {
+        final int leftOut = lines.size() - lineCount + 1;
+        if (leftOut > 1) {
+            lines.truncate(lineCount - 1);
+            lines.line("left out").text(leftOut(leftOut));
+        }
+    }
+
+    public static ElementCorners corners(final CoreSettings coreSettings) {
+        final CoreSettingsElement element =
+                HudElementEditor.CORE_SETTINGS_ELEMENTS.get(coreSettings.elementId);
+        return element == null ? null : element.corners;
+    }
+
+    /** The height of the box around {@code lineCount} lines. */
+    public static int boxHeight(final CoreSettings coreSettings, final int lineCount) {
+        final int padding = HudRendererLib.getPadding(coreSettings);
+        return padding * 2
+                + panelHeight(Minecraft.getInstance().font.lineHeight, padding, lineCount);
     }
 
     public static Component leftOut(final int count) {

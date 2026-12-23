@@ -32,11 +32,12 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
 
     private static final int WIDEST_COORDINATE = -99_999;
     private static final int WIDEST_TRUE_YAW = -9999;
+    private static final String WIDEST_DIRECTION = "NW (-X, -Z) ";
     private static final String WIDEST_SECTIONS = "9999";
 
     // LevelExtractor.java:619-632 and 635-639 (26.3)
     static final Pattern SECTION_STATISTICS =
-            Pattern.compile("C: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+)(?<culling>.*?) ?D: .*");
+            Pattern.compile("C: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+).* ?D: .*");
     private static final Pattern ENTITY_STATISTICS =
             Pattern.compile("E: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+), SD: (?<simulation>.*)");
 
@@ -193,8 +194,7 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                     .label("C: ")
                     .value(counts.group("rendered"), WIDEST_SECTIONS)
                     .text("/")
-                    .value(counts.group("total"), WIDEST_SECTIONS)
-                    .text(counts.group("culling"));
+                    .value(counts.group("total"), WIDEST_SECTIONS);
         }
     }
 
@@ -203,21 +203,20 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final PositionHudConfig config = this.getElementConfig();
         final int places = config.rotationDecimalPlaces;
         final float yaw = Mth.wrapDegrees(entity.getYRot());
-        lines.line("facing").label("Facing: ").text(getYawString(yaw));
+        final NumberLines.Line line = lines.line("direction");
         if (!config.showRotation
                 || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
+            line.text(getYawString(yaw));
             return;
         }
-        final NumberLines.Line line =
-                lines.line("rotation")
-                        .label("Rotation: ")
-                        .value(
-                                roundDecimalPlaces(yaw, places),
-                                roundDecimalPlaces(-HALF_TURN_DEGREES, places))
-                        .text(" / ")
-                        .value(
-                                roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
-                                roundDecimalPlaces(-QUARTER_TURN_DEGREES, places));
+        line.label(getYawString(yaw) + " ", WIDEST_DIRECTION)
+                .value(
+                        roundDecimalPlaces(yaw, places),
+                        roundDecimalPlaces(-HALF_TURN_DEGREES, places))
+                .text(" / ")
+                .value(
+                        roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
+                        roundDecimalPlaces(-QUARTER_TURN_DEGREES, places));
         // the stored yaw keeps winding past ±180 as the player turns
         final float trueYaw = entity.getYRot();
         if (config.showTrueYaw && (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES)) {

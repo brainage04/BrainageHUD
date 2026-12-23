@@ -89,13 +89,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final float scale = config.scalePercent / (float) PERCENT;
 
-        final TextList texts = texts(coreSettings, log, preview, shownRows);
-        int textWidth = 0;
-        for (Component text : texts) {
-            textWidth = Math.max(textWidth, font.width(text));
-        }
-        final int contentWidth = TEXT_OFFSET + textWidth;
-        final int scaledWidth = (int) Math.ceil(contentWidth * scale);
+        TextList texts = texts(coreSettings, log, preview, shownRows);
+        int scaledWidth = scaledWidth(texts, font, scale);
         int shiftDown = 0;
         if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
             HudSpace.collectObstacles(coreSettings, this.neighbours);
@@ -127,6 +122,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             if (shownRows == 0) {
                 this.renderNothing(drawContext);
                 return;
+            }
+            if (shownRows < texts.size()) {
+                texts = texts(coreSettings, log, preview, shownRows);
+                scaledWidth = scaledWidth(texts, font, scale);
             }
         }
 
@@ -160,7 +159,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     font,
                     text,
                     HudRenderer.alignContentX(
-                            coreSettings, TEXT_OFFSET, textWidth, font.width(text)),
+                            coreSettings,
+                            TEXT_OFFSET,
+                            widestText(texts, font),
+                            font.width(text)),
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
                     textShadows);
@@ -174,6 +176,18 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                 drawContext,
                 NO_LINES,
                 this.getElementConfig().coreSettings);
+    }
+
+    private static int widestText(final TextList texts, final Font font) {
+        int width = 0;
+        for (Component text : texts) {
+            width = Math.max(width, font.width(text));
+        }
+        return width;
+    }
+
+    private static int scaledWidth(final TextList texts, final Font font, final float scale) {
+        return (int) Math.ceil((TEXT_OFFSET + widestText(texts, font)) * scale);
     }
 
     private static int scaledHeight(final int rows, final int elementPadding, final float scale) {

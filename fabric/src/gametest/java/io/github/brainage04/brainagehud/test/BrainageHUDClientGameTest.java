@@ -8,7 +8,7 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModTooltipEvents;
 import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.hud.FoodHud;
-import io.github.brainage04.brainagehud.hud.NetworkHud;
+import io.github.brainage04.brainagehud.hud.PerformanceHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
@@ -143,7 +143,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         context.waitTicks(60);
                         // the dedicated server has reported its game time every second for several
                         // seconds by now
-                        context.runOnClient(client -> assertNetworkHudShowsServerTps());
+                        context.runOnClient(client -> assertPerformanceHudShowsServerTps());
 
                         ClientGameTestRecorder.showStep(
                                 context,
@@ -198,7 +198,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             "Status Effect",
                                             new StatusEffectHud().getLines(),
                                             List.of("Speed II: 1:23", "Regeneration: Infinite"));
-                                    assertTopRightShift(0);
                                 });
                         System.out.println(
                                 "[STDOUT]: Status Effect HUD screenshot: "
@@ -234,9 +233,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                     .statusEffectHudConfig
                                                     .hideVanillaStatusEffects =
                                             false;
-                                    assertTopRightShift(
-                                            libraryConfig()
-                                                    .adjustTopRightElementsWithStatusEffectsAmount);
                                 });
                         context.waitTicks(40);
                         System.out.println(
@@ -245,7 +241,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         context.runOnClient(
                                 client -> {
                                     libraryConfig().showVanillaStatusEffects = false;
-                                    assertTopRightShift(0);
                                 });
                         context.waitTicks(40);
                         System.out.println(
@@ -1134,7 +1129,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             config.positionHudConfig.showDirection = true;
             config.positionHudConfig.showRotation = true;
             config.performanceHudConfig.coreSettings.enabled = true;
-            config.networkHudConfig.coreSettings.enabled = true;
             config.reachHudConfig.coreSettings.enabled = true;
             config.toggleSprintHudConfig.coreSettings.enabled = true;
             config.armourInfoHudConfig.coreSettings.enabled = true;
@@ -1202,7 +1196,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         private final boolean showDirection;
         private final boolean showRotation;
         private final boolean performanceEnabled;
-        private final boolean networkEnabled;
         private final boolean reachEnabled;
         private final boolean toggleSprintEnabled;
         private final boolean armourInfoEnabled;
@@ -1244,7 +1237,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             this.showDirection = config.positionHudConfig.showDirection;
             this.showRotation = config.positionHudConfig.showRotation;
             this.performanceEnabled = config.performanceHudConfig.coreSettings.enabled;
-            this.networkEnabled = config.networkHudConfig.coreSettings.enabled;
             this.reachEnabled = config.reachHudConfig.coreSettings.enabled;
             this.toggleSprintEnabled = config.toggleSprintHudConfig.coreSettings.enabled;
             this.armourInfoEnabled = config.armourInfoHudConfig.coreSettings.enabled;
@@ -1280,7 +1272,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             this.config.positionHudConfig.showDirection = this.showDirection;
             this.config.positionHudConfig.showRotation = this.showRotation;
             this.config.performanceHudConfig.coreSettings.enabled = this.performanceEnabled;
-            this.config.networkHudConfig.coreSettings.enabled = this.networkEnabled;
             this.config.reachHudConfig.coreSettings.enabled = this.reachEnabled;
             this.config.toggleSprintHudConfig.coreSettings.enabled = this.toggleSprintEnabled;
             this.config.armourInfoHudConfig.coreSettings.enabled = this.armourInfoEnabled;
@@ -1494,28 +1485,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         return io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig();
     }
 
-    private static void assertTopRightShift(final int expectedShift) {
-        final CoreSettings keystrokes = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
-        final int unshifted = keystrokes.y + HudRenderer.getYOffset(keystrokes, 0);
-        final int shift = HudRenderer.getPosY(keystrokes, 0) - unshifted;
-        if (shift != expectedShift) {
-            throw new AssertionError(
-                    "Expected top-right elements to be shifted down by "
-                            + expectedShift
-                            + " with Show Vanilla Status Effects "
-                            + (libraryConfig().showVanillaStatusEffects ? "on" : "off")
-                            + " and the Status Effect HUD's Hide Vanilla Status Effects "
-                            + (ConfigUtils.getConfig()
-                                            .statusEffectHudConfig
-                                            .hideVanillaStatusEffects
-                                    ? "on"
-                                    : "off")
-                            + ", but they are shifted by "
-                            + shift
-                            + ".");
-        }
-    }
-
     private static void assertFishingHudLines(final List<String> expected) {
         final List<String> lines = words(new FishingHud().getLines());
         if (!lines.equals(expected)) {
@@ -1528,7 +1497,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         final List<String> lines = words(new PositionHud().getLines());
         final boolean hasPosition = lines.stream().anyMatch(line -> line.startsWith("X: 12.5"));
         final boolean hasCCounter = lines.stream().anyMatch(line -> line.startsWith("C: "));
-        final boolean facesSouth = lines.stream().anyMatch(line -> line.equals("Facing: S (+Z)"));
+        final boolean facesSouth = lines.stream().anyMatch(line -> line.startsWith("S (+Z)"));
 
         if (!hasPosition || !hasCCounter || !facesSouth) {
             throw new AssertionError(
@@ -1538,8 +1507,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void assertNetworkHudShowsServerTps() {
-        final List<String> lines = words(new NetworkHud().getLines());
+    private static void assertPerformanceHudShowsServerTps() {
+        final List<String> lines = words(new PerformanceHud().getLines());
         final String tpsLine =
                 lines.stream()
                         .filter(line -> line.startsWith("TPS: "))
@@ -1547,7 +1516,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         .orElseThrow(
                                 () ->
                                         new AssertionError(
-                                                "Expected Network HUD to show TPS, but got "
+                                                "Expected Performance HUD to show TPS, but got "
                                                         + lines
                                                         + "."));
         final double tps;
