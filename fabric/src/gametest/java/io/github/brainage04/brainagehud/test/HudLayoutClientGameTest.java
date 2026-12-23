@@ -116,6 +116,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final Pattern SECTIONS = Pattern.compile("C: *(\\p{Nd}+)/ *(\\p{Nd}+).*");
     private static final Pattern MOTION =
             Pattern.compile("[\\w ]+: *-?[\\d.,]+ m/s \\( *-?[\\d.,]+ m/tick\\)");
+    /** Enough for a second digit in the Entity HUD and the E counter. */
+    private static final int SPAWNED_ENTITIES = 10;
+
     private static final Pattern LEFT_OUT = Pattern.compile("\\+(\\d+) more");
 
     /** All entities, then the five groups. */
@@ -304,6 +307,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
         CROWD_EFFECTS.forEach(effect -> commands.accept("effect give @a " + effect + " 600"));
         CROWD_ITEMS.forEach(item -> commands.accept("give @a " + item + " 3"));
+        for (int i = 0; i < SPAWNED_ENTITIES; i++) {
+            commands.accept("execute at @p run summon minecraft:armor_stand ~ ~ ~-5");
+        }
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot(picture + "-crowded");
         context.runOnClient(
@@ -314,6 +320,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     this.checkLeftOut(where);
                 });
         this.checkTextOnTheRight(context, picture, where);
+        commands.accept("kill @e[type=minecraft:armor_stand]");
         this.checkReach(context, commands, where);
         this.checkAllOptions(context, picture, where);
         commands.accept("effect clear @a");
@@ -386,7 +393,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         config.foodHudConfig.showSlotCounts = on;
     }
 
-    /** The rows a list shows and the ones its last line counts add up to all of them. */
     private void checkLeftOut(final String where) {
         final int foods =
                 InventoryCounter.countBy(

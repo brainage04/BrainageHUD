@@ -89,7 +89,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
             final String unit) {
         final NumberLines.Line line = lines.line(MEASUREMENTS).text(label);
         if (value == null) {
-            line.value(NumberLines.MISSING, widest + unit);
+            line.value(NumberLines.MISSING, widest);
         } else {
             line.value(value, widest).text(unit);
         }
