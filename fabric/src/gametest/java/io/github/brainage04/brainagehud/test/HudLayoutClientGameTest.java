@@ -158,7 +158,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int FISHING_LINES = 3;
     private static final float LOOK_AT_FEET = 60;
-    private static final int BOSSES = 2;
+    private static final int BOSSES = 4;
+
+    /** With more of them, a small screen may have no level place for the date beside the keys. */
+    private static final int USUAL_BOSSES = 2;
+
     private static final int SCORES = 15;
 
     private static final String ARMOUR = "Armour Info HUD";
@@ -674,8 +678,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         for (int i = 0; i < BOSSES; i++) {
             commands.accept("bossbar add layout:" + i + " \"Boss\"");
             commands.accept("bossbar set layout:" + i + " players @a");
-            if (i == 0) {
-                this.checkClear(context, where + " with a boss bar", 1, false);
+            if (i < USUAL_BOSSES) {
+                this.checkClear(
+                        context, "%s with %d boss bars".formatted(where, i + 1), i + 1, false);
             }
         }
         this.checkClear(context, where + " with boss bars", BOSSES, false);
@@ -724,10 +729,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                         .formatted(where, settled, boxes));
                     }
                     if (boxes.stream().noneMatch(box -> box.name.equals("Status Effect HUD"))
-                            && bosses < BOSSES) {
+                            && bosses < USUAL_BOSSES) {
                         this.faults.add(where + ": the status effects are gone");
                     }
-                    this.checkPlacement(where);
+                    this.checkPlacement(where, bosses <= USUAL_BOSSES);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
@@ -745,7 +750,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     /** The lists stay or are left out in their order, and the keys and the date stay level. */
-    private void checkPlacement(final String where) {
+    private void checkPlacement(final String where, final boolean isUsual) {
         final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         final CoreSettings entities = config.entityHudConfig.coreSettings;
         final CoreSettings food = config.foodHudConfig.coreSettings;
@@ -762,7 +767,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
         final boolean isOneGone = keys.hasNoRoom || date.hasNoRoom;
-        if (isOneGone ? !where.startsWith(EVERY_ELEMENT) : keys.shiftY != date.shiftY) {
+        if (isOneGone ? isUsual && !where.startsWith(EVERY_ELEMENT) : keys.shiftY != date.shiftY) {
             this.faults.add(
                     "%s: the keys are %d down and the date %d, or one is gone"
                             .formatted(where, keys.shiftY, date.shiftY));
