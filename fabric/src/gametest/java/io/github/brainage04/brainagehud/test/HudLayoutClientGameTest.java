@@ -123,6 +123,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** They only show something while the player looks at a target or fishes. */
     private static final Set<String> SOMETIMES_EMPTY = Set.of("Reach HUD", "Fishing HUD");
 
+    /** Number Spacing is off for these, so a frame rate from 9 to 10 widens them. */
+    private static final Set<String> WIDTH_FOLLOWS_NUMBERS =
+            Set.of("Performance HUD", "Network HUD");
+
     /** Longer than the item log takes to see the inventory settle. */
     private static final int SETTLE_TICKS = 15;
 
@@ -723,21 +727,28 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("bossbar set layout:" + index + " players @a");
     }
 
+    private static List<Box> steadyContents() {
+        final List<Box> boxes = contents(1);
+        boxes.removeIf(box -> WIDTH_FOLLOWS_NUMBERS.contains(box.name));
+        return boxes;
+    }
+
     private void checkClear(
             final ClientGameTestContext context,
             final String where,
             final int bosses,
             final boolean hasScoreboard) {
         context.waitTicks(SETTLE_TICKS);
-        final List<Box> settled = context.computeOnClient(_ -> contents(1));
+        final List<Box> settled = context.computeOnClient(_ -> steadyContents());
         context.waitTicks(3);
         context.runOnClient(
                 client -> {
                     final List<Box> boxes = contents(1);
-                    if (!boxes.equals(settled)) {
+                    final List<Box> steady = steadyContents();
+                    if (!steady.equals(settled)) {
                         this.faults.add(
                                 "%s: the elements keep moving, from %s to %s"
-                                        .formatted(where, settled, boxes));
+                                        .formatted(where, settled, steady));
                     }
                     if (boxes.stream().noneMatch(box -> box.name.equals("Status Effect HUD"))
                             && bosses < USUAL_BOSSES) {
