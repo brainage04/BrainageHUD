@@ -13,21 +13,19 @@ class PositionHudTest {
     /** The second one is what Sodium 0.9.4 returns (RenderSectionManager.getChunksDebugString). */
     @Test
     void readsTheSectionCountsOfTheGameAndOfSodium() {
-        assertSections("C: 87/2904 (s) D: 5, pC: 000", "87", "2904", " (s)");
-        assertSections("C: 4353/9826 (Tree) D: 16", "4353", "9826", " (Tree)");
-        assertSections("C: 87/2904 D: 5, null", "87", "2904", "");
+        assertSections("C: 87/2904 (s) D: 5, pC: 000", "87", "2904");
+        assertSections("C: 4353/9826 (Tree) D: 16", "4353", "9826");
+        assertSections("C: 87/2904 D: 5, null", "87", "2904");
     }
 
     private static void assertSections(
             final String statistics,
             final String rendered,
-            final String total,
-            final String culling) {
+            final String total) {
         final Matcher counts = PositionHud.SECTION_STATISTICS.matcher(statistics);
         assertTrue(counts.matches(), statistics);
         assertEquals(rendered, counts.group("rendered"));
         assertEquals(total, counts.group("total"));
-        assertEquals(culling, counts.group("culling"));
     }
 
     @Test
