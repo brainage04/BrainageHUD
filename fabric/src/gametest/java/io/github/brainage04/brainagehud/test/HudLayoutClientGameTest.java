@@ -145,6 +145,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final float LOOK_AT_FEET = 60;
     private static final int BOSSES = 4;
     private static final int SCORES = 15;
+
     /** From this GUI width on, the armour row and the lists fit beside each other. */
     private static final int WIDE_ENOUGH_FOR_ARMOUR = 640;
 

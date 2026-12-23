@@ -160,7 +160,7 @@ final class HudStack {
                 top -= HudRendererLib.getPadding(keystrokes) * 2 - padding;
             }
         }
-        return bottom - Math.max(top, vanilla);
+        return Math.max(0, bottom - Math.max(top, vanilla));
     }
 
     private static boolean isLow(final ElementCorners corners) {

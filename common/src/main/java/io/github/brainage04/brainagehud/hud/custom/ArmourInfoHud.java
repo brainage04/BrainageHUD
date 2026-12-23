@@ -193,7 +193,8 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         int shiftY = 0;
         if (isBesideHotbar(settings)) {
             final int padding = HudRendererLib.getPadding(settings) * 2;
-            final int lastLeft = HudRenderer.getScaledWidth() - screenMargin() - width - padding * 2;
+            final int lastLeft =
+                    HudRenderer.getScaledWidth() - screenMargin() - width - padding * 2;
             final int left = Math.min(besideHotbar(), lastLeft);
             // a list that is too wide for the place beside the hotbar goes above it
             shiftY = left < besideHotbar() ? -HudSpace.BARS_HEIGHT : 0;
