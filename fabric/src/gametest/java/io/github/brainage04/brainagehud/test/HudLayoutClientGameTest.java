@@ -644,6 +644,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 "%s: the elements keep moving, from %s to %s"
                                         .formatted(where, settled, boxes));
                     }
+                    if (boxes.stream().noneMatch(box -> box.name.equals("Status Effect HUD"))
+                            && bosses < BOSSES) {
+                        this.faults.add(where + ": the status effects are gone");
+                    }
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     for (Box vanilla : vanillaBoxes(client, bosses, hasScoreboard)) {
