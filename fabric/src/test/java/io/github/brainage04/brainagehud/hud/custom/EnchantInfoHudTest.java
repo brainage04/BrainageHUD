@@ -429,6 +429,28 @@ class EnchantInfoHudTest {
     }
 
     @Test
+    void theCountOfALongMissingListWrapsToANarrowWidth() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = true;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+        final int fiveChars = 5 * MONOSPACE_WIDTH;
+
+        final List<String> lines =
+                rendered(
+                        lines(
+                                TestEnchantments.crowdedRegistry(CROWDED_COUNT),
+                                new ItemStack(Items.COPPER_SWORD),
+                                config,
+                                List.of(),
+                                fiveChars));
+
+        assertEquals(EnchantInfoHud.MAX_MISSING_LINES, lines.size());
+        assertTrue(lines.stream().allMatch(line -> line.length() <= 5), lines.toString());
+        assertEquals("more", lines.getLast());
+    }
+
+    @Test
     void configuredMaximumNarrowerThanTheMinimumTracksNeighbourRoomTransitions() {
         final EnchantInfoHud hud = new EnchantInfoHud();
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();

@@ -52,7 +52,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     private static final String NAME_SEPARATOR = " / ";
     private static final String WRAPPED_NAME_SEPARATOR = " /";
 
-    /** Holds every missing vanilla enchantment at the default width. Servers can add dozens. */
     static final int MAX_MISSING_LINES = 6;
 
     private static final int CONFIG_FLAG_SHOW_ITEM_NAME = 1;
@@ -491,7 +490,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         builder.finish();
     }
 
-    /** Adds the names that fit into {@link #MAX_MISSING_LINES}, and how many are left out. */
     private static void addMissing(
             final TextList lines,
             final Component prefix,
@@ -505,6 +503,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             return;
         }
 
+        final int total = groups.stream().mapToInt(List::size).sum();
+        final int nameLines = MAX_MISSING_LINES - countLines(total, maxLineWidth, measure).size();
         fitting = new TextList();
         final List<List<Component>> shown = new ArrayList<>();
         int leftOut = 0;
@@ -516,7 +516,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     names.add(name);
                     final TextList longer = new TextList();
                     addCompactLine(longer, prefix, shown, maxLineWidth, measure);
-                    if (longer.size() < MAX_MISSING_LINES) {
+                    if (longer.size() <= nameLines) {
                         fitting = longer;
                         continue;
                     }
@@ -525,7 +525,15 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             }
         }
         lines.addAll(fitting);
-        lines.add(HudSpace.leftOut(leftOut).copy().withStyle(ChatFormatting.GRAY));
+        lines.addAll(countLines(leftOut, maxLineWidth, measure));
+    }
+
+    private static TextList countLines(
+            final int count, final int maxLineWidth, final ToIntFunction<Component> measure) {
+        final TextList lines = new TextList();
+        final Component text = HudSpace.leftOut(count).copy().withStyle(ChatFormatting.GRAY);
+        addCompactLine(lines, Component.empty(), List.of(List.of(text)), maxLineWidth, measure);
+        return lines;
     }
 
     private static final class CompactLineBuilder {
