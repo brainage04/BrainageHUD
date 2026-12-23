@@ -220,7 +220,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <details>
 <summary>Enchant Info HUD</summary>
 
-- **Compact Mode**: on by default, the item's enchantments share one line with their levels (`Sharpness III, Unbreaking III`) and the missing enchantments share another (`Missing: Fire Aspect, Looting, Mending`) without maximum levels. A line wraps before it would reach another HUD element in the same band of the screen, or the element's Max Width override when that is narrower. Off, each enchantment and each missing choice gets its own line, with the maximum level after any enchantment below it
+- **Compact Mode**: on by default, the item's enchantments share one line with their levels (`Sharpness III, Unbreaking III`) and the missing enchantments share another (`Missing: Fire Aspect, Looting, Mending`) without maximum levels. A line wraps before it would reach another HUD element in the same band of the screen, or the element's Max Width override when that is narrower. A missing list of more than six lines ends with a count, such as "+24 more". Off, each enchantment and each missing choice gets its own line, with the maximum level after any enchantment below it
 - **Show Enchantments**
 - **Show Item Name**
 - **Show Max Levels**
