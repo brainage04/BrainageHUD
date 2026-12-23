@@ -59,9 +59,10 @@ public final class HudStack {
                     && settings.elementAnchor == EnumElementAnchor.BOTTOM_RIGHT;
         }
 
-        private void measure(final NumberLines lines) {
-            this.width = lines.size() == 0 ? 0 : lines.width();
-            this.lineCount = lines.size();
+        private void prepare(final IStackedHudElement<?> source) {
+            this.lines = source.allLines();
+            this.width = this.lines.size() == 0 ? 0 : this.lines.width();
+            this.lineCount = this.lines.size();
         }
 
         private int height() {
@@ -93,14 +94,19 @@ public final class HudStack {
     /** Every line of {@code element}, which the lowest list may have asked for already. */
     static NumberLines takeLines(final IStackedHudElement<?> element) {
         final EnumMember member = element.member();
-        final NumberLines prepared = member.lines;
+        if (!member.isStacked()) {
+            return element.allLines();
+        }
+        if (member.lines == null) {
+            member.prepare(element);
+        }
+        final NumberLines lines = member.lines;
         member.lines = null;
-        return prepared != null && member.isStacked() ? prepared : element.allLines();
+        return lines;
     }
 
-    /** Takes the size of a list, and says how many of its lines there is room for. */
-    static int shownLines(final EnumMember member, final NumberLines lines) {
-        member.measure(lines);
+    /** How many lines there is room for, of a list whose lines were just taken. */
+    static int shownLines(final EnumMember member) {
         if (isLowest(member)) {
             prepareAbove(member);
         }
@@ -121,8 +127,7 @@ public final class HudStack {
         for (int i = 0; i < member.ordinal(); i++) {
             final EnumMember other = EnumMember.ALL[i];
             if (other.isStacked()) {
-                other.lines = other.element.allLines();
-                other.measure(other.lines);
+                other.prepare(other.element);
             }
         }
     }

@@ -37,7 +37,7 @@ interface IStackedHudElement<T extends ICoreSettingsContainer> extends IBasicCor
         if (!this.member().isStacked()) {
             return HudSpace.linesAboveNext(this.getElementConfig().getCoreSettings(), lines);
         }
-        final int shown = HudStack.shownLines(this.member(), lines);
+        final int shown = HudStack.shownLines(this.member());
         if (shown == 0) {
             return new TextList();
         }
