@@ -123,7 +123,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** They only show something while the player looks at a target or fishes. */
     private static final Set<String> SOMETIMES_EMPTY = Set.of("Reach HUD", "Fishing HUD");
 
-    /** Number Spacing is off for these, so a frame rate from 9 to 10 widens them. */
+    /** On the left of the screen with Number Spacing off, so only their right edge may move. */
     private static final Set<String> WIDTH_FOLLOWS_NUMBERS =
             Set.of("Performance HUD", "Network HUD");
 
@@ -729,7 +729,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static List<Box> steadyContents() {
         final List<Box> boxes = contents(1);
-        boxes.removeIf(box -> WIDTH_FOLLOWS_NUMBERS.contains(box.name));
+        boxes.replaceAll(
+                box ->
+                        WIDTH_FOLLOWS_NUMBERS.contains(box.name)
+                                ? new Box(box.name, box.left, box.top, box.left, box.bottom)
+                                : box);
         return boxes;
     }
 
