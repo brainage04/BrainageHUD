@@ -440,7 +440,7 @@ class EnchantInfoHudTest {
                 rendered(
                         lines(
                                 TestEnchantments.crowdedRegistry(CROWDED_COUNT),
-                                new ItemStack(Items.COPPER_SWORD),
+                                new ItemStack(Items.DIAMOND_SWORD),
                                 config,
                                 List.of(),
                                 fiveChars));
