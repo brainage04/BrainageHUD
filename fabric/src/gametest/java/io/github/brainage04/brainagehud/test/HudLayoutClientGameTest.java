@@ -51,6 +51,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -136,6 +137,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** The lines of the Position HUD that take no more room than they need now. */
     private static final Pattern SELDOM_CHANGES = Pattern.compile("(E|Light): .*");
 
+    /** X, Y, Z, C and E are equally wide, and with usual coordinates no wider than this. */
+    private static final int VALUE_LINES = 5;
+
+    private static final int POSITION_WIDTH = 85;
+
     private static final Pattern AXIS = Pattern.compile("[XYZ]: .* \\[\\p{Nd}{2}]");
 
     /** Enough for the bobber to land. */
@@ -146,10 +152,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int BOSSES = 4;
     private static final int SCORES = 15;
 
-    /** From this GUI width on, the armour row and the lists fit beside each other. */
-    private static final int WIDE_ENOUGH_FOR_ARMOUR = 640;
+    private static final String ARMOUR = "Armour Info HUD";
 
-    private static final int LOWER_PADDING = 4;
+    // Hud.java:586 and 609-624 (26.3): the item of slot i, and what the game draws beside the
+    // hotbar
+    private static final int FIRST_ITEM = -88;
+    private static final int SLOT_WIDTH = 20;
+    private static final int SLOTS = 9;
+    private static final int ATTACK_INDICATOR_RIGHT = 115;
+
+    private static final int SHARED_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
 
@@ -287,6 +299,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                                 HudRenderer.getScaledWidth(),
                                                 HudRenderer.getScaledHeight()));
         final String picture = "hud-layout-" + where.replace(' ', '-').toLowerCase();
+        this.checkArmour(context, where);
         context.takeScreenshot(picture);
         context.runOnClient(
                 _ -> {
@@ -309,7 +322,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                                             box.left,
                                                             box.top,
                                                             box.right,
-                                                            box.bottom - LOWER_PADDING);
+                                                            box.bottom - SHARED_PADDING);
+                                            case ARMOUR ->
+                                                    new Box(
+                                                            box.name,
+                                                            box.left,
+                                                            box.top,
+                                                            box.right - SHARED_PADDING,
+                                                            box.bottom);
                                             default -> box;
                                         });
                         this.checkOverlaps(where + " with backdrops", boxes);
@@ -426,13 +446,46 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         return contents(1).stream().filter(box -> box.name.equals(name)).findFirst().orElse(null);
     }
 
+    /** One slot is free between the hotbar and the armour, two with the attack indicator there. */
+    private void checkArmour(final ClientGameTestContext context, final String where) {
+        this.checkFirstArmourSlot(context, where, SLOTS + 1);
+        context.runOnClient(
+                client -> client.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR));
+        this.checkFirstArmourSlot(context, where + " with the attack indicator", SLOTS + 2);
+        context.runOnClient(
+                client -> {
+                    final int middle = HudRenderer.getScaledWidth() / 2;
+                    if (content(ARMOUR).left < middle + ATTACK_INDICATOR_RIGHT) {
+                        this.faults.add(where + ": the armour covers the attack indicator");
+                    }
+                    client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR);
+                });
+        context.waitTicks(3);
+    }
+
+    private void checkFirstArmourSlot(
+            final ClientGameTestContext context, final String where, final int slot) {
+        context.waitTicks(3);
+        context.runOnClient(
+                _ -> {
+                    final int left =
+                            HudRenderer.getScaledWidth() / 2 + FIRST_ITEM + slot * SLOT_WIDTH;
+                    final Box armour = content(ARMOUR);
+                    if (armour.left != left) {
+                        this.faults.add("%s: %s must start at %d".formatted(where, armour, left));
+                    }
+                    this.checkOverlaps(where, contents(1));
+                });
+    }
+
     /** The element nearest to a corner of the screen is as far from one edge as from the other. */
     private void checkCorners(final String where) {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         final List<Box> boxes = contents(0);
-        // it is beside the hotbar, and the lists are above it where the screen is narrow
-        boxes.removeIf(box -> box.name.equals("Armour Info HUD"));
+        // it is beside the hotbar, and the lists are above it where they do not fit beside it
+        final Box armour = content(ARMOUR);
+        boxes.removeIf(box -> box.name.equals(ARMOUR));
         for (boolean right : new boolean[] {false, true}) {
             for (boolean bottom : new boolean[] {false, true}) {
                 final ToIntFunction<Box> side = box -> right ? width - box.right : box.left;
@@ -442,7 +495,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 boxes,
                                 Comparator.comparingInt(
                                         box -> side.applyAsInt(box) + end.applyAsInt(box)));
-                final boolean isAboveArmour = right && bottom && width < WIDE_ENOUGH_FOR_ARMOUR;
+                final boolean isAboveArmour = right && bottom && nearest.bottom <= armour.top;
                 if (!isAboveArmour && side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
                     this.faults.add(
                             "%s: %s is not equally far from both edges".formatted(where, nearest));
@@ -648,6 +701,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             && bosses < BOSSES) {
                         this.faults.add(where + ": the status effects are gone");
                     }
+                    this.checkPlacement(where);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     for (Box vanilla : vanillaBoxes(client, bosses, hasScoreboard)) {
@@ -659,6 +713,39 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                     this.checkOverlaps(where, boxes);
                 });
+    }
+
+    /** The lists stay or are left out in their order, and the keys and the date stay level. */
+    private void checkPlacement(final String where) {
+        final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
+        final CoreSettings entities = config.entityHudConfig.coreSettings;
+        final CoreSettings food = config.foodHudConfig.coreSettings;
+        final CoreSettings projectiles = config.projectileHudConfig.coreSettings;
+        if (food.hasNoRoom && entities.enabled && !entities.hasNoRoom && isDrawn(entities)
+                || projectiles.hasNoRoom && !food.hasNoRoom && isDrawn(food)) {
+            this.faults.add(where + ": the lists are left out in the wrong order");
+        }
+        for (CoreSettings list : List.of(entities, food, projectiles)) {
+            if (list.shiftX != 0 || list.shiftY != 0) {
+                this.faults.add("%s: %s left its corner".formatted(where, list.elementName));
+            }
+        }
+        final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
+        final CoreSettings date = config.dateTimeHudConfig.coreSettings;
+        if (isMoved(keys) && isMoved(date) && keys.shiftY != date.shiftY) {
+            this.faults.add(
+                    "%s: the keys are %d down and the date %d"
+                            .formatted(where, keys.shiftY, date.shiftY));
+        }
+    }
+
+    private static boolean isDrawn(final CoreSettings settings) {
+        final ElementCorners corners = corners(settings);
+        return corners.right > corners.left;
+    }
+
+    private static boolean isMoved(final CoreSettings settings) {
+        return !settings.hasNoRoom && (settings.shiftX != 0 || settings.shiftY != 0);
     }
 
     // Hud.java:491-515 and 680-722, BossHealthOverlay.java:57-76 (26.3)
@@ -701,6 +788,16 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 || Integer.parseInt(sections.getFirst().group(1))
                         > Integer.parseInt(sections.getFirst().group(2))) {
             this.faults.add("%s: the C counter is wrong in %s".formatted(where, lines));
+        }
+        final Font font = Minecraft.getInstance().font;
+        for (Component line : new PositionHud().getLines().subList(0, VALUE_LINES)) {
+            final String text = line.getString();
+            if (font.width(line) > POSITION_WIDTH
+                    || font.width(line) != font.width(new PositionHud().getLines().getFirst())
+                    || !text.endsWith(plain(line).substring(plain(line).length() - 1))) {
+                this.faults.add(
+                        "%s: \"%s\" does not end at the right edge".formatted(where, plain(line)));
+            }
         }
         if (lines.stream().filter(AXIS.asMatchPredicate()).count() != 3) {
             this.faults.add("%s: no two digits per chunk position in %s".formatted(where, lines));

@@ -153,8 +153,17 @@ final class HudStack {
         }
         final int left = right - widest - padding * 4;
         bottom = HudRenderer.getScaledHeight() + ConfigDefaults.LIST_STACK_DEFAULT_Y;
-        final ElementCorners armour = shown(getConfig().armourInfoHudConfig.coreSettings);
-        if (armour != null && armour.right > left && armour.left < right && isLow(armour)) {
+        final CoreSettings armourSettings = getConfig().armourInfoHudConfig.coreSettings;
+        final ElementCorners armour = shown(armourSettings);
+        // the padding of the armour may reach into that of the lists unless a backdrop fills it
+        final int shared =
+                HudRendererLib.getOpacity(armourSettings) == 0
+                        ? HudRendererLib.getPadding(armourSettings) * 2
+                        : 0;
+        if (armour != null
+                && armour.right - shared > left
+                && armour.left < right
+                && isLow(armour)) {
             bottom = armour.top;
         }
         final CoreSettings keystrokes = getConfig().keystrokesHudConfig.coreSettings;
