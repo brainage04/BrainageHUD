@@ -43,6 +43,11 @@ public class DateTimeHud implements IBasicCoreHudElement<DateTimeHudConfig> {
     }
 
     @Override
+    public boolean movesAsRow() {
+        return true;
+    }
+
+    @Override
     public DateTimeHudConfig getElementConfig() {
         return getConfig().dateTimeHudConfig;
     }

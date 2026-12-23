@@ -366,6 +366,11 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     }
 
     @Override
+    public boolean movesAsRow() {
+        return true;
+    }
+
+    @Override
     public KeystrokesHudConfig getElementConfig() {
         return getConfig().keystrokesHudConfig;
     }
