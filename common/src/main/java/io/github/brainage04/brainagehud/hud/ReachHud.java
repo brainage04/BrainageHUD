@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
+import io.github.brainage04.brainagehud.util.CrosshairSpace;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -28,6 +29,7 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
 
     @Override
     public TextList getLines() {
+        CrosshairSpace.keepClear();
         final ReachHudConfig config = this.getElementConfig();
         if (!config.updateOnAttackClick) {
             this.wasClickMode = false;

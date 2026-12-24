@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
+import io.github.brainage04.brainagehud.util.CrosshairSpace;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -53,6 +54,7 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
 
     @Override
     public TextList getLines() {
+        CrosshairSpace.keepClear();
         final NumberLines lines = new NumberLines(this.getElementConfig().coreSettings);
 
         final LocalPlayer player = Minecraft.getInstance().player;
