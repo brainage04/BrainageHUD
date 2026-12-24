@@ -6,6 +6,7 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
+import io.github.brainage04.brainagehud.util.FadedItems;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
@@ -28,6 +29,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -45,6 +47,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     private static final Style GAIN_STYLE = Style.EMPTY.applyFormat(ChatFormatting.GREEN);
     private static final Style LOSS_STYLE = Style.EMPTY.applyFormat(ChatFormatting.RED);
     private static final int MAX_ALPHA = 0xFF;
+
+    // assets/hudrendererlib/font/spacing.json: the characters of NumberLines' spacing
+    private static final char NARROWEST_SPACE = '\u2000';
+    private static final char WIDEST_SPACE = '\u2008';
 
     /** How long the end of a row's life takes to fade out. */
     static final int FADE_OUT_TICKS = SharedConstants.TICKS_PER_SECOND / 2;
@@ -160,17 +166,41 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             final Component text = texts.get(i);
             final int rowY = i * (ICON_SIZE + elementPadding);
 
-            drawContext.item(row.item().getDefaultInstance(), 0, rowY);
+            final int textX =
+                    HudRenderer.alignContentX(coreSettings, TEXT_OFFSET, widest, this.textWidths[i]);
+
+            FadedItems.draw(
+                    drawContext,
+                    row.item().getDefaultInstance(),
+                    textX + leadingSpace(font, text) - TEXT_OFFSET,
+                    rowY,
+                    alpha);
             drawContext.text(
                     font,
                     text,
-                    HudRenderer.alignContentX(
-                            coreSettings, TEXT_OFFSET, widest, this.textWidths[i]),
+                    textX,
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
                     textShadows);
         }
         drawContext.pose().popMatrix();
+    }
+
+    /** The width of the spacing that NumberLines puts before the text of a shorter row. */
+    private static int leadingSpace(final Font font, final Component text) {
+        final int[] width = {0};
+        text.getVisualOrderText()
+                .accept(
+                        (_, style, character) -> {
+                            if (character < NARROWEST_SPACE
+                                    || character > WIDEST_SPACE) {
+                                return false;
+                            }
+                            width[0] +=
+                                    font.width(FormattedCharSequence.codepoint(character, style));
+                            return true;
+                        });
+        return width[0];
     }
 
     private void renderNothing(final GuiGraphicsExtractor drawContext) {
@@ -218,9 +248,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final NumberLines lines = new NumberLines(coreSettings);
         for (int i = 0; i < rowCount; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
-            // the icon takes the place of a label
             lines.line("rows")
-                    .label("")
                     .style(row.delta() > 0 ? GAIN_STYLE : LOSS_STYLE)
                     .value(formatDelta(row.delta()))
                     .text("x")
@@ -229,11 +257,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     .text(row.item().getDefaultInstance().getHoverName());
         }
         return lines.build();
-    }
-
-    @Override
-    public boolean listsNamesAndValues() {
-        return true;
     }
 
     @Override

@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Style;
+import net.minecraft.world.phys.Vec2;
 
 public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConfig> {
     private static final String WIDEST_STATE = Boolean.toString(false);
@@ -53,7 +54,10 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
         if (lines.size() == 0) {
             lines.line("state")
                     .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
-                    .text("[Walking (Vanilla)]");
+                    .text(
+                            player.input.getMoveVector().equals(Vec2.ZERO)
+                                    ? "[Standing]"
+                                    : "[Walking (Vanilla)]");
         }
 
         return lines.build();
