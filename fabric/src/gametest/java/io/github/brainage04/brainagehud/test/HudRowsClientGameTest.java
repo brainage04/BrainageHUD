@@ -90,7 +90,6 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
 
     private final List<String> faults = new ArrayList<>();
     private final Set<String> checked = new HashSet<>();
-    private final Set<String> biomeRows = new HashSet<>();
     private int usualWidth;
 
     @Override
@@ -182,9 +181,6 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             if (element.listsNamesAndValues() && !this.checked.contains(name)) {
                 this.faults.add("The " + name + " showed no row with a name and a value");
             }
-        }
-        if (this.biomeRows.size() != 3) {
-            this.faults.add("The biomes only give rows with a " + this.biomeRows);
         }
         if (!this.faults.isEmpty()) {
             throw new AssertionError(
@@ -447,9 +443,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                             left,
                             right,
                             drawing.itemRows.stream()
-                                    .anyMatch(y -> y <= row.y && row.y < y + ITEM_SIZE),
-                            element.getElementConfig() instanceof PositionHudConfig
-                                    && row == drawing.rows.getLast());
+                                    .anyMatch(y -> y <= row.y && row.y < y + ITEM_SIZE));
                 }
             }
             if (hasPair) {
@@ -471,10 +465,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /**
-     * "Biome:" shows while the name fits beside it. Otherwise the name stands alone, and widens the
-     * element by what is missing.
-     */
+    /** A long name widens the element, so that "Biome:" always has its place. */
     private void checkBiome(
             final Minecraft client, final String where, final List<Row> rows, final int width) {
         final Font font = client.font;
@@ -486,16 +477,15 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                         .map(key -> Component.translatable(key).getString())
                         .orElseThrow();
         final int gap = font.width(" ") * NumberLines.EDGE_GAP_SPACES;
-        final boolean fits = font.width("Biome:" + name) + gap <= this.usualWidth;
-        final String expected = fits ? "Biome: " + name : name;
-        final int expectedWidth = Math.max(this.usualWidth, font.width(name));
+        final String expected = "Biome: " + name;
+        final int expectedWidth =
+                Math.max(this.usualWidth, font.width("Biome:") + gap + font.width(name));
         if (!rows.getLast().words().equals(expected) || width != expectedWidth) {
             this.faults.add(
                     "%s: \"%s\" in %d pixels instead of \"%s\" in %d"
                             .formatted(
                                     where, rows.getLast().words(), width, expected, expectedWidth));
         }
-        this.biomeRows.add(fits ? "label" : width == this.usualWidth ? "name" : "wide name");
     }
 
     /** The width of the Position HUD without its biome row. */
@@ -514,15 +504,14 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             final Row row,
             final int left,
             final int right,
-            final boolean hasItem,
-            final boolean isName) {
+            final boolean hasItem) {
         final String text = row.text;
         final String fault;
-        if (row.x != left || isSpacing(text.charAt(0)) && !hasItem && !isName) {
+        if (row.x != left || isSpacing(text.charAt(0)) && !hasItem) {
             fault = "starts away from the left edge";
         } else if (row.right() != right || isSpacing(text.charAt(text.length() - 1))) {
             fault = "ends away from the right edge";
-        } else if (text.equals(row.words()) && !hasItem && !isName) {
+        } else if (text.equals(row.words()) && !hasItem) {
             fault = "is one piece";
         } else {
             return;
