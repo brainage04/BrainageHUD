@@ -72,6 +72,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final int CAST_TICKS = 20;
     private static final int SPRINT_TICKS = 14;
     private static final int ITEM_LOG_TICKS = 12;
+    private static final int LOGGED_ITEMS = 4;
+    private static final int MOST_ATTEMPTS = 10;
     private static final Pattern PADDING = Pattern.compile("[\\p{Z}]+");
     private static final double MIN_SPRINT_STEP = 3.5D / SharedConstants.TICKS_PER_SECOND;
 
@@ -192,20 +194,52 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                 .vitals(20.0F, 17, 27, 0.65F, 0.0F),
                 effect(MobEffects.SPEED, 102, 1),
                 effect(MobEffects.REGENERATION, 38, 0));
-        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
         this.setItemLog(true);
-        this.context.waitTicks(ITEM_LOG_TICKS);
-        this.gallery.onServer(
-                viewer -> {
-                    viewer.setHealth(18.0F);
-                    viewer.getInventory().setItem(12, new ItemStack(Items.DIAMOND, 4));
-                    viewer.getInventory().setItem(13, new ItemStack(Items.IRON_ORE, 12));
-                    viewer.getInventory().setItem(14, new ItemStack(Items.CHERRY_LOG, 16));
-                    viewer.getInventory().getItem(4).shrink(1);
+        this.gallery.turnClient(CHERRY_GROVE);
+        this.untilTicksKeepUp(
+                () -> {
+                    this.gallery.onServer(
+                            viewer -> {
+                                for (int slot = 12; slot <= 14; slot++) {
+                                    viewer.getInventory().setItem(slot, ItemStack.EMPTY);
+                                }
+                                viewer.getInventory()
+                                        .setItem(4, new ItemStack(Items.COOKED_BEEF, 27));
+                            });
+                    this.context.waitTicks(ITEM_LOG_TICKS);
+                    this.context.runOnClient(_ -> ModItemLogEvents.log().reset());
+                    this.context.waitTicks(ITEM_LOG_TICKS);
+                    this.gallery.onServer(
+                            viewer -> {
+                                viewer.setHealth(18.0F);
+                                viewer.getInventory().setItem(12, new ItemStack(Items.DIAMOND, 4));
+                                viewer.getInventory()
+                                        .setItem(13, new ItemStack(Items.IRON_ORE, 12));
+                                viewer.getInventory()
+                                        .setItem(14, new ItemStack(Items.CHERRY_LOG, 16));
+                                viewer.getInventory().getItem(4).shrink(1);
+                            });
+                    this.context.waitTicks(ITEM_LOG_TICKS);
                 });
-        this.context.waitTicks(ITEM_LOG_TICKS);
-        this.capture("01-hud-overview", CHERRY_GROVE);
+        this.context.runOnClient(
+                _ ->
+                        ClientGameTestScenes.require(
+                                ModItemLogEvents.log().size() == LOGGED_ITEMS,
+                                "The item log must show its four rows"));
+        this.save("01-hud-overview");
         this.setItemLog(false);
+    }
+
+    /** A shared server can fall behind for a moment, and the scene does not last. */
+    private void untilTicksKeepUp(final Runnable scene) {
+        for (int attempt = 0; attempt < MOST_ATTEMPTS; attempt++) {
+            this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+            scene.run();
+            if (this.context.computeOnClient(_ -> ticksKeepUp())) {
+                return;
+            }
+        }
+        throw new AssertionError("The server lagged in all " + MOST_ATTEMPTS + " attempts");
     }
 
     private void setItemLog(final boolean shown) {
@@ -261,12 +295,19 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                                                         0x55FFFF)));
         this.showWaypoints(places);
         this.context.waitTicks(TERRAIN_TICKS);
-        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
         this.gallery.onServer(viewer -> viewer.addEffect(effect(MobEffects.ABSORPTION, 48, 0)));
-        this.context.getInput().holdKey(options -> options.keyUp);
-        this.context.getInput().holdKey(options -> options.keySprint);
         try {
-            this.context.waitTicks(SPRINT_TICKS);
+            this.untilTicksKeepUp(
+                    () -> {
+                        this.context.getInput().releaseKey(options -> options.keySprint);
+                        this.context.getInput().releaseKey(options -> options.keyUp);
+                        this.gallery.onServer(SAVANNA::place);
+                        this.gallery.look(SAVANNA, CameraType.FIRST_PERSON);
+                        this.context.waitTicks(ITEM_LOG_TICKS);
+                        this.context.getInput().holdKey(options -> options.keyUp);
+                        this.context.getInput().holdKey(options -> options.keySprint);
+                        this.context.waitTicks(SPRINT_TICKS);
+                    });
             this.context.runOnClient(
                     client ->
                             ClientGameTestScenes.require(
