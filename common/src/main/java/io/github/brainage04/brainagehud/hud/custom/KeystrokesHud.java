@@ -8,6 +8,8 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextStyleOverride;
+import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import java.util.ArrayList;
@@ -292,11 +294,10 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final int configuredTextColour = HudRendererLib.getTextColour(settings.coreSettings);
         final int keyBackdropAlpha = settings.keyBackdropOpacity;
         final Font renderer = minecraft.font;
-        final boolean textShadows = HudRendererLib.getTextShadows(settings.coreSettings);
         for (KeyStrokesItem keyStrokesItem : keystrokesList) {
             int backdropColour = ARGB.color(keyBackdropAlpha, 0, 0, 0);
             int textColour = configuredTextColour;
-            boolean textShadow = textShadows;
+            boolean isHeld = false;
             if (keyStrokesItem.key != null) {
                 final boolean down = keyStrokesItem.key.isDown();
                 KeyTransition transition = this.keyTransitions.get(keyStrokesItem.key);
@@ -318,7 +319,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
                         ARGB.srgbLerp(transition.progress, backdropColour, pressedBackdropColour);
                 textColour =
                         ARGB.srgbLerp(transition.progress, configuredTextColour, ARGB.opaque(0));
-                textShadow = textShadows && transition.progress < HELD_SHADOW_OFF_PROGRESS;
+                isHeld = transition.progress >= HELD_SHADOW_OFF_PROGRESS;
             }
 
             drawContext.fill(
@@ -339,13 +340,22 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
                 }
             }
             final int labelWidth = renderer.width(label) - growth;
-            drawContext.text(
-                    renderer,
-                    label,
-                    posX + keyStrokesItem.x + labelX(keyStrokesItem.width, labelWidth) - growth,
-                    posY + keyStrokesItem.y + labelY(keyStrokesItem.height, renderer.lineHeight),
-                    textColour,
-                    textShadow);
+            final int x =
+                    posX + keyStrokesItem.x + labelX(keyStrokesItem.width, labelWidth) - growth;
+            final int y =
+                    posY + keyStrokesItem.y + labelY(keyStrokesItem.height, renderer.lineHeight);
+            if (isHeld) {
+                drawContext.text(renderer, label, x, y, textColour, false);
+            } else {
+                HudRenderer.drawText(
+                        drawContext,
+                        renderer,
+                        label.getVisualOrderText(),
+                        x,
+                        y,
+                        textColour,
+                        settings.coreSettings);
+            }
         }
         this.keyTransitions.entrySet().removeIf(entry -> entry.getValue().lastSeenFrame != frame);
     }
@@ -359,7 +369,14 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final boolean hasOwnPadding = settings.elementOverrides.padding.enabled;
         settings.elementOverrides.padding.enabled = false;
         try {
-            return CustomHudLayout.place(drawContext, settings, width, height);
+            // each key has its own backdrop, so only the element's own setting adds one around them
+            return CustomHudLayout.place(
+                    drawContext,
+                    settings,
+                    width,
+                    height,
+                    0,
+                    settings.elementOverrides.textStyle == EnumTextStyleOverride.BACKDROP);
         } finally {
             settings.elementOverrides.padding.enabled = hasOwnPadding;
         }

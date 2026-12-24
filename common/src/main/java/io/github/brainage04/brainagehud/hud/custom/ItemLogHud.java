@@ -151,7 +151,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final float tick =
                 ModTickEvents.getTicks() + renderTickCounter.getGameTimeDeltaPartialTick(false);
         final int textColour = HudRendererLib.getTextColour(coreSettings);
-        final boolean textShadows = HudRendererLib.getTextShadows(coreSettings);
 
         drawContext.pose().pushMatrix();
         drawContext.pose().translate(origin.x(), origin.y());
@@ -175,13 +174,14 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     textX + leadingSpace(font, text) - TEXT_OFFSET,
                     rowY,
                     alpha);
-            drawContext.text(
+            HudRenderer.drawText(
+                    drawContext,
                     font,
-                    text,
+                    text.getVisualOrderText(),
                     textX,
                     rowY + (ICON_SIZE - font.lineHeight) / 2,
                     ARGB.color(alpha, textColour),
-                    textShadows);
+                    coreSettings);
         }
         drawContext.pose().popMatrix();
     }

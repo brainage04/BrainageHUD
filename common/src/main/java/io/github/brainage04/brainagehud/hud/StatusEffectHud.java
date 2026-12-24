@@ -121,7 +121,6 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         HudRenderer.renderBackdrop(drawContext, corners, coreSettings);
 
         final int textColour = HudRendererLib.getTextColour(coreSettings);
-        final boolean textShadows = HudRendererLib.getTextShadows(coreSettings);
         int entryPosY = posY;
         for (Entry entry : entries) {
             // effects that hide their icon keep its column, so their text lines up with the rest
@@ -140,7 +139,8 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             final int textHeight = renderer.lineHeight * entry.rows().size();
             int rowPosY = entryPosY + (entry.height(renderer) - textHeight + 1) / 2;
             for (FormattedCharSequence row : entry.rows()) {
-                drawContext.text(
+                HudRenderer.drawText(
+                        drawContext,
                         renderer,
                         row,
                         HudRenderer.alignContentX(
@@ -150,7 +150,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
                                 renderer.width(row)),
                         rowPosY,
                         textColour,
-                        textShadows);
+                        coreSettings);
                 rowPosY += renderer.lineHeight;
             }
             entryPosY += entry.height(renderer) + elementPadding;
