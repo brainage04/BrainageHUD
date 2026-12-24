@@ -247,6 +247,11 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     }
 
     @Override
+    public boolean keepsOwnWidth() {
+        return true;
+    }
+
+    @Override
     public int leaveOutOrder() {
         return 1;
     }

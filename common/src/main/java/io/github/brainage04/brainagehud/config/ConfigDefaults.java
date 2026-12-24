@@ -52,15 +52,17 @@ public final class ConfigDefaults {
     public static final int NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
 
     public static final int REACH_HUD_DEFAULT_X = 0;
-    public static final int REACH_HUD_DEFAULT_Y = 23;
+
+    /** One margin below the crosshair, for an element of three lines. */
+    public static final int REACH_HUD_DEFAULT_Y = 32;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
     public static final int KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY = 0;
 
-    public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
-    public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 100;
+    public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 100;
+    public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 40;
 
     /**
      * The Keystrokes HUD's own padding override, on by default. With 21-pixel keys it makes the

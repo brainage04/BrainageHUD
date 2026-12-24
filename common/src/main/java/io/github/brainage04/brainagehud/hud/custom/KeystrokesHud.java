@@ -289,14 +289,13 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         if (content == null) {
             return;
         }
-        // the keys keep their size in a wider stack
-        final int posX = content.x() + (content.width() - elementWidth) / 2;
+        final int posX = content.x();
         final int posY = content.y();
 
         final long frame = ++this.renderFrame;
         final long nowNanos = System.nanoTime();
         final int configuredTextColour = HudRendererLib.getTextColour(settings.coreSettings);
-        final int keyBackdropAlpha = settings.keyBackdropOpacity;
+        final int keyBackdropAlpha = HudRendererLib.opacityOf(settings.keyBackdropOpacity);
         final Font renderer = minecraft.font;
         for (KeyStrokesItem keyStrokesItem : keystrokesList) {
             int backdropColour = ARGB.color(keyBackdropAlpha, 0, 0, 0);
@@ -380,6 +379,11 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     }
 
     /** The keys and the date stay level when the game's own HUD moves them. */
+    @Override
+    public boolean keepsOwnWidth() {
+        return true;
+    }
+
     @Override
     public boolean movesAsRow() {
         return true;
