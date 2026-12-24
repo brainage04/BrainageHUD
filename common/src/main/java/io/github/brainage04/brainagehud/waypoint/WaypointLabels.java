@@ -79,15 +79,11 @@ public final class WaypointLabels {
         // the nearest label covers the others
         WAYPOINTS.sort(
                 (first, second) ->
-                        Double.compare(distanceSquared(second, eye), distanceSquared(first, eye)));
+                        Double.compare(second.distanceToSqr(eye), first.distanceToSqr(eye)));
         final float time = WaypointRenderer.time(minecraft, level);
         for (int i = 0; i < WAYPOINTS.size(); i++) {
             extractLabel(graphics, minecraft, config, cameraState, WAYPOINTS.get(i), time);
         }
-    }
-
-    private static double distanceSquared(final Waypoint waypoint, final Vec3 eye) {
-        return eye.distanceToSqr(waypoint.x, waypoint.y, waypoint.z);
     }
 
     private static void extractLabel(

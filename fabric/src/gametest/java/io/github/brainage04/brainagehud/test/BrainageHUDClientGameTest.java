@@ -179,7 +179,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Status Effect",
                                                 new StatusEffectHud().getLines(),
                                                 List.of()));
-                        final List<String> places = context.computeOnClient(_ -> elementShifts());
+                        final List<String> places = context.computeOnClient(_ -> elementPlaces());
                         server.runOnServer(
                                 minecraftServer -> {
                                     final ServerPlayer player =
@@ -202,7 +202,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 });
                         context.runOnClient(
                                 _ -> {
-                                    final List<String> now = elementShifts();
+                                    final List<String> now = elementPlaces();
                                     if (!now.equals(places)) {
                                         throw new AssertionError(
                                                 "Hidden effect icons moved the elements from "
@@ -1605,18 +1605,29 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
     }
 
-    /** How far each element makes room for what the game draws. */
-    private static List<String> elementShifts() {
-        return HudRenderer.REGISTERED_ELEMENTS.stream()
-                .map(element -> element.getElementConfig().getCoreSettings())
+    /** The upper corner of each shown element on its side of the screen, but the effects' own. */
+    private static List<String> elementPlaces() {
+        final CoreSettings effects = ConfigUtils.getConfig().statusEffectHudConfig.coreSettings;
+        return HudElementEditor.CORE_SETTINGS_ELEMENTS.values().stream()
+                .filter(element -> element.coreSettings != effects)
+                .filter(element -> element.corners.right > element.corners.left)
                 .map(
-                        settings ->
+                        element ->
                                 "%s %d,%d"
                                         .formatted(
-                                                settings.elementName,
-                                                settings.shiftX,
-                                                settings.shiftY))
+                                                element.coreSettings.elementName,
+                                                side(element.coreSettings, element.corners),
+                                                element.corners.top))
                 .toList();
+    }
+
+    /** The edge that stays when an element gets wider. */
+    private static int side(final CoreSettings settings, final ElementCorners corners) {
+        return switch (settings.elementAnchor) {
+            case TOP_LEFT, LEFT, BOTTOM_LEFT -> corners.left;
+            case TOP, CENTER, BOTTOM -> (corners.left + corners.right) / 2;
+            case TOP_RIGHT, RIGHT, BOTTOM_RIGHT -> corners.right;
+        };
     }
 
     private static void assertStatusEffectHudHasNoBounds() {
