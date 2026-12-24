@@ -59,10 +59,13 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
     private static final int HOTBAR_WIDTH = 182;
     private static final int HOTBAR_HEIGHT = 59;
 
-    /** The layout only gives the element a place to start from, which fits into any gap. */
-    private static final int LEAST_WIDTH = 1;
+    /**
+     * The layout only gives the element a place to start from. Without a width that is also there
+     * where the lists touch the armour.
+     */
+    private static final int LEAST_WIDTH = 0;
 
-    /** Shown while the element editor is open and nothing is heard. */
+    /** Shown while the element editor is open, so that the element keeps still there. */
     private static final Subtitle PREVIEW =
             new Subtitle(Component.translatable("subtitles.entity.cow.ambient"), -1);
 
@@ -131,7 +134,8 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
         final Minecraft minecraft = Minecraft.getInstance();
         this.listen(minecraft);
         this.collect(minecraft);
-        if (this.shown.isEmpty() && minecraft.gui.screen() instanceof HudElementEditor) {
+        if (minecraft.gui.screen() instanceof HudElementEditor) {
+            this.shown.clear();
             this.shown.add(PREVIEW);
         }
         final CoreSettings settings = this.getElementConfig().coreSettings;
