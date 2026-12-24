@@ -280,13 +280,14 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final int x,
             final int y,
             final CoreSettings settings) {
-        drawContext.text(
+        HudRenderer.drawText(
+                drawContext,
                 Minecraft.getInstance().font,
-                text,
+                text.getVisualOrderText(),
                 x,
                 y,
                 HudRendererLib.getTextColour(settings),
-                HudRendererLib.getTextShadows(settings));
+                settings);
     }
 
     private static boolean isBesideHotbar(final CoreSettings settings) {

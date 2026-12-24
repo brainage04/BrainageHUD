@@ -11,6 +11,8 @@ import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumTextStyle;
+import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
@@ -132,6 +134,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                 config.armourInfoHudConfig.showItemNames = true;
                             });
                     this.checkMovement(context);
+                    context.runOnClient(this::checkTextStyles);
                     this.checkItemLog(context, commands);
                     try {
                         for (int scale : GUI_SCALES) {
@@ -175,6 +178,35 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             throw new AssertionError(
                     this.faults.size() + " row faults:\n" + String.join("\n", this.faults));
         }
+    }
+
+    /** An element with its own layout must follow the setting like the others. */
+    private void checkTextStyles(final Minecraft client) {
+        final HudRendererLibConfig config =
+                io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig();
+        final EnumTextStyle original = config.textStyle;
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final String name = settings(element).elementName;
+            final int[] texts = new int[EnumTextStyle.values().length];
+            for (EnumTextStyle style : EnumTextStyle.values()) {
+                config.textStyle = style;
+                final Drawing drawing = new Drawing(client);
+                element.extractRenderState(drawing, client.getDeltaTracker());
+                texts[style.ordinal()] = drawing.rows.size();
+                if (drawing.shadows
+                        != (style == EnumTextStyle.OUTLINE ? 0 : drawing.rows.size())) {
+                    this.faults.add(
+                            "%s of %d texts in the %s have a shadow in the style %s"
+                                    .formatted(
+                                            drawing.shadows, drawing.rows.size(), name, style));
+                }
+            }
+            if (texts[EnumTextStyle.OUTLINE.ordinal()]
+                    != 2 * texts[EnumTextStyle.SHADOW.ordinal()]) {
+                this.faults.add("The %s has no outline".formatted(name));
+            }
+        }
+        config.textStyle = original;
     }
 
     private void checkMovement(final ClientGameTestContext context) {
@@ -454,6 +486,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         private final List<Row> rows = new ArrayList<>();
         private final List<Integer> itemRows = new ArrayList<>();
         private final List<Integer> itemColumns = new ArrayList<>();
+        private int shadows;
 
         Drawing(final Minecraft client) {
             super(client, new GuiRenderState(), 0, 0);
@@ -481,6 +514,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                         return true;
                     });
             if (!text.isEmpty()) {
+                this.shadows += dropShadow ? 1 : 0;
                 this.rows.add(new Row(text.toString(), x, wordsX[0], y, font.width(row)));
             }
         }
