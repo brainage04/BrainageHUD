@@ -273,34 +273,11 @@ class DefaultLayoutTest {
                 this.faults.add(where + element + " leaves the screen");
             }
             for (Element other : this.elements.subList(i + 1, this.elements.size())) {
-                if (other.isDrawn()
-                        && element.overlaps(other)
-                        && !this.isListAlone(element, other)) {
+                if (other.isDrawn() && element.overlaps(other)) {
                     this.faults.add(where + element + " overlaps " + other);
                 }
             }
         }
-    }
-
-    /**
-     * An element that is alone in its stack is never left out for another one, and the widest ones
-     * reach the elements below the crosshair in a small GUI.
-     */
-    private boolean isListAlone(final Element element, final Element other) {
-        final List<CoreSettings> lists =
-                List.of(
-                        this.config.projectileHudConfig.coreSettings,
-                        this.config.foodHudConfig.coreSettings,
-                        this.config.entityHudConfig.coreSettings,
-                        this.config.motionHudConfig.coreSettings);
-        return lists.contains(element.settings())
-                && other.settings().startsBelowCrosshair
-                && this.elements.stream()
-                                .filter(
-                                        shown ->
-                                                shown.isDrawn() && lists.contains(shown.settings()))
-                                .count()
-                        == 1;
     }
 
     /** An element touches the nearest one that is drawn of those that it hangs on in one line. */

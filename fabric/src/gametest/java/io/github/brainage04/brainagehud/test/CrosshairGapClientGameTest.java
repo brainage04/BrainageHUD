@@ -69,12 +69,14 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                     final Consumer<String> commands = server::runCommand;
                     commands.accept("gamerule spawn_mobs false");
+                    // the commands below need the place to be loaded
+                    commands.accept("tp @a 200.5 -60 200.5 180 20");
+                    context.waitTicks(CAST_TICKS);
                     // a plain wall in front, and water for the bobber behind
                     commands.accept("fill 190 -61 204 210 -50 204 minecraft:white_concrete");
                     commands.accept("fill 190 -61 186 210 -61 198 minecraft:water");
                     commands.accept(
                             "item replace entity @a weapon.mainhand with minecraft:fishing_rod");
-                    commands.accept("tp @a 200.5 -60 200.5 180 20");
                     context.waitTicks(SETTLE_TICKS);
                     final int[] original =
                             context.computeOnClient(
