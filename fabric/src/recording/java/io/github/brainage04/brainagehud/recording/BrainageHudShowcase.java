@@ -128,10 +128,7 @@ public final class BrainageHudShowcase {
     /** What the server sends, so that moving between two scenes brings nothing new into view. */
     private static final int LOADED_DISTANCE = 32;
 
-    /** How far the elements at the top move down, to clear the film's stopwatch and captions. */
-    private static final int STOPWATCH_HEIGHT = 35;
-
-    private static final int CAPTIONS_HEIGHT = 150;
+    private static final int CAPTIONS_HEIGHT = 50;
 
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
@@ -297,6 +294,7 @@ public final class BrainageHudShowcase {
                 minecraftServer ->
                         minecraftServer.getPlayerList().op(player(minecraftServer).nameAndId()));
 
+        this.moveBelowPanels();
         this.position();
         this.mobs();
         this.performance();
@@ -318,9 +316,32 @@ public final class BrainageHudShowcase {
         }
     }
 
+    /** The recorder's debug panel is at the top left, and its captions are at the top right. */
+    private void moveBelowPanels() {
+        final int panelBottom = ClientGameTestRecorder.performanceOverlayBottom(this.context);
+        if (panelBottom == 0) {
+            throw new AssertionError("The recorder has not drawn its debug panel yet");
+        }
+        this.context.runOnClient(
+                client -> {
+                    for (final ICoreHudElement<? extends ICoreSettingsContainer> element :
+                            HudRenderer.REGISTERED_ELEMENTS) {
+                        final CoreSettings settings = element.getElementConfig().getCoreSettings();
+                        if (settings.elementAnchor == EnumElementAnchor.TOP_LEFT) {
+                            settings.y += panelBottom;
+                        } else if (settings.elementAnchor == EnumElementAnchor.TOP_RIGHT) {
+                            settings.y += CAPTIONS_HEIGHT;
+                        }
+                    }
+                    ConfigUtils.saveConfig();
+                });
+    }
+
     private void position() {
         this.arrange(WALK, EAST, player -> {});
         captionTop = DEBUG_TEXT_CAPTION_TOP;
+        ClientGameTestRecorder.placePerformanceOverlay(
+                this.context, PerformanceOverlayPlacement.BOTTOM_LEFT);
         this.stage(
                 "position.vanilla",
                 "Position and direction",
@@ -331,6 +352,8 @@ public final class BrainageHudShowcase {
                     this.click(options -> options.keyDebugModifier);
                 });
         captionTop = 0;
+        ClientGameTestRecorder.placePerformanceOverlay(
+                this.context, PerformanceOverlayPlacement.TOP_LEFT);
         this.stage(
                 "config.always",
                 "Numpad Minus: config editor",
@@ -573,7 +596,7 @@ public final class BrainageHudShowcase {
                     this.glance();
                 });
         ClientGameTestRecorder.placePerformanceOverlay(
-                this.context, PerformanceOverlayPlacement.TOP_RIGHT);
+                this.context, PerformanceOverlayPlacement.TOP_LEFT);
     }
 
     private void armourAndEnchantments() {
@@ -1328,17 +1351,12 @@ public final class BrainageHudShowcase {
         this.context.waitTick();
     }
 
-    /** Every element starts off, at its default place under the film's own text. */
+    /** Every element starts off. */
     private static void configure() {
         for (final ICoreHudElement<? extends ICoreSettingsContainer> element :
                 HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             settings.enabled = false;
-            if (settings.elementAnchor == EnumElementAnchor.TOP_LEFT) {
-                settings.y += STOPWATCH_HEIGHT;
-            } else if (settings.elementAnchor == EnumElementAnchor.TOP_RIGHT) {
-                settings.y += CAPTIONS_HEIGHT;
-            }
         }
 
         ConfigUtils.saveConfig();
