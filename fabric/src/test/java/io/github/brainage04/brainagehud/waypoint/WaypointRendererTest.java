@@ -168,9 +168,9 @@ class WaypointRendererTest {
 
     @Test
     void formatDistanceFormatsMetresAndKilometres() {
-        assertEquals("12 m", WaypointRenderer.formatDistance(12.4D));
-        assertEquals("999 m", WaypointRenderer.formatDistance(999.4D));
-        assertEquals("1.0 km", WaypointRenderer.formatDistance(1000.0D));
-        assertEquals("2.5 km", WaypointRenderer.formatDistance(2500.0D));
+        assertEquals("12 m", WaypointLabels.formatDistance(12.4D));
+        assertEquals("999 m", WaypointLabels.formatDistance(999.4D));
+        assertEquals("1.0 km", WaypointLabels.formatDistance(1000.0D));
+        assertEquals("2.5 km", WaypointLabels.formatDistance(2500.0D));
     }
 }

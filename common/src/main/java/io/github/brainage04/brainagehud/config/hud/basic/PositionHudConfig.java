@@ -51,7 +51,7 @@ public class PositionHudConfig implements ICoreSettingsContainer {
                 .with("facing", false, LineSettings.DEFAULT_GAP)
                 .with("rotation", false, LineSettings.DEFAULT_GAP)
                 .with("light", false, LineSettings.DEFAULT_GAP)
-                .with("biome", false, LineSettings.DEFAULT_GAP);
+                .with("biome");
     }
 
     @Override

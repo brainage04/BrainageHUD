@@ -54,17 +54,21 @@ public final class WaypointTextClientGameTest implements FabricClientGameTest {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                     final Consumer<String> commands = server::runCommand;
                     commands.accept("gamerule spawn_mobs false");
+                    // film-setting: compares light and dark, outside recordings
                     commands.accept("gamerule advance_time false");
                     commands.accept("tp @a 200.5 -60 200.5 0 0");
                     final boolean[] original = context.computeOnClient(_ -> showOnlyLabels());
                     final CloudStatus clouds =
                             context.computeOnClient(client -> client.options.cloudStatus().get());
                     context.runOnClient(
+                            // film-setting: clouds can look like the text, outside recordings
                             client -> client.options.cloudStatus().set(CloudStatus.OFF));
                     try {
+                        // film-setting: compares light and dark
                         commands.accept("time set noon");
                         this.check(context, "noon-near", NEAR);
                         this.check(context, "noon-far", FAR);
+                        // film-setting: compares light and dark
                         commands.accept("time set midnight");
                         this.check(context, "midnight-near", NEAR);
                         this.check(context, "midnight-far", FAR);
@@ -72,13 +76,16 @@ public final class WaypointTextClientGameTest implements FabricClientGameTest {
                         this.check(context, "cave-near", NEAR);
                         this.check(context, "cave-behind-wall", BEHIND_WALL);
                         this.check(context, "cave-far", FAR);
+                        // film-setting: F1 leaves the labels on
                         context.runOnClient(client -> client.gui.hud.toggle());
                         this.check(context, "hidden-hud", NEAR);
+                        // film-setting: F1 leaves the labels on
                         context.runOnClient(client -> client.gui.hud.toggle());
                     } finally {
                         context.runOnClient(
                                 client -> {
                                     WaypointStore.current().orElseThrow().clear();
+                                    // film-setting: restores the clouds after the check
                                     client.options.cloudStatus().set(clouds);
                                     restore(original);
                                 });

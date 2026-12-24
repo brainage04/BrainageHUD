@@ -179,6 +179,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Status Effect",
                                                 new StatusEffectHud().getLines(),
                                                 List.of()));
+                        final List<String> places = context.computeOnClient(_ -> elementShifts());
                         server.runOnServer(
                                 minecraftServer -> {
                                     final ServerPlayer player =
@@ -198,6 +199,17 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             "Status Effect",
                                             new StatusEffectHud().getLines(),
                                             List.of("Speed II: 1:23", "Regeneration: Infinite"));
+                                });
+                        context.runOnClient(
+                                _ -> {
+                                    final List<String> now = elementShifts();
+                                    if (!now.equals(places)) {
+                                        throw new AssertionError(
+                                                "Hidden effect icons moved the elements from "
+                                                        + places
+                                                        + " to "
+                                                        + now);
+                                    }
                                 });
                         System.out.println(
                                 "[STDOUT]: Status Effect HUD screenshot: "
@@ -1591,6 +1603,20 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
     private static ResourceKey<Enchantment> enchantmentKey(final String enchantmentId) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
+    }
+
+    /** How far each element makes room for what the game draws. */
+    private static List<String> elementShifts() {
+        return HudRenderer.REGISTERED_ELEMENTS.stream()
+                .map(element -> element.getElementConfig().getCoreSettings())
+                .map(
+                        settings ->
+                                "%s %d,%d"
+                                        .formatted(
+                                                settings.elementName,
+                                                settings.shiftX,
+                                                settings.shiftY))
+                .toList();
     }
 
     private static void assertStatusEffectHudHasNoBounds() {
