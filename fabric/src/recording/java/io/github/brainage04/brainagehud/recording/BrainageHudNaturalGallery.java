@@ -25,6 +25,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -65,6 +66,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final GalleryView PLAINS =
             new GalleryView(-1903.5D, 94.0D, 1704.5D, 96.35834F, 17.458467F);
     private static final int GALLERY_GUI_SCALE = 2;
+    private static final int MIN_FPS = 20;
     private static final double MIN_TPS = 19.9D;
     private static final int TPS_TIMEOUT_TICKS = 120 * SharedConstants.TICKS_PER_SECOND;
     private static final int TERRAIN_TICKS = 28 * SharedConstants.TICKS_PER_SECOND;
@@ -233,9 +235,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     /** A shared server can fall behind for a moment, and the scene does not last. */
     private void untilTicksKeepUp(final Runnable scene) {
         for (int attempt = 0; attempt < MOST_ATTEMPTS; attempt++) {
-            this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+            this.context.waitFor(_ -> runsSmoothly(), TPS_TIMEOUT_TICKS);
             scene.run();
-            if (this.context.computeOnClient(_ -> ticksKeepUp())) {
+            if (this.context.computeOnClient(_ -> runsSmoothly())) {
                 return;
             }
         }
@@ -445,7 +447,7 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
     private void capture(final String name, final GalleryView view) {
         this.gallery.turnClient(view);
-        this.context.waitFor(_ -> ticksKeepUp(), TPS_TIMEOUT_TICKS);
+        this.context.waitFor(_ -> runsSmoothly(), TPS_TIMEOUT_TICKS);
         this.save(name);
     }
 
@@ -453,14 +455,17 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         this.gallery.clearHud();
         this.context.runOnClient(
                 _ -> {
-                    ClientGameTestScenes.require(ticksKeepUp(), name + ": the server lags");
+                    ClientGameTestScenes.require(runsSmoothly(), name + ": the server or the client lags");
                     assertNoHudOverlaps(name);
                 });
         this.gallery.capture(name);
     }
 
-    private static boolean ticksKeepUp() {
-        return ModPacketEvents.hasTps() && ModPacketEvents.getTps() >= MIN_TPS;
+    /** The Performance HUD shows the frame rate, which is 0 after a long pause. */
+    private static boolean runsSmoothly() {
+        return ModPacketEvents.hasTps()
+                && ModPacketEvents.getTps() >= MIN_TPS
+                && Minecraft.getInstance().getFps() >= MIN_FPS;
     }
 
     private static void applyBaseHudConfig(final ClientGameTestContext context) {
