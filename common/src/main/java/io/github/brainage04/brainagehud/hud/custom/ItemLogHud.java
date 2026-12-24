@@ -99,6 +99,9 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                         coreSettings,
                         scaledWidth(ownWidth, scale),
                         scaledHeight(rows, elementPadding, scale));
+        if (content == null) {
+            return;
+        }
         final int shownRows = rowsWithin(content.height(), elementPadding, scale);
         final int widest = Math.max(ownWidth, (int) (content.width() / scale) - TEXT_OFFSET);
         final float tick =

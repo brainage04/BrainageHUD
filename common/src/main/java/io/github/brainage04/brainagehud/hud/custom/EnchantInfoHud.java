@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -32,6 +34,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Displays the enchantments on the held item, followed by the enchantments that could still be
@@ -50,6 +53,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     private static final String WRAPPED_NAME_SEPARATOR = " /";
 
     static final int MAX_MISSING_LINES = 6;
+
+    /** The item's name and two lines, which the element keeps free for itself. */
+    private static final int LEAST_LINES = 3;
 
     private static final int CONFIG_FLAG_SHOW_ITEM_NAME = 1;
     private static final int CONFIG_FLAG_SHOW_ENCHANTMENTS = 2;
@@ -101,17 +107,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final CoreSettings coreSettings = config.coreSettings;
         final Font font = minecraft.font;
         final int configuredMaxWidth = HudRendererLib.getMaxWidth(coreSettings);
-        final int padding = HudRendererLib.getPadding(coreSettings);
-        ElementCorners box = HudSpace.corners(coreSettings);
-        if (box == null || box.right <= box.left) {
-            // the place of the element is not known before it has one
-            box =
-                    HudRenderer.place(
-                            coreSettings,
-                            HudSpace.MIN_TEXT_WIDTH + HudRenderer.boxPadding(coreSettings) * 2,
-                            HudSpace.boxHeight(coreSettings, 1));
-        }
-        final ElementCorners place = box;
+        final ElementCorners place = HudSpace.corners(coreSettings);
         HudSpace.collectNeighbours(coreSettings, this.neighbours);
         final int firstRoom = this.panelRoom(coreSettings, place, 1);
         final int settledRoom =
@@ -306,7 +302,13 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
     /** The width between the neighbours for text that starts where the element is now. */
     private int panelRoom(
-            final CoreSettings coreSettings, final ElementCorners place, final int lineCount) {
+            final CoreSettings coreSettings, final @Nullable ElementCorners place, final int lineCount) {
+        if (place == null || place.right <= place.left) {
+            return HudSpace.MIN_TEXT_WIDTH;
+        }
+        if (HudSpace.isStacked(coreSettings)) {
+            return place.right - place.left - HudRenderer.boxPadding(coreSettings) * 2;
+        }
         final int screenWidth = HudRenderer.getScaledWidth();
         final int padding = HudRendererLib.getPadding(coreSettings);
         final int height = HudSpace.boxHeight(coreSettings, lineCount);
@@ -739,6 +741,70 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         : ChatFormatting.GRAY;
 
         return enchantmentHolder.value().description().copy().withStyle(colour);
+    }
+
+    /**
+     * The layout only knows the least size of compact lines, which then grow into the room beside
+     * them. Were it to place the lines as they are, their width would depend on the places of the
+     * others, and those on this width.
+     */
+    @Override
+    public void extractRenderState(
+            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
+        final CoreSettings settings = this.getElementConfig().coreSettings;
+        if (!settings.enabled || !this.getElementConfig().compactMode) {
+            HudRenderer.render(graphics, deltaTracker, this);
+            return;
+        }
+        final LocalPlayer player = Minecraft.getInstance().player;
+        final ItemStack stack = player == null ? ItemStack.EMPTY : player.getMainHandItem();
+        if (!stack.isEnchantable() && !stack.isEnchanted()) {
+            HudRenderer.hide(settings);
+            return;
+        }
+        final Font font = Minecraft.getInstance().font;
+        final int padding = HudRenderer.boxPadding(settings) * 2;
+        final boolean isStacked = HudSpace.isStacked(settings);
+        final int lineCount = isStacked ? this.getLines().size() : LEAST_LINES;
+        final ElementCorners place =
+                HudRenderer.place(
+                        settings,
+                        HudSpace.MIN_TEXT_WIDTH + padding,
+                        HudSpace.boxHeight(settings, lineCount));
+        if (settings.hasNoRoom) {
+            return;
+        }
+        final TextList lines = this.getLines();
+        ElementCorners box = place;
+        if (!isStacked) {
+            int width = 0;
+            for (Component line : lines) {
+                width = Math.max(width, font.width(line));
+            }
+            box =
+                    lines.isEmpty()
+                            ? new ElementCorners()
+                            : grow(
+                                    settings.drawnAnchor(),
+                                    place,
+                                    width + padding,
+                                    HudSpace.boxHeight(settings, lines.size()));
+            HudRenderer.setGrownBounds(settings, box);
+        }
+        if (!lines.isEmpty()) {
+            HudRenderer.drawLines(font, graphics, lines, box, settings);
+        }
+    }
+
+    /** A box of another size at the same place, seen from the anchor. */
+    private static ElementCorners grow(
+            final EnumElementAnchor anchor,
+            final ElementCorners place,
+            final int width,
+            final int height) {
+        final int left = place.left + anchor.offsetX(place.right - place.left - width);
+        final int top = place.top + anchor.offsetY(place.bottom - place.top - height);
+        return new ElementCorners(left, top, left + width, top + height);
     }
 
     @Override

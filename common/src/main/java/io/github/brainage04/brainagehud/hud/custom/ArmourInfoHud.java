@@ -33,6 +33,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The durability of what the player wears and holds: a row of icons with the numbers above them, or
@@ -136,6 +137,9 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                         : Mth.ceil(renderer.lineHeight * scale) + ICON_TEXT_GAP;
         final CustomHudLayout.Content content =
                 place(drawContext, settings, rowWidth, iconY + ITEM_ICON_SIZE, 0);
+        if (content == null) {
+            return;
+        }
         // the icons of the hotbar are one pixel closer to the bottom of the screen than a text box
         final int originY = content.y() + (isBesideHotbar ? 1 : 0);
         for (int i = 0; i < stacks.size(); i++) {
@@ -203,6 +207,9 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                         textOffset + textWidth,
                         (ITEM_ICON_SIZE + padding) * stacks.size() - padding,
                         screenMargin() + iconGap);
+        if (content == null) {
+            return;
+        }
         for (int i = 0; i < stacks.size(); i++) {
             final int itemY = content.y() + i * (ITEM_ICON_SIZE + padding);
             drawItem(drawContext, stacks.get(i), content.x(), itemY, config);
@@ -227,7 +234,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return width;
     }
 
-    private static CustomHudLayout.Content place(
+    private static CustomHudLayout.@Nullable Content place(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,

@@ -132,15 +132,17 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                                     .map(HudRowsClientGameTest::settings)
                                                     .filter(settings -> !settings.enabled)
                                                     .toList());
+                    // a small screen has no room for every element at once
+                    resize(context, 1920, 1080, 2);
+                    context.runOnClient(_ -> hidden.forEach(settings -> settings.enabled = true));
+                    this.checkMovement(context);
                     context.runOnClient(
                             _ -> {
-                                hidden.forEach(settings -> settings.enabled = true);
                                 config.toggleSprintHudConfig.showInternalValues = true;
                                 config.armourInfoHudConfig.showItemNames = true;
                             });
-                    this.checkMovement(context);
-                    context.runOnClient(this::checkTextStyles);
                     this.checkHiddenIcons(context, commands);
+                    context.runOnClient(client -> this.checkRows(client, "every element"));
                     this.checkItemLog(context, commands);
                     context.runOnClient(client -> this.checkRows(client, "every element"));
                     // alone in its stack, the Position HUD is as wide as its own rows need
@@ -191,7 +193,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
     }
 
     /** An element with its own layout must follow the setting like the others. */
-    private void checkTextStyles(final Minecraft client) {
+    private void checkTextStyles(final Minecraft client, final Set<String> withText) {
         final HudRendererLibConfig config =
                 io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig();
         final EnumTextStyle original = config.textStyle;
@@ -208,6 +210,9 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                             "%s of %d texts in the %s have a shadow in the style %s"
                                     .formatted(drawing.shadows, drawing.rows.size(), name, style));
                 }
+            }
+            if (withText.contains(name) && texts[EnumTextStyle.SHADOW.ordinal()] == 0) {
+                this.faults.add("The %s draws no text to check".formatted(name));
             }
             if (texts[EnumTextStyle.OUTLINE.ordinal()]
                     != 2 * texts[EnumTextStyle.SHADOW.ordinal()]) {
@@ -273,6 +278,11 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                     }
                 });
         context.takeScreenshot("status-effect-icon-hidden-by-server");
+        context.runOnClient(
+                client ->
+                        this.checkTextStyles(
+                                client,
+                                Set.of("Status Effect HUD", "Armour Info HUD", "Keystrokes HUD")));
         commands.accept("effect clear @a");
         context.waitTicks(SETTLE_TICKS);
     }
@@ -289,6 +299,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         commands.accept("give @a minecraft:enchanted_golden_apple");
         context.waitTicks(ITEM_LOG_TICKS);
         context.runOnClient(this::checkItemLogRows);
+        context.runOnClient(client -> this.checkTextStyles(client, Set.of("Item Log HUD")));
         final int full = this.darkest(context, "item-log-full");
         context.waitFor(
                 _ ->

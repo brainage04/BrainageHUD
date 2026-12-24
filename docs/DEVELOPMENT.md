@@ -9,5 +9,5 @@ The client-only mod has unit tests in `fabric/src/test` and a Fabric production 
 A recorded run films `BrainageHudShowcase` (in `fabric/src/recording`) and skips the checks of the client GameTests. A plain run does the opposite.
 
 - The film uses GUI scale 2, one below the recording standard, so several HUD elements and the config editor fit on the screen
-- The HUD elements start below the stopwatch in the top left corner, and the mod's own Keystrokes HUD replaces the recorder's key overlay
+- The element stacks at the sides start below the recorder's debug panel and captions
 - The scenery is `brainagehud-scenery.mcfunction` in `fabric/src/recording/resources`, which runs before the player joins

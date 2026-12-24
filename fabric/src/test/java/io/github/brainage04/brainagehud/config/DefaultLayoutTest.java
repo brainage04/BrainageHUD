@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.hud.core.LinkedLayout;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +46,13 @@ class DefaultLayoutTest {
         private final int[] heights;
         private final boolean isList;
 
+        /** The size that it grows to at its place, or 0. */
+        private int grownWidth;
+
+        private int grownHeight;
+
+        private @Nullable Element linkTarget;
+
         private Element(
                 final CoreSettings settings,
                 final int[] widths,
@@ -65,6 +74,16 @@ class DefaultLayoutTest {
             return this.isList
                     ? Math.min(fullHeight, lines((maxHeight - LINES_PADDING) / LINE))
                     : fullHeight;
+        }
+
+        @Override
+        public int right() {
+            return this.grownWidth == 0 ? super.right() : this.left() + this.grownWidth;
+        }
+
+        @Override
+        public int bottom() {
+            return this.grownHeight == 0 ? super.bottom() : this.top() + this.grownHeight;
         }
 
         private String name() {
@@ -160,6 +179,9 @@ class DefaultLayoutTest {
                         of(24, 84),
                         of(33, 33));
 
+        for (Element element : this.elements) {
+            element.linkTarget = this.linkTarget(element);
+        }
         for (int[] screen : SCREENS) {
             for (int content = 0; content < 2; content++) {
                 for (int on = 0; on < 1 << this.elements.size() && this.faults.size() < 20; on++) {
@@ -195,11 +217,14 @@ class DefaultLayoutTest {
         this.armourInfo.settings().offsetX =
                 armourLeft - Math.floorDiv(width - this.armourInfo.widths[content], 2);
         if (this.enchantInfo.isDrawn()) {
-            this.enchantInfo.show(ENCHANT_LEAST_WIDTH, this.enchantInfo.heights[content]);
+            this.enchantInfo.show(ENCHANT_LEAST_WIDTH, lines(LEAST_LINES));
         }
+        this.enchantInfo.grownWidth = 0;
+        this.enchantInfo.grownHeight = 0;
         this.layout.arrange(width, height, MARGIN);
         if (this.enchantInfo.isDrawn()) {
-            // it wraps its lines to the room beside it, or shows nothing
+            // it wraps its lines to the room beside it, or shows nothing, and moves no other
+            this.enchantInfo.grownHeight = this.enchantInfo.heights[content];
             int room = width - this.enchantInfo.left();
             for (Element element : this.elements) {
                 if (element != this.enchantInfo
@@ -213,11 +238,8 @@ class DefaultLayoutTest {
             if (room < ENCHANT_LEAST_WIDTH) {
                 this.enchantInfo.hide();
             } else {
-                this.enchantInfo.show(
-                        Math.min(room, this.enchantInfo.widths[content]),
-                        this.enchantInfo.heights[content]);
+                this.enchantInfo.grownWidth = Math.min(room, this.enchantInfo.widths[content]);
             }
-            this.layout.arrange(width, height, MARGIN);
         }
         final String where =
                 "%dx%d, %s, %s: "
@@ -231,6 +253,7 @@ class DefaultLayoutTest {
             if (!element.isDrawn()) {
                 continue;
             }
+            this.checkEdges(where, element);
             if (element.left() < 0
                     || element.top() < 0
                     || element.right() > width
@@ -243,5 +266,38 @@ class DefaultLayoutTest {
                 }
             }
         }
+    }
+
+    /** An element touches the nearest one that is drawn of those that it hangs on in one line. */
+    private void checkEdges(final String where, final Element element) {
+        final EnumLinkSide side = element.settings().link.side;
+        Element next = element.linkTarget;
+        while (next != null && !next.isDrawn() && next.settings().link.side == side) {
+            next = next.linkTarget;
+        }
+        if (next == null || !next.isDrawn()) {
+            return;
+        }
+        final boolean isAligned =
+                switch (side) {
+                    case BELOW ->
+                            element.top() == next.bottom()
+                                    && element.left() == next.left()
+                                    && element.right() == next.right();
+                    case LEFT -> element.right() == next.left() && element.top() == next.top();
+                    case RIGHT -> element.left() == next.right() && element.top() == next.top();
+                    case ABOVE, NONE -> false;
+                };
+        if (!isAligned) {
+            this.faults.add(where + element + " does not line up with " + next);
+        }
+    }
+
+    private @Nullable Element linkTarget(final Element element) {
+        final String name = element.settings().link.element;
+        return this.elements.stream()
+                .filter(other -> other.name().equals(name))
+                .findFirst()
+                .orElse(null);
     }
 }
