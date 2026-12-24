@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.recording;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.BrainageHUD;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksPerSecondFormat;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.EntityHud;
@@ -135,6 +136,12 @@ public final class BrainageHudShowcase {
 
     private static final int CAPTIONS_HEIGHT = 50;
 
+    /** The keyboard, the mouse above it and the space around them, at this film's GUI scale. */
+    private static final int KEYBOARD_HEIGHT = 143;
+
+    /** How far the Keystrokes HUD moves down to reach the scoreboard. */
+    private static final int BELOW_CAPTIONS = 40;
+
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
     /** How far the caption moves down in the scene that opens the game's debug text. */
@@ -204,7 +211,7 @@ public final class BrainageHudShowcase {
     private static final String TEXT_ALIGNMENT = "Text Alignment";
     private static final String NUMBER_SPACING_SETTING = "Number Spacing";
 
-    private static final int SCORES = 15;
+    private static final int SCORES = 12;
 
     private static int drawnFrames;
 
@@ -272,9 +279,18 @@ public final class BrainageHudShowcase {
                 server -> new BrainageHudShowcase(context, server).film());
     }
 
-    /** The recorder's keyboard leaves the corner that the scene's own HUD elements or chat need. */
+    /**
+     * The recorder's keyboard leaves the corner that the scene's own HUD elements or chat need. The
+     * lists at the bottom right go above it when it is there.
+     */
     private void keyboardOnLeft(final boolean isOnLeft) {
-        this.context.runOnClient(client -> InputOverlay.setOnLeft(isOnLeft));
+        this.context.runOnClient(
+                client -> {
+                    InputOverlay.setOnLeft(isOnLeft);
+                    ConfigUtils.getConfig().projectileHudConfig.coreSettings.y =
+                            ConfigDefaults.BOTTOM_STACK_Y - (isOnLeft ? 0 : KEYBOARD_HEIGHT);
+                    ConfigUtils.saveConfig();
+                });
     }
 
     /**
@@ -325,7 +341,11 @@ public final class BrainageHudShowcase {
         this.waypoints();
         this.inventoryStats();
         this.fullbright();
+        this.keyboardOnLeft(true);
+        this.lowerKeystrokes(BELOW_CAPTIONS);
         this.gameHud();
+        this.lowerKeystrokes(-BELOW_CAPTIONS);
+        this.keyboardOnLeft(false);
         this.editor();
         this.keyboardOnLeft(true);
         this.styles();
@@ -334,6 +354,20 @@ public final class BrainageHudShowcase {
                     "%d film faults:%n%s"
                             .formatted(this.faults.size(), String.join("\n", this.faults)));
         }
+    }
+
+    /** Beside the scoreboard, so that making room for it does not end on the captions. */
+    private void lowerKeystrokes(final int distance) {
+        this.context.runOnClient(
+                client -> {
+                    ConfigUtils.getConfig().keystrokesHudConfig.coreSettings.y += distance;
+                    ConfigUtils.saveConfig();
+                });
+    }
+
+    private static boolean hasMadeRoom() {
+        final CoreSettings settings = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
+        return settings.shiftX != 0 || settings.shiftY != 0;
     }
 
     /** The recorder's debug panel is at the top left, and its captions are at the top right. */
@@ -1226,11 +1260,7 @@ public final class BrainageHudShowcase {
                 "Elements make room for boss bars, status effects, the scoreboard and the hotbar",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
-                    this.context.waitFor(
-                            client ->
-                                    ConfigUtils.getConfig().entityHudConfig.coreSettings.shiftX
-                                            != 0,
-                            TIMEOUT_TICKS);
+                    this.context.waitFor(client -> hasMadeRoom(), TIMEOUT_TICKS);
                     this.glance();
                 });
         this.stage(
@@ -1239,11 +1269,7 @@ public final class BrainageHudShowcase {
                 "They move back to their places afterwards",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::hideGameHud);
-                    this.context.waitFor(
-                            client ->
-                                    ConfigUtils.getConfig().entityHudConfig.coreSettings.shiftX
-                                            == 0,
-                            TIMEOUT_TICKS);
+                    this.context.waitFor(client -> !hasMadeRoom(), TIMEOUT_TICKS);
                     this.glance();
                 });
     }
