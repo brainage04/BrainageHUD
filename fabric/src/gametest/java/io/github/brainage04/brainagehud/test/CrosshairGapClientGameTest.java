@@ -51,8 +51,8 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
 
     private static final int ALL_LINES = 3;
 
-    /** The icon's seven rows start where the box does, and one margin follows them. */
-    private static final int READY_ICON_MOVE = 12;
+    // Hud.java:458 (26.3), and the seven rows of the icon's texture that are not empty
+    private static final int READY_ICON_END = -7 + 16 + 7;
 
     private final List<String> faults = new ArrayList<>();
 
@@ -151,8 +151,18 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
         context.waitTicks(CAST_TICKS);
         final int withIcon = context.computeOnClient(_ -> reachTop());
         context.takeScreenshot("crosshair-gap-ready-icon");
-        if (withIcon != rest + READY_ICON_MOVE) {
-            this.faults.add("the icon moves the box from %d to %d".formatted(rest, withIcon));
+        final int belowIcon =
+                context.computeOnClient(
+                        _ ->
+                                HudRenderer.getScaledHeight() / 2
+                                        + READY_ICON_END
+                                        + io.github.brainage04.hudrendererlib.util.ConfigUtils
+                                                .getConfig()
+                                                .screenMargin);
+        if (withIcon != belowIcon) {
+            this.faults.add(
+                    "the icon moves the box from %d to %d, not to %d"
+                            .formatted(rest, withIcon, belowIcon));
         }
         commands.accept("tp @e[tag=gap] 0 -60 0");
         context.waitTicks(SETTLE_TICKS);
