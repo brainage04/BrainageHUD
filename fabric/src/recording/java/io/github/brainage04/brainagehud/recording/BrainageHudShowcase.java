@@ -135,13 +135,14 @@ public final class BrainageHudShowcase {
     /** What the server sends, so that moving between two scenes brings nothing new into view. */
     private static final int LOADED_DISTANCE = 32;
 
-    private static final int CAPTIONS_HEIGHT = 50;
+    /** Room for the captions, also where the game's effect icons push them down. */
+    private static final int CAPTIONS_HEIGHT = 69;
 
     /** The keyboard, the mouse above it and the space around them, at this film's GUI scale. */
     private static final int KEYBOARD_HEIGHT = 143;
 
     /** How far the Keystrokes HUD moves down to reach the scoreboard. */
-    private static final int BELOW_CAPTIONS = 40;
+    private static final int BELOW_CAPTIONS = 21;
 
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
@@ -151,9 +152,11 @@ public final class BrainageHudShowcase {
     private static final Identifier FRAME_COUNTER =
             Identifier.fromNamespaceAndPath("brainagehud-film", "frame_counter");
 
-    private static final float NORTH = 180.0F;
-    private static final float SOUTH = 0.0F;
-    private static final float EAST = -90.0F;
+    // uneven, because the Position HUD shows them, and nobody looks exactly along an axis
+    private static final float NORTH = 179.64F;
+    private static final float SOUTH = 0.37F;
+    private static final float EAST = -89.79F;
+    private static final float PITCH = 1.34F;
 
     private static final Vec3 WALK = new Vec3(2.5D, GROUND, 0.5D);
     private static final Vec3 MOBS = new Vec3(2.5D, GROUND, 48.5D);
@@ -435,7 +438,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.position",
                 "Config editor",
-                "Position, Motion and Toggle Sprint on, with every value they can show",
+                "Position, Motion and Toggle Sprint on, also with the true yaw and blocks per tick",
                 () -> {
                     this.openConfig();
                     this.show("Motion HUD", "Position HUD", "Toggle Sprint HUD");
@@ -443,7 +446,6 @@ public final class BrainageHudShowcase {
                     this.mouse.collapse("Motion HUD");
                     this.mouse.toggle("Show True Yaw", "Position HUD");
                     this.mouse.collapse("Position HUD");
-                    this.mouse.toggle("Show Internal Values", "Toggle Sprint HUD");
                     this.mouse.saveConfig();
                 });
 
@@ -458,10 +460,10 @@ public final class BrainageHudShowcase {
                             "They only change while the player turns");
                     for (final Vec3 side :
                             List.of(
-                                    new Vec3(0.0D, 4.0D, 9.0D),
-                                    new Vec3(-9.0D, -4.0D, 0.0D),
-                                    new Vec3(0.0D, 2.0D, -9.0D),
-                                    new Vec3(9.0D, 0.0D, 0.0D))) {
+                                    new Vec3(0.3D, 4.0D, 9.0D),
+                                    new Vec3(-9.0D, -4.0D, 0.25D),
+                                    new Vec3(-0.2D, 2.0D, -9.0D),
+                                    new Vec3(90.0D, -3.0D, 0.35D))) {
                         this.turnTo(WALK.add(side).add(0.0D, 1.62D, 0.0D), TURN_TICKS);
                         this.rest(2);
                     }
@@ -1290,7 +1292,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "game_hud.off",
                 "Avoid Vanilla HUD off",
-                "The server shows a boss bar and a scoreboard, which covers the elements on its side",
+                "The server's boss bar and scoreboard cover elements",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
                     this.stepAside();
@@ -1300,7 +1302,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "game_hud.on",
                 "Avoid Vanilla HUD on (default)",
-                "Elements make room for boss bars, status effects, the scoreboard and the hotbar",
+                "Elements move out of the way of both",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
                     this.context.waitFor(client -> hasMadeRoom(), TIMEOUT_TICKS);
@@ -1442,7 +1444,7 @@ public final class BrainageHudShowcase {
                     player.setHealth(player.getMaxHealth());
                     player.getFoodData().setFoodLevel(20);
                     player.teleportTo(
-                            player.level(), stand.x, stand.y, stand.z, Set.of(), yaw, 0.0F, true);
+                            player.level(), stand.x, stand.y, stand.z, Set.of(), yaw, PITCH, true);
                     equip.accept(player);
                 });
         this.context.waitFor(
@@ -1458,16 +1460,20 @@ public final class BrainageHudShowcase {
     /** The client builds only what the camera sees, so it looks all around before a scene. */
     private void buildWholeView(final float yaw) {
         for (final Direction side : Direction.Plane.HORIZONTAL) {
-            this.look(side.toYRot());
+            this.look(side.toYRot(), 0.0F);
             ClientGameTestWaits.waitForWholeView(
                     this.context, LOOKED_AROUND_TICKS, LOAD_TIMEOUT_TICKS);
         }
-        this.look(yaw);
+        this.look(yaw, PITCH);
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
     }
 
-    private void look(final float yaw) {
-        this.context.runOnClient(client -> client.player.setYRot(yaw));
+    private void look(final float yaw, final float pitch) {
+        this.context.runOnClient(
+                client -> {
+                    client.player.setYRot(yaw);
+                    client.player.setXRot(pitch);
+                });
         this.context.waitTick();
     }
 
