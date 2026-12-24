@@ -2,9 +2,10 @@ package io.github.brainage04.brainagehud.test;
 
 import io.github.brainage04.brainagehud.BrainageHUD;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
-import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -20,6 +21,10 @@ import net.minecraft.client.DeltaTracker;
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class UiChecksClientGameTest implements FabricClientGameTest {
     private static final int SETTLE_TICKS = 60;
+    private static final float LOOK_AT_FEET = 60;
+
+    /** Longer than the checks take, so the Item Log HUD keeps its entries. */
+    private static final int FADE_SECONDS = 3600;
 
     private static final List<String> SETUP =
             List.of(
@@ -49,13 +54,21 @@ public final class UiChecksClientGameTest implements FabricClientGameTest {
                 ClientGameTestServers.flatServerProperties(),
                 "BrainageHUD UI checks",
                 server -> {
+                    context.runOnClient(_ -> showEveryElement());
                     SETUP.forEach(server::runCommand);
                     context.waitTicks(SETTLE_TICKS);
-                    check(context, server::runCommand);
+                    checkEverything(context, server::runCommand);
+                    checkFishing(context, server::runCommand);
                 });
     }
 
-    private static void check(
+    private static void showEveryElement() {
+        HudRenderer.REGISTERED_ELEMENTS.forEach(
+                element -> element.getElementConfig().getCoreSettings().enabled = true);
+        ConfigUtils.getConfig().itemLogHudConfig.fadeSeconds = FADE_SECONDS;
+    }
+
+    private static void checkEverything(
             final ClientGameTestContext context, final Consumer<String> commands) {
         final UiChecks checks =
                 UiChecks.forMod(BrainageHUD.MOD_ID)
@@ -66,14 +79,35 @@ public final class UiChecksClientGameTest implements FabricClientGameTest {
                                 () -> AutoConfigClient.getConfigScreen(ModConfig.class, null).get())
                         .changeNumbers(_ -> commands.accept("tp @a 1234.5 -60 -1234.5 100 60"))
                         .changeNumbers(_ -> commands.accept("tp @a 128.5 -60 -1208.5 135 60"));
+        addElements(checks).run(context);
+    }
+
+    /** The Fishing HUD needs a bobber, which the teleports of the other checks remove. */
+    private static void checkFishing(
+            final ClientGameTestContext context, final Consumer<String> commands) {
+        commands.accept("tp @a 100.5 -60 100.5 0 20");
+        commands.accept("item replace entity @a weapon.mainhand with fishing_rod");
+        context.waitTicks(SETTLE_TICKS);
+        commands.accept("fill 93 -61 103 108 -61 118 water");
+        context.waitTicks(SETTLE_TICKS);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                client -> {
+                    client.player.setXRot(LOOK_AT_FEET);
+                    if (new FishingHud().getLines().isEmpty()) {
+                        throw new AssertionError("The Fishing HUD has nothing to show");
+                    }
+                });
+        addElements(UiChecks.forMod(BrainageHUD.MOD_ID + "-fishing")).run(context);
+    }
+
+    private static UiChecks addElements(final UiChecks checks) {
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
-            final CoreSettings settings = element.getElementConfig().getCoreSettings();
-            if (settings.enabled) {
-                checks.hud(
-                        settings.elementName,
-                        graphics -> element.extractRenderState(graphics, DeltaTracker.ONE));
-            }
+            checks.hud(
+                    element.getElementConfig().getCoreSettings().elementName,
+                    graphics -> element.extractRenderState(graphics, DeltaTracker.ONE));
         }
-        checks.run(context);
+        return checks;
     }
 }
