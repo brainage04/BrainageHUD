@@ -210,6 +210,11 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 effect(MobEffects.REGENERATION, 145, 0));
         this.gallery.turnClient(BEACH);
         this.gallery.clearHud();
+        this.context.runOnClient(
+                client -> {
+                    client.options.guiScale().set(GalleryPreset.GUI_SCALE);
+                    client.resizeGui();
+                });
         this.context.setScreen(HudElementEditor::new);
         this.context.waitTicks(EDITOR_TICKS);
         final CoreSettings keystrokes = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
@@ -217,8 +222,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         this.context
                 .getInput()
                 .setCursorPos(
-                        (box.left + box.right) * GALLERY_GUI_SCALE / 2.0D,
-                        (box.top + box.bottom) * GALLERY_GUI_SCALE / 2.0D);
+                        (box.left + box.right) * GalleryPreset.GUI_SCALE / 2.0D,
+                        (box.top + box.bottom) * GalleryPreset.GUI_SCALE / 2.0D);
         this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         this.context.waitTicks(EDITOR_TICKS);
         this.context.waitFor(_ -> runsSmoothly(), TPS_TIMEOUT_TICKS);
