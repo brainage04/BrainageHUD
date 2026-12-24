@@ -16,10 +16,10 @@ public class FoodHudConfig implements ICoreSettingsContainer {
                             ConfigDefaults.FOOD_HUD,
                             true,
                             ConfigDefaults.RIGHT_STACK_X,
-                            ConfigDefaults.STACK_Y,
-                            EnumElementAnchor.TOP_RIGHT,
+                            ConfigDefaults.BOTTOM_STACK_Y,
+                            EnumElementAnchor.BOTTOM_RIGHT,
                             EnumNumberSpacingOverride.SPACES)
-                    .linkedTo(ConfigDefaults.ENTITY_HUD, EnumLinkSide.BELOW);
+                    .linkedTo(ConfigDefaults.PROJECTILE_HUD, EnumLinkSide.ABOVE);
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;
 

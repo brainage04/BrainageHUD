@@ -17,7 +17,7 @@ public class DateTimeHudConfig implements ICoreSettingsContainer {
                             ConfigDefaults.RIGHT_STACK_X,
                             ConfigDefaults.STACK_Y,
                             EnumElementAnchor.TOP_RIGHT)
-                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.LEFT);
+                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip public boolean showDate = true;
     public boolean showTime = true;

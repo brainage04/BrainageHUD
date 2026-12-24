@@ -17,10 +17,10 @@ public class MotionHudConfig implements ICoreSettingsContainer {
                             ConfigDefaults.MOTION_HUD,
                             false,
                             ConfigDefaults.RIGHT_STACK_X,
-                            ConfigDefaults.STACK_Y,
-                            EnumElementAnchor.TOP_RIGHT,
+                            ConfigDefaults.BOTTOM_STACK_Y,
+                            EnumElementAnchor.BOTTOM_RIGHT,
                             EnumNumberSpacingOverride.SPACES)
-                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.BELOW);
+                    .linkedTo(ConfigDefaults.ENTITY_HUD, EnumLinkSide.ABOVE);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)

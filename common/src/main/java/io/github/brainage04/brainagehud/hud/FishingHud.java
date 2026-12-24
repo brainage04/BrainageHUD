@@ -5,6 +5,8 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.EnumVanillaHudLayer;
+import io.github.brainage04.hudrendererlib.util.LayerInfo;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
@@ -215,6 +217,17 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         }
 
         return EnumLayer.INVALID;
+    }
+
+    @Override
+    public boolean startsBelowCrosshair() {
+        return true;
+    }
+
+    /** Under the crosshair, so that the bar of the attack indicator is drawn over the padding. */
+    @Override
+    public LayerInfo getLayerInfo() {
+        return new LayerInfo(EnumVanillaHudLayer.CROSSHAIR, true);
     }
 
     @Override

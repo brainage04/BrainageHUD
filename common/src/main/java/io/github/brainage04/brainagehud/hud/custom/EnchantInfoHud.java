@@ -302,7 +302,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
     /** The width between the neighbours for text that starts where the element is now. */
     private int panelRoom(
-            final CoreSettings coreSettings, final @Nullable ElementCorners place, final int lineCount) {
+            final CoreSettings coreSettings,
+            final @Nullable ElementCorners place,
+            final int lineCount) {
         if (place == null || place.right <= place.left) {
             return HudSpace.MIN_TEXT_WIDTH;
         }
