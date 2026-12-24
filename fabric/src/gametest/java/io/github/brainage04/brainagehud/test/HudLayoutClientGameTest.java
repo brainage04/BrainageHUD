@@ -130,6 +130,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final Set<String> WIDTH_FOLLOWS_NUMBERS =
             Set.of("Performance HUD", "Network HUD");
 
+    /** The kinds of items that {@link #check} gives. */
+    private static final int GIVEN_ITEMS = 2;
+
     /** Longer than the item log takes to see the inventory settle. */
     private static final int SETTLE_TICKS = 15;
 
@@ -602,7 +605,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
         commands.accept("give @a minecraft:arrow 5");
         commands.accept("give @a minecraft:bread 5");
-        context.waitTicks(SETTLE_TICKS);
+        // a busy server gives them late
+        context.waitFor(_ -> ModItemLogEvents.log().size() == GIVEN_ITEMS);
+        context.waitTicks(3);
 
         final String where =
                 context.computeOnClient(
