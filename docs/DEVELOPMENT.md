@@ -2,7 +2,7 @@
 
 This page covers only what differs from [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md).
 
-The client-only mod has unit tests in `fabric/src/test` and a Fabric production client GameTest in `fabric/src/gametest`. The client scenario starts and stops its own dedicated-server fixture. NeoForge server GameTests are disabled, and `build` still compiles and packages both loaders.
+The client-only mod has unit tests in `fabric/src/test` and a Fabric production client GameTest in `fabric/src/gametest`. The client scenario starts and stops its own dedicated-server fixture. NeoForge server GameTests are disabled. A NeoForge client GameTest in `neoforge/src/gametest` runs the subtitle scenario that both loaders share.
 
 ## Recordings
 

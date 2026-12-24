@@ -18,6 +18,7 @@ import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
@@ -170,6 +171,10 @@ public final class BrainageHudShowcase {
 
     private static final int TURN_TICKS = 13;
     private static final float GLANCE_DEGREES = 10.0F;
+
+    /** Far enough that the sound is at the side. */
+    private static final float SOUND_BEHIND_DEGREES = 100.0F;
+
     private static final double GLANCE_REACH = 10.0D;
     private static final int SHORT_TURN_TICKS = 9;
     private static final int AIM_TICKS = 6;
@@ -411,7 +416,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.always",
                 "Numpad Minus: config editor",
-                "All HUD elements start off. Date/Time and Keystrokes on, World Centre off",
+                "All HUD elements start off. Date/Time, Keystrokes and Subtitles on, World Centre off",
                 () -> {
                     this.openConfig();
                     this.mouse.toggle("Show World Centre", WAYPOINTS);
@@ -611,6 +616,29 @@ public final class BrainageHudShowcase {
                     this.click(options -> options.keyTogglePerspective);
                     this.click(options -> options.keyTogglePerspective);
                 });
+
+        this.stage(
+                "subtitles",
+                "Subtitles HUD",
+                "The game's subtitles in an element. The arrow points to a sound out of view",
+                () -> {
+                    this.click(options -> options.keyHotbarSlots[3]);
+                    this.aimAt(EntityTypes.COW, ClientGameTestPlayerActions.VANILLA_ENTITY_REACH);
+                    this.click(options -> options.keyAttack);
+                    this.context.waitFor(client -> showsSubtitles(), TIMEOUT_TICKS);
+                    final Vec2 view =
+                            this.context.computeOnClient(
+                                    client -> client.player.getRotationVector());
+                    this.turnTo(this.ahead(0.0F, view.y + SOUND_BEHIND_DEGREES), TURN_TICKS);
+                    this.rest(10);
+                    this.turnTo(this.ahead(view.x, view.y), TURN_TICKS);
+                });
+    }
+
+    private static boolean showsSubtitles() {
+        final CoreSettings settings = ConfigUtils.getConfig().subtitlesHudConfig.coreSettings;
+        final ElementCorners box = HudSpace.corners(settings);
+        return box != null && box.right > box.left;
     }
 
     private void performance() {
@@ -1549,6 +1577,7 @@ public final class BrainageHudShowcase {
         final Set<String> wanted = new HashSet<>(List.of(elements));
         wanted.add("Date/Time HUD");
         wanted.add(KEYSTROKES);
+        wanted.add("Subtitles HUD");
         final List<String> changed =
                 this.context.computeOnClient(
                         client ->

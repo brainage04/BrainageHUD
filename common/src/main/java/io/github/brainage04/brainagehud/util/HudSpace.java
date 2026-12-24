@@ -1,6 +1,5 @@
 package io.github.brainage04.brainagehud.util;
 
-import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -191,14 +190,12 @@ public final class HudSpace {
 
     /** The most lines that a box of this height has room for. */
     public static int linesWithin(final CoreSettings coreSettings, final int boxHeight) {
-        final int padding = HudRendererLib.getPadding(coreSettings);
-        return (boxHeight - HudRenderer.boxPadding(coreSettings) - padding)
-                / (Minecraft.getInstance().font.lineHeight + padding);
+        return HudRenderer.linesWithin(Minecraft.getInstance().font, boxHeight, coreSettings);
     }
 
     /** The widest text of an element at the side of the screen, which is a quarter of it. */
     public static int sideWidth(final CoreSettings coreSettings) {
-        return HudRenderer.getScaledWidth() / SIDE_SHARE - HudRenderer.boxPadding(coreSettings) * 2;
+        return HudRenderer.getScaledWidth() / SIDE_SHARE - HudRenderer.textPadding(coreSettings);
     }
 
     /** The name of a counted item, cut so that its list takes at most a quarter of the screen. */
@@ -223,6 +220,10 @@ public final class HudSpace {
             lines.truncate(lineCount - 1);
             lines.line("left out").text(leftOut(leftOut));
         }
+    }
+
+    public static int screenMargin() {
+        return io.github.brainage04.hudrendererlib.util.ConfigUtils.getConfig().screenMargin;
     }
 
     public static ElementCorners corners(final CoreSettings coreSettings) {
