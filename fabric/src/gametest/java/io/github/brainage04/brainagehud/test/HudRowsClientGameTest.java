@@ -430,11 +430,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             this.faults.add(
                     "%s: \"%s\" in %d pixels instead of \"%s\" in %d"
                             .formatted(
-                                    where,
-                                    rows.getLast().words(),
-                                    width,
-                                    expected,
-                                    expectedWidth));
+                                    where, rows.getLast().words(), width, expected, expectedWidth));
         }
         this.biomeRows.add(fits ? "label" : width == this.usualWidth ? "name" : "wide name");
     }
