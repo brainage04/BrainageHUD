@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.recording;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
@@ -72,6 +73,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
 
     /** Until the client hears a sound of the server. */
     private static final int SOUND_TICKS = 3;
+
+    /** Until the editor has placed every element. */
+    private static final int EDITOR_TICKS = 5;
 
     private static final int MIN_FPS = 20;
     private static final double MIN_TPS = 19.9D;
@@ -180,6 +184,46 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         if (this.gallery.wants("05-pink-sheep-plains")) {
             this.pinkSheep();
         }
+        if (this.gallery.asksFor("hud-editor")) {
+            this.editor();
+        }
+    }
+
+    /** HudRendererLib's store picture: its editor with every element of this mod. */
+    private void editor() {
+        this.stage(
+                BEACH,
+                level ->
+                        kit(
+                                        Items.DIAMOND_HELMET, 19,
+                                        Items.DIAMOND_CHESTPLATE, 44,
+                                        Items.DIAMOND_LEGGINGS, 31,
+                                        Items.DIAMOND_BOOTS, 25)
+                                .hotbar(
+                                        rod(level, 3, false),
+                                        new ItemStack(Items.ARROW, 57),
+                                        new ItemStack(Items.ENDER_PEARL, 13),
+                                        new ItemStack(Items.BREAD, 12),
+                                        new ItemStack(Items.COOKED_BEEF, 5))
+                                .vitals(20.0F, 20, 42, 0.18F, 0.0F),
+                effect(MobEffects.SPEED, 318, 1),
+                effect(MobEffects.REGENERATION, 145, 0));
+        this.gallery.turnClient(BEACH);
+        this.gallery.clearHud();
+        this.context.setScreen(HudElementEditor::new);
+        this.context.waitTicks(EDITOR_TICKS);
+        final CoreSettings keystrokes = ConfigUtils.getConfig().keystrokesHudConfig.coreSettings;
+        final var box = HudElementEditor.CORE_SETTINGS_ELEMENTS.get(keystrokes.elementId).corners;
+        this.context
+                .getInput()
+                .setCursorPos(
+                        (box.left + box.right) * GALLERY_GUI_SCALE / 2.0D,
+                        (box.top + box.bottom) * GALLERY_GUI_SCALE / 2.0D);
+        this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        this.context.waitTicks(EDITOR_TICKS);
+        this.context.waitFor(_ -> runsSmoothly(), TPS_TIMEOUT_TICKS);
+        this.gallery.capture("hud-editor");
+        this.context.setScreen(() -> null);
     }
 
     private void overview() {
