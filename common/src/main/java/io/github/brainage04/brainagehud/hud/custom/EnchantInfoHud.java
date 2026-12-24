@@ -15,6 +15,7 @@ import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import net.minecraft.ChatFormatting;
@@ -41,13 +42,12 @@ import org.jetbrains.annotations.Nullable;
  * added to it. Enchantments that cannot coexist are collapsed onto a single "choose one" line, and
  * blacklisted enchantments are never shown as missing. Compact mode puts the enchantments on one
  * line and the missing enchantments on another, without maximum levels, so that a panel that was
- * one line per enchantment becomes at most three lines tall. A compact line is wrapped to the room
- * the panel has before it would touch another HUD element in the same band of the screen. A long
- * list of missing enchantments ends with how many are left out.
+ * one line per enchantment becomes at most three lines tall. Every line is wrapped to the room the
+ * panel has before it would touch another HUD element in the same band of the screen. A long list
+ * of missing enchantments ends with how many are left out.
  */
 public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig> {
     private static final TextList NO_LINES = new TextList();
-    private static final ToIntFunction<Component> UNUSED_MEASURE = component -> 0;
     private static final String GROUP_SEPARATOR = ", ";
     private static final String NAME_SEPARATOR = " / ";
     private static final String WRAPPED_NAME_SEPARATOR = " /";
@@ -97,13 +97,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int configFlags = configFlags(config);
         final List<String> blacklist = getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
 
-        if (!config.compactMode) {
-            if (this.needsNonCompactRebuild(registry, stack, configFlags, blacklist)) {
-                return this.rebuildNonCompact(registry, stack, config, configFlags, blacklist);
-            }
-            return this.cachedLines;
-        }
-
         final CoreSettings coreSettings = config.coreSettings;
         final Font font = minecraft.font;
         final int configuredMaxWidth = HudRendererLib.getMaxWidth(coreSettings);
@@ -115,7 +108,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         ? firstRoom
                         : this.panelRoom(coreSettings, place, this.cachedLineCount);
 
-        if (this.needsCompactRebuild(
+        if (this.needsRebuild(
                 registry,
                 stack,
                 configFlags,
@@ -123,7 +116,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 firstRoom,
                 settledRoom,
                 configuredMaxWidth)) {
-            return this.rebuildCompact(
+            return this.rebuild(
                     registry,
                     stack,
                     config,
@@ -135,7 +128,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     font::width);
         }
 
-        return isWithheld(true, settledRoom) ? NO_LINES : this.cachedLines;
+        return isWithheld(settledRoom) ? NO_LINES : this.cachedLines;
     }
 
     TextList getLines(
@@ -148,20 +141,13 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final ToIntFunction<Component> measure) {
         final int configFlags = configFlags(config);
 
-        if (!config.compactMode) {
-            if (this.needsNonCompactRebuild(registry, stack, configFlags, blacklist)) {
-                return this.rebuildNonCompact(registry, stack, config, configFlags, blacklist);
-            }
-            return this.cachedLines;
-        }
-
         final int firstRoom = neighbourRoomForLines.applyAsInt(1);
         final int settledRoom =
                 this.cachedLineCount <= 1
                         ? firstRoom
                         : neighbourRoomForLines.applyAsInt(this.cachedLineCount);
 
-        if (this.needsCompactRebuild(
+        if (this.needsRebuild(
                 registry,
                 stack,
                 configFlags,
@@ -169,7 +155,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 firstRoom,
                 settledRoom,
                 configuredMaxWidth)) {
-            return this.rebuildCompact(
+            return this.rebuild(
                     registry,
                     stack,
                     config,
@@ -181,22 +167,10 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     measure);
         }
 
-        return isWithheld(true, settledRoom) ? NO_LINES : this.cachedLines;
+        return isWithheld(settledRoom) ? NO_LINES : this.cachedLines;
     }
 
-    private boolean needsNonCompactRebuild(
-            final HolderLookup.RegistryLookup<Enchantment> registry,
-            final ItemStack stack,
-            final int configFlags,
-            final List<String> blacklist) {
-        return this.cachedLines == null
-                || registry != this.cachedRegistry
-                || configFlags != this.cachedConfigFlags
-                || !ItemStack.matches(stack, this.cachedStack)
-                || !blacklist.equals(this.cachedBlacklist);
-    }
-
-    private boolean needsCompactRebuild(
+    private boolean needsRebuild(
             final HolderLookup.RegistryLookup<Enchantment> registry,
             final ItemStack stack,
             final int configFlags,
@@ -204,7 +178,11 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final int firstRoom,
             final int settledRoom,
             final int configuredMaxWidth) {
-        if (this.needsNonCompactRebuild(registry, stack, configFlags, blacklist)) {
+        if (this.cachedLines == null
+                || registry != this.cachedRegistry
+                || configFlags != this.cachedConfigFlags
+                || !ItemStack.matches(stack, this.cachedStack)
+                || !blacklist.equals(this.cachedBlacklist)) {
             return true;
         }
 
@@ -213,26 +191,10 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
         return firstWidth != this.cachedFirstWidth
                 || settledWidth != this.cachedLineWidth
-                || (this.cachedWithheld && !isWithheld(true, settledRoom));
+                || (this.cachedWithheld && !isWithheld(settledRoom));
     }
 
-    private TextList rebuildNonCompact(
-            final HolderLookup.RegistryLookup<Enchantment> registry,
-            final ItemStack stack,
-            final EnchantInfoHudConfig config,
-            final int configFlags,
-            final List<String> blacklist) {
-        this.cachedLines = getLines(registry, stack, config, blacklist, 0, UNUSED_MEASURE);
-        this.cachedLineCount = Math.max(1, this.cachedLines.size());
-        this.cachedFirstWidth = 0;
-        this.cachedLineWidth = 0;
-        this.cachedWithheld = false;
-        this.storeCacheKeys(registry, stack, configFlags, blacklist);
-
-        return this.cachedLines;
-    }
-
-    private TextList rebuildCompact(
+    private TextList rebuild(
             final HolderLookup.RegistryLookup<Enchantment> registry,
             final ItemStack stack,
             final EnchantInfoHudConfig config,
@@ -244,7 +206,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final ToIntFunction<Component> measure) {
         final int firstWidth = HudSpace.clampToConfiguredMax(firstRoom, configuredMaxWidth);
 
-        if (isWithheld(true, firstRoom)) {
+        if (isWithheld(firstRoom)) {
             this.cachedLines = NO_LINES;
             this.cachedLineCount = 1;
             this.cachedFirstWidth = firstWidth;
@@ -263,7 +225,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                                     lineCount <= 1
                                             ? firstRoom
                                             : neighbourRoomForLines.applyAsInt(lineCount);
-                            if (isWithheld(true, room)) {
+                            if (isWithheld(room)) {
                                 return HudSpace.STOP_FIT;
                             }
                             return HudSpace.clampToConfiguredMax(room, configuredMaxWidth);
@@ -272,7 +234,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int lineCount = Math.max(1, fittedLines.size());
         final int settledRoom =
                 lineCount <= 1 ? firstRoom : neighbourRoomForLines.applyAsInt(lineCount);
-        final boolean withheld = isWithheld(true, settledRoom);
+        final boolean withheld = isWithheld(settledRoom);
 
         this.cachedLines = withheld ? NO_LINES : fittedLines;
         this.cachedLineCount = lineCount;
@@ -295,9 +257,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         this.cachedBlacklist = List.copyOf(blacklist);
     }
 
-    /** Compact lines wrap to the room, so they are left out when neighbours leave too little. */
-    static boolean isWithheld(final boolean compactMode, final int neighbourRoom) {
-        return compactMode && neighbourRoom < HudSpace.MIN_TEXT_WIDTH;
+    /** The lines wrap to the room, so they are left out when neighbours leave too little. */
+    static boolean isWithheld(final int neighbourRoom) {
+        return neighbourRoom < HudSpace.MIN_TEXT_WIDTH;
     }
 
     /** The width between the neighbours for text that starts where the element is now. */
@@ -309,7 +271,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             return HudSpace.MIN_TEXT_WIDTH;
         }
         if (HudSpace.isStacked(coreSettings)) {
-            return place.right - place.left - HudRenderer.boxPadding(coreSettings) * 2;
+            return place.right - place.left - HudRenderer.textPadding(coreSettings);
         }
         final int screenWidth = HudRenderer.getScaledWidth();
         final int padding = HudRendererLib.getPadding(coreSettings);
@@ -354,14 +316,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final ItemEnchantments enchantments = itemStack.getEnchantments();
 
         if (config.showItemName) {
-            if (config.compactMode && maxLineWidth > 0) {
-                final Component header =
-                        itemStack.getHoverName().copy().withStyle(ChatFormatting.BOLD);
-                addCompactLine(
-                        lines, Component.empty(), List.of(List.of(header)), maxLineWidth, measure);
-            } else {
-                lines.addHeader(itemStack.getHoverName());
-            }
+            final Component header = itemStack.getHoverName().copy().withStyle(ChatFormatting.BOLD);
+            addWrapped(lines, header, maxLineWidth, measure);
         }
 
         if (config.showEnchantments) {
@@ -394,7 +350,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     addCompactLine(lines, Component.empty(), groups, maxLineWidth, measure);
                 }
             } else {
-                lines.addAll(presentEnchantments);
+                for (Component enchantment : presentEnchantments) {
+                    addWrapped(lines, enchantment, maxLineWidth, measure);
+                }
             }
         }
 
@@ -413,35 +371,58 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 return lines;
             }
 
-            if (config.compactMode) {
-                final List<List<Component>> groups = new ArrayList<>();
-
-                for (List<Holder.Reference<Enchantment>> conflictGroup : conflictGroups) {
-                    final List<Component> names = new ArrayList<>();
-
-                    for (Holder.Reference<Enchantment> enchantmentHolder : conflictGroup) {
-                        names.add(formatCompactEnchantmentName(enchantmentHolder));
-                    }
-
-                    groups.add(names);
+            final List<List<Component>> groups = new ArrayList<>();
+            for (List<Holder.Reference<Enchantment>> conflictGroup : conflictGroups) {
+                final List<Component> names = new ArrayList<>();
+                for (Holder.Reference<Enchantment> enchantment : conflictGroup) {
+                    names.add(
+                            config.compactMode
+                                    ? formatCompactEnchantmentName(enchantment)
+                                    : Enchantment.getFullname(
+                                            enchantment, enchantment.value().getMaxLevel()));
                 }
+                groups.add(names);
+            }
 
-                final Component prefix =
-                        config.showMissingHeader
-                                ? Component.literal("Missing: ").withStyle(ChatFormatting.BOLD)
-                                : Component.empty();
-
-                addMissing(lines, prefix, groups, maxLineWidth, measure);
+            final Component prefix =
+                    config.showMissingHeader
+                            ? Component.literal(config.compactMode ? "Missing: " : "Missing:")
+                                    .withStyle(ChatFormatting.BOLD)
+                            : Component.empty();
+            if (config.compactMode) {
+                addMissing(
+                        lines,
+                        groups,
+                        shown -> {
+                            final TextList wrapped = new TextList();
+                            addCompactLine(wrapped, prefix, shown, maxLineWidth, measure);
+                            return wrapped;
+                        },
+                        maxLineWidth,
+                        measure);
                 return lines;
             }
 
             if (config.showMissingHeader) {
-                lines.addHeader(Component.literal("Missing:"));
+                addWrapped(lines, prefix, maxLineWidth, measure);
             }
-
-            for (List<Holder.Reference<Enchantment>> conflictGroup : conflictGroups) {
-                lines.add(formatMissingEnchantments(conflictGroup));
-            }
+            addMissing(
+                    lines,
+                    groups,
+                    shown -> {
+                        final TextList wrapped = new TextList();
+                        for (List<Component> group : shown) {
+                            addCompactLine(
+                                    wrapped,
+                                    Component.empty(),
+                                    List.of(group),
+                                    maxLineWidth,
+                                    measure);
+                        }
+                        return wrapped;
+                    },
+                    maxLineWidth,
+                    measure);
         }
 
         return lines;
@@ -463,23 +444,12 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         return text;
     }
 
-    private static Component formatMissingEnchantments(
-            final List<Holder.Reference<Enchantment>> enchantments) {
-        final MutableComponent text = Component.empty();
-
-        for (int i = 0; i < enchantments.size(); i++) {
-            if (i > 0) {
-                text.append(" / ");
-            }
-
-            final Holder<Enchantment> enchantmentHolder = enchantments.get(i);
-
-            text.append(
-                    Enchantment.getFullname(
-                            enchantmentHolder, enchantmentHolder.value().getMaxLevel()));
-        }
-
-        return text;
+    private static void addWrapped(
+            final TextList lines,
+            final Component text,
+            final int maxLineWidth,
+            final ToIntFunction<Component> measure) {
+        addCompactLine(lines, Component.empty(), List.of(List.of(text)), maxLineWidth, measure);
     }
 
     /**
@@ -505,14 +475,14 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         builder.finish();
     }
 
+    /** Adds the groups as {@code layout} puts them on lines, or the first ones and a count. */
     private static void addMissing(
             final TextList lines,
-            final Component prefix,
             final List<List<Component>> groups,
+            final Function<List<List<Component>>, TextList> layout,
             final int maxLineWidth,
             final ToIntFunction<Component> measure) {
-        TextList fitting = new TextList();
-        addCompactLine(fitting, prefix, groups, maxLineWidth, measure);
+        TextList fitting = layout.apply(groups);
         if (fitting.size() <= MAX_MISSING_LINES) {
             lines.addAll(fitting);
             return;
@@ -529,8 +499,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             for (Component name : group) {
                 if (leftOut == 0) {
                     names.add(name);
-                    final TextList longer = new TextList();
-                    addCompactLine(longer, prefix, shown, maxLineWidth, measure);
+                    final TextList longer = layout.apply(shown);
                     if (longer.size() <= nameLines) {
                         fitting = longer;
                         continue;
@@ -547,7 +516,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final int count, final int maxLineWidth, final ToIntFunction<Component> measure) {
         final TextList lines = new TextList();
         final Component text = HudSpace.leftOut(count).copy().withStyle(ChatFormatting.GRAY);
-        addCompactLine(lines, Component.empty(), List.of(List.of(text)), maxLineWidth, measure);
+        addWrapped(lines, text, maxLineWidth, measure);
         return lines;
     }
 
@@ -746,15 +715,15 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     }
 
     /**
-     * The layout only knows the least size of compact lines, which then grow into the room beside
-     * them. Were it to place the lines as they are, their width would depend on the places of the
-     * others, and those on this width.
+     * The layout only knows the least size of the lines, which then grow into the room beside them.
+     * Were it to place the lines as they are, their width would depend on the places of the others,
+     * and those on this width.
      */
     @Override
     public void extractRenderState(
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
         final CoreSettings settings = this.getElementConfig().coreSettings;
-        if (!settings.enabled || !this.getElementConfig().compactMode) {
+        if (!settings.enabled) {
             HudRenderer.render(graphics, deltaTracker, this);
             return;
         }
@@ -765,7 +734,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             return;
         }
         final Font font = Minecraft.getInstance().font;
-        final int padding = HudRenderer.boxPadding(settings) * 2;
+        final int padding = HudRenderer.textPadding(settings);
         final boolean isStacked = HudSpace.isStacked(settings);
         final int lineCount = isStacked ? this.getLines().size() : LEAST_LINES;
         final ElementCorners place =
