@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,8 @@ public final class WaypointRenderer {
     private static final float PULSE_HEIGHT = 0.02F;
     private static final int PULSE_MAX_ALPHA = 200;
     private static final float PULSE_WHITE_BLEND = 0.3F;
+
+    private static final long METRES_PER_KILOMETRE = 1000L;
 
     // Reused on the render thread to avoid allocations every frame.
     private static final BeamGeometry BEAM_GEOMETRY = new BeamGeometry();
@@ -415,6 +418,14 @@ public final class WaypointRenderer {
                         }
                     }
                 });
+    }
+
+    static String formatDistance(final double distance) {
+        final long metres = Math.round(distance);
+        if (metres < METRES_PER_KILOMETRE) {
+            return metres + " m";
+        }
+        return String.format(Locale.ROOT, "%.1f km", distance / (double) METRES_PER_KILOMETRE);
     }
 
     private static void triangle(

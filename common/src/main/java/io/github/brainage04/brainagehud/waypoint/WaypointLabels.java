@@ -7,7 +7,6 @@ import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -39,7 +38,6 @@ public final class WaypointLabels {
     private static final int NAME_ROW_OFFSET = -2;
     private static final int DISTANCE_TEXT_RGB = 0xE0E0E0;
     private static final int BACKGROUND = ARGB.color(96, 0);
-    private static final long METRES_PER_KILOMETRE = 1000L;
 
     /** Closer to the camera, or behind it, a label has no place on the screen. */
     private static final float MIN_DEPTH = 0.05F;
@@ -140,7 +138,7 @@ public final class WaypointLabels {
                 config.alwaysShowNames
                         || distance < NAME_DISTANCE
                         || isFocused(minecraft.gameRenderer.mainCamera(), offset, height);
-        final String distanceText = formatDistance(distance);
+        final String distanceText = WaypointRenderer.formatDistance(distance);
         if (showName) {
             text(
                     graphics,
@@ -195,13 +193,5 @@ public final class WaypointLabels {
         final double cosine =
                 direction.x * forward.x() + direction.y * forward.y() + direction.z * forward.z();
         return cosine > Math.cos(FOCUS_ANGLE * Mth.DEG_TO_RAD);
-    }
-
-    static String formatDistance(final double distance) {
-        final long metres = Math.round(distance);
-        if (metres < METRES_PER_KILOMETRE) {
-            return metres + " m";
-        }
-        return String.format(Locale.ROOT, "%.1f km", distance / (double) METRES_PER_KILOMETRE);
     }
 }
