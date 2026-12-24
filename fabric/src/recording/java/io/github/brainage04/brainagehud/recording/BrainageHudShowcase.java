@@ -135,9 +135,8 @@ public final class BrainageHudShowcase {
     /** How far the caption moves down in the scene that opens the game's debug text. */
     private static final int DEBUG_TEXT_CAPTION_TOP = 104;
 
-    private static final Identifier CAPTION =
-            Identifier.fromNamespaceAndPath(
-                    "minecraftmodconventions", "gametest_recording_feedback");
+    private static final Identifier FRAME_COUNTER =
+            Identifier.fromNamespaceAndPath("brainagehud-film", "frame_counter");
 
     private static final float NORTH = 180.0F;
     private static final float SOUTH = 0.0F;
@@ -202,7 +201,6 @@ public final class BrainageHudShowcase {
 
     private static final int SCORES = 15;
 
-    private static int captionTop;
     private static int drawnFrames;
 
     private final ClientGameTestContext context;
@@ -261,22 +259,17 @@ public final class BrainageHudShowcase {
                             client -> {
                                 client.options.guiScale().set(GUI_SCALE);
                                 client.resizeGui();
-                                InputOverlay.setEnabled(false);
-                                HudElementRegistry.replaceElement(
-                                        CAPTION,
-                                        caption ->
-                                                (graphics, deltaTracker) -> {
-                                                    drawnFrames++;
-                                                    graphics.pose().pushMatrix();
-                                                    graphics.pose().translate(0.0F, captionTop);
-                                                    caption.extractRenderState(
-                                                            graphics, deltaTracker);
-                                                    graphics.pose().popMatrix();
-                                                });
+                                HudElementRegistry.addLast(
+                                        FRAME_COUNTER, (graphics, deltaTracker) -> drawnFrames++);
                                 configure();
                             });
                 },
                 server -> new BrainageHudShowcase(context, server).film());
+    }
+
+    /** The recorder's keyboard leaves the corner that the scene's own HUD elements or chat need. */
+    private void keyboardOnLeft(final boolean isOnLeft) {
+        this.context.runOnClient(client -> InputOverlay.setOnLeft(isOnLeft));
     }
 
     private void film() {
@@ -295,19 +288,27 @@ public final class BrainageHudShowcase {
                         minecraftServer.getPlayerList().op(player(minecraftServer).nameAndId()));
 
         this.moveBelowPanels();
+        this.keyboardOnLeft(false);
         this.position();
+        this.keyboardOnLeft(true);
         this.mobs();
+        this.keyboardOnLeft(false);
         this.performance();
+        this.keyboardOnLeft(true);
         this.armourAndEnchantments();
+        this.keyboardOnLeft(false);
         this.enchantmentCommands();
         this.statusEffects();
+        this.keyboardOnLeft(true);
         this.items();
+        this.keyboardOnLeft(false);
         this.fishing();
         this.waypoints();
         this.inventoryStats();
         this.fullbright();
         this.gameHud();
         this.editor();
+        this.keyboardOnLeft(true);
         this.styles();
         if (!this.faults.isEmpty()) {
             throw new AssertionError(
@@ -339,7 +340,7 @@ public final class BrainageHudShowcase {
 
     private void position() {
         this.arrange(WALK, EAST, player -> {});
-        captionTop = DEBUG_TEXT_CAPTION_TOP;
+        ClientGameTestRecorder.keepCaptionBelow(this.context, DEBUG_TEXT_CAPTION_TOP);
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.BOTTOM_LEFT);
         this.stage(
@@ -351,7 +352,7 @@ public final class BrainageHudShowcase {
                     this.glance();
                     this.click(options -> options.keyDebugModifier);
                 });
-        captionTop = 0;
+        ClientGameTestRecorder.keepCaptionBelow(this.context, 0);
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_LEFT);
         this.stage(
