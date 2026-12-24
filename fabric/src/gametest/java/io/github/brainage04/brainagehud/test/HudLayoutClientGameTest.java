@@ -458,6 +458,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.runOnClient(SubtitlesScenario::forgetSwitch);
         context.waitTicks(3);
         this.faults.addAll(context.computeOnClient(SubtitlesScenario::checkSwitchedOn));
+        // film-setting: this test is not filmed, and switches the subtitles off itself
         context.runOnClient(client -> client.options.showSubtitles().set(false));
         context.waitTicks(SETTLE_TICKS);
         context.runOnClient(
@@ -465,6 +466,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (client.options.showSubtitles().get()) {
                         this.faults.add("Show Subtitles is switched on again");
                     }
+                    // film-setting: this test is not filmed, and puts the option back
                     client.options.showSubtitles().set(true);
                 });
     }
