@@ -372,7 +372,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 line.value(durability.get(i), undamaged.get(i)).text(durability.get(i + 1));
             }
         }
-        return lines.build();
+        return lines.build(0);
     }
 
     @Override

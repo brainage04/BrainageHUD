@@ -255,7 +255,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             }
             gap = " ";
         }
-        return lines.build().getFirst();
+        return lines.build(0).getFirst();
     }
 
     private static float advanceTransition(

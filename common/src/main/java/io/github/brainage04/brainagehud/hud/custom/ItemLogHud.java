@@ -92,7 +92,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final float scale = config.scalePercent / (float) PERCENT;
 
         final TextList texts = texts(coreSettings, log, preview, rows);
-        coreSettings.ownWidth = 0;
         final int ownWidth = this.measure(texts, font);
         final CustomHudLayout.Content content =
                 CustomHudLayout.place(
@@ -206,7 +205,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     .text(" ")
                     .text(name(coreSettings, row));
         }
-        return lines.build();
+        return lines.build(0);
     }
 
     private int boxHeight(final int rows) {

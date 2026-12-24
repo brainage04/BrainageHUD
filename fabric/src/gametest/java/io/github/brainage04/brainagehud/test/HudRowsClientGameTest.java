@@ -284,7 +284,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         context.waitTicks(ITEM_LOG_TICKS);
         context.runOnClient(_ -> ModItemLogEvents.log().reset());
         // the log first has to see the inventory without the items
-        context.waitTicks(SETTLE_TICKS);
+        context.waitTicks(ITEM_LOG_TICKS);
         commands.accept("give @a minecraft:coal_block");
         commands.accept("give @a minecraft:enchanted_golden_apple");
         context.waitTicks(ITEM_LOG_TICKS);
