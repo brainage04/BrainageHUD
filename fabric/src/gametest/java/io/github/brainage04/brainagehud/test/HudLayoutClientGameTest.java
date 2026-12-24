@@ -55,7 +55,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
@@ -261,6 +263,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
+                        resize(context, 1920, 1080, 4);
+                        this.checkLongestBiome(context, server::runCommand, "default elements");
+                        context.runOnClient(
+                                _ -> hidden.forEach(settings -> settings.enabled = true));
+                        this.checkLongestBiome(context, server::runCommand, EVERY_ELEMENT);
+                        context.runOnClient(
+                                _ -> hidden.forEach(settings -> settings.enabled = false));
                         checkConfigScreenSaves(context);
                         this.checkClicksPerSecond(context);
                         this.checkNudge(context);
@@ -278,6 +287,52 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             throw new AssertionError(
                     this.faults.size() + " layout faults:\n" + String.join("\n", this.faults));
         }
+    }
+
+    /** The longest name makes the left side as wide as it gets. */
+    private void checkLongestBiome(
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String shown) {
+        final Identifier longest =
+                context.computeOnClient(
+                        client ->
+                                client
+                                        .level
+                                        .registryAccess()
+                                        .lookupOrThrow(Registries.BIOME)
+                                        .keySet()
+                                        .stream()
+                                        .max(
+                                                Comparator.comparingInt(
+                                                        id -> client.font.width(biomeName(id))))
+                                        .orElseThrow());
+        commands.accept("tp @a 8.5 -60 8.5 0 0");
+        commands.accept("fillbiome 0 -64 0 15 -50 15 " + longest);
+        context.waitTicks(SETTLE_TICKS);
+        final String where = shown + " in the biome with the longest name";
+        context.takeScreenshot("hud-layout-" + where.replace(' ', '-'));
+        context.runOnClient(
+                _ -> {
+                    final String row =
+                            plain(new PositionHud().getLines().getLast())
+                                    .replaceAll("\\p{Z}+", " ");
+                    if (!row.equals("Biome: " + biomeName(longest).getString())) {
+                        this.faults.add(where + ": the last line is " + row);
+                    }
+                    this.checkOverlaps(where, contents(0));
+                    for (String name : List.of("Position HUD", "Status Effect HUD")) {
+                        if (contents(0).stream().noneMatch(box -> box.name.equals(name))) {
+                            this.faults.add(where + ": the " + name + " is gone");
+                        }
+                    }
+                });
+        commands.accept("fillbiome 0 -64 0 15 -50 15 minecraft:plains");
+        context.waitTicks(SETTLE_TICKS);
+    }
+
+    private static Component biomeName(final Identifier biome) {
+        return Component.translatable(biome.toLanguageKey("biome"));
     }
 
     private static void resize(
