@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagehud.test;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
