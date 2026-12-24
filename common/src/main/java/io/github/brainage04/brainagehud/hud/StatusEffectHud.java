@@ -123,8 +123,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         final int textColour = HudRendererLib.getTextColour(coreSettings);
         int entryPosY = posY;
         for (Entry entry : entries) {
-            // effects that hide their icon keep its column, so their text lines up with the rest
-            if (entry.effect() != null && entry.effect().showIcon()) {
+            if (entry.effect() != null) {
                 drawContext.blitSprite(
                         RenderPipelines.GUI_TEXTURED,
                         Hud.getMobEffectSprite(entry.effect().getEffect()),
