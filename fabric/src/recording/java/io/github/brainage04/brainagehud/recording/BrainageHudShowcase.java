@@ -707,6 +707,7 @@ public final class BrainageHudShowcase {
                     this.show("Enchant Info HUD");
                     this.mouse.saveConfig();
                 });
+        this.keyboardOnLeft(false);
         this.stage(
                 "enchant.held",
                 "Enchant Info HUD",
@@ -1201,10 +1202,10 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.position_again",
                 "Config editor",
-                "Position HUD on, always with the rotation. Fishing HUD off",
+                "Position, Network and Entity on, always with the rotation. Fishing off",
                 () -> {
                     this.openConfig();
-                    this.show("Position HUD");
+                    this.show("Position HUD", "Network HUD", "Entity HUD");
                     this.mouse.toggle(FARMING_TOOL, "Position HUD");
                     this.mouse.saveConfig();
                 });
@@ -1227,7 +1228,7 @@ public final class BrainageHudShowcase {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
                     this.context.waitFor(
                             client ->
-                                    ConfigUtils.getConfig().keystrokesHudConfig.coreSettings.shiftX
+                                    ConfigUtils.getConfig().entityHudConfig.coreSettings.shiftX
                                             != 0,
                             TIMEOUT_TICKS);
                     this.glance();
@@ -1240,7 +1241,7 @@ public final class BrainageHudShowcase {
                     this.server.runOnServer(BrainageHudShowcase::hideGameHud);
                     this.context.waitFor(
                             client ->
-                                    ConfigUtils.getConfig().keystrokesHudConfig.coreSettings.shiftX
+                                    ConfigUtils.getConfig().entityHudConfig.coreSettings.shiftX
                                             == 0,
                             TIMEOUT_TICKS);
                     this.glance();
@@ -1285,7 +1286,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "style.line",
                 "Settings of one line",
-                "Projectile HUD on. Show Name brings back the name of the light line",
+                "Projectile on, Network and Entity off. Show Name brings back the name of the light line",
                 () -> {
                     this.openConfig();
                     this.show("Position HUD", "Projectile HUD");
@@ -1435,6 +1436,8 @@ public final class BrainageHudShowcase {
     private static void buildScenery(final MinecraftServer server) {
         // Autosave every 6000 ticks (26.3 MinecraftServer.java:204) slows the server in a scene.
         run(server, "save-off");
+        // they would come up in the chat of a scene that is about something else
+        run(server, "gamerule show_advancement_messages false");
         final ServerLevel level = server.overworld();
         generateGround(level);
         load(level, new ChunkPos(-2, -2), new ChunkPos(5, 10));
