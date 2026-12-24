@@ -25,16 +25,6 @@ final class CustomHudLayout {
             final int contentWidth,
             final int contentHeight,
             final int shiftDown) {
-        return place(drawContext, coreSettings, contentWidth, contentHeight, shiftDown, true);
-    }
-
-    static Origin place(
-            final GuiGraphicsExtractor drawContext,
-            final CoreSettings coreSettings,
-            final int contentWidth,
-            final int contentHeight,
-            final int shiftDown,
-            final boolean hasBackdrop) {
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final int posX = HudRenderer.getPosX(coreSettings, contentWidth);
         int posY = HudRenderer.getPosY(coreSettings, contentHeight) + shiftDown;
@@ -48,9 +38,7 @@ final class CustomHudLayout {
                         posX, posY, posX + contentWidth, posY + contentHeight, coreSettings);
         corners.bottom += elementPadding * 2;
         HudRenderer.setElementBounds(coreSettings, corners);
-        if (hasBackdrop) {
-            HudRenderer.renderBackdrop(drawContext, corners, coreSettings);
-        }
+        HudRenderer.renderBackdrop(drawContext, corners, coreSettings);
 
         return new Origin(posX, posY);
     }

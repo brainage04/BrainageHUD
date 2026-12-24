@@ -65,7 +65,7 @@ Every HUD element has the same Core Settings:
 Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
 - **Text Colour**
-- **Text Style**: what keeps text readable on a bright background: the game's shadow (Shadow), the outline of a glowing sign (Outline), or a box behind the element (Backdrop). The global default is Backdrop. In the Keystrokes HUD the global Backdrop is the box of each key, and only its own Backdrop adds one around all keys
+- **Text Style**: what keeps text readable on a bright background: the game's shadow (Shadow), the outline of a glowing sign (Outline), or a box behind the element (Backdrop). The global default is Backdrop.
 - **Backdrop Opacity**: how dark the box of the Backdrop style is
 - **Padding**
 - **Max Width**

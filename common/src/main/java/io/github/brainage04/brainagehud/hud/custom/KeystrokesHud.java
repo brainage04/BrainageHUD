@@ -8,7 +8,6 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextStyleOverride;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -369,14 +368,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final boolean hasOwnPadding = settings.elementOverrides.padding.enabled;
         settings.elementOverrides.padding.enabled = false;
         try {
-            // each key has its own backdrop, so only the element's own setting adds one around them
-            return CustomHudLayout.place(
-                    drawContext,
-                    settings,
-                    width,
-                    height,
-                    0,
-                    settings.elementOverrides.textStyle == EnumTextStyleOverride.BACKDROP);
+            return CustomHudLayout.place(drawContext, settings, width, height);
         } finally {
             settings.elementOverrides.padding.enabled = hasOwnPadding;
         }
