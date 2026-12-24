@@ -8,7 +8,7 @@ import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextAlignmentOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
-@SuppressWarnings("CanBeFinal")
+@SuppressWarnings("CanBeFinal") // the config library writes the fields
 public class SubtitlesHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
