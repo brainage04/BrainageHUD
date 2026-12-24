@@ -73,6 +73,8 @@ public final class BrainageHUDNeoForgeClientGameTest {
     private static void run(final Minecraft client) {
         try {
             final List<String> faults = new ArrayList<>();
+            onClient(client, () -> SubtitlesScenario.forgetSwitch(client));
+            waitTicks(5);
             onClient(client, () -> faults.addAll(SubtitlesScenario.checkSwitchedOn(client)));
             for (int scale = 2; scale <= 4; scale++) {
                 final int guiScale = scale;

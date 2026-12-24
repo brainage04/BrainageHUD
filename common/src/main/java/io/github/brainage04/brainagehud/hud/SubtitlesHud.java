@@ -21,6 +21,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
@@ -58,11 +59,12 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
     private static final int HOTBAR_WIDTH = 182;
     private static final int HOTBAR_HEIGHT = 59;
 
+    /** The layout only gives the element a place to start from, which fits into any gap. */
+    private static final int LEAST_WIDTH = 1;
+
     /** Shown while the element editor is open and nothing is heard. */
-    private static final List<Subtitle> PREVIEW =
-            List.of(
-                    new Subtitle(Component.translatable("subtitles.entity.cow.ambient"), -1),
-                    new Subtitle(Component.translatable("subtitles.block.generic.footsteps"), 1));
+    private static final Subtitle PREVIEW =
+            new Subtitle(Component.translatable("subtitles.entity.cow.ambient"), -1);
 
     private final List<Subtitle> subtitles = new ArrayList<>();
     private final List<Subtitle> shown = new ArrayList<>();
@@ -130,7 +132,7 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
         this.listen(minecraft);
         this.collect(minecraft);
         if (this.shown.isEmpty() && minecraft.gui.screen() instanceof HudElementEditor) {
-            this.shown.addAll(PREVIEW);
+            this.shown.add(PREVIEW);
         }
         final CoreSettings settings = this.getElementConfig().coreSettings;
         if (this.shown.isEmpty()) {
@@ -139,10 +141,7 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
         }
         final Font font = minecraft.font;
         final ElementCorners place =
-                HudRenderer.place(
-                        settings,
-                        HudSpace.MIN_TEXT_WIDTH + HudRenderer.textPadding(settings),
-                        HudSpace.boxHeight(settings, 1));
+                HudRenderer.place(settings, LEAST_WIDTH, HudSpace.boxHeight(settings, 1));
         if (settings.hasNoRoom) {
             return;
         }
@@ -219,6 +218,18 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
                         height - HOTBAR_HEIGHT,
                         (width + HOTBAR_WIDTH) / 2,
                         height));
+        if (Minecraft.getInstance().gui.screen() instanceof HudElementEditor editor) {
+            for (var child : editor.children()) {
+                if (child instanceof AbstractWidget button) {
+                    this.neighbours.add(
+                            new ElementCorners(
+                                    button.getX(),
+                                    button.getY(),
+                                    button.getRight(),
+                                    button.getBottom()));
+                }
+            }
+        }
         final int margin = HudSpace.screenMargin();
         final int crosshairLeft = (width - CROSSHAIR_SIZE) / 2;
         final int crosshairTop = (height - CROSSHAIR_SIZE) / 2;

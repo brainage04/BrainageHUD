@@ -34,7 +34,13 @@ public final class SubtitlesScenario {
 
     private SubtitlesScenario() {}
 
-    /** The first start switches the game's subtitles on. */
+    /** As before the first start of the mod. */
+    public static void forgetSwitch(final Minecraft client) {
+        client.options.showSubtitles().set(false);
+        ConfigUtils.getConfig().subtitlesHudConfig.hasSwitchedSubtitlesOn = false;
+    }
+
+    /** The first tick switches the game's subtitles on. */
     public static List<String> checkSwitchedOn(final Minecraft client) {
         final List<String> faults = new ArrayList<>();
         if (!client.options.showSubtitles().get()) {
