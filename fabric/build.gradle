@@ -43,6 +43,11 @@ workspaceDependencies {
 	}
 }
 
+clientGameTestRecorder {
+	// the clock, the clicks per second and the frame rate are shown on the screen
+	realPace = true
+}
+
 dependencies {
 	implementation("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
 	productionRuntimeMods("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
