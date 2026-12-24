@@ -67,7 +67,7 @@ interface IListHudElement<T extends ICoreSettingsContainer> extends IBasicCoreHu
             return;
         }
         final Font font = Minecraft.getInstance().font;
-        final int padding = HudRenderer.boxPadding(settings) * 2;
+        final int padding = HudRenderer.textPadding(settings);
         final ElementCorners box =
                 HudRenderer.place(
                         settings,

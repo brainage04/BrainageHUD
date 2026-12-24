@@ -5,7 +5,6 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
-import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
@@ -16,7 +15,6 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.SectionPos;
@@ -165,38 +163,12 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                                 .map(id -> Component.translatable(id.toLanguageKey("biome")))
                                 .orElse(null)
                         : null;
-        if (biome == null) {
-            return lines.build();
+        if (biome != null) {
+            lines.line("biome")
+                    .label(Component.translatable("hud.brainagehud.position.biome").append(" "))
+                    .text(biome);
         }
-        final int ownWidth = this.addBiome(lines, biome);
-        final TextList list = lines.build();
-        config.coreSettings.ownWidth = ownWidth;
-        return list;
-    }
-
-    /**
-     * The label only stands beside a name that leaves it room, so a long name never makes the
-     * element wider than the name itself needs. Returns the width that the element needs.
-     */
-    private int addBiome(final NumberLines lines, final Component biome) {
-        final Font font = Minecraft.getInstance().font;
-        final CoreSettings coreSettings = this.getElementConfig().coreSettings;
-        final LineSettings settings = coreSettings.elementOverrides.lines();
-        final Component label =
-                Component.translatable("hud.brainagehud.position.biome").append(" ");
-        final int gap =
-                settings.gap("biome") == LineSettings.DEFAULT_GAP
-                        ? NumberLines.EDGE_GAP_SPACES
-                        : settings.gap("biome");
-        final int needed = font.width(label) + font.width(" ") * (gap - 1) + font.width(biome);
-        final int width = lines.size() == 0 ? needed : lines.width();
-        if (settings.showsName("biome") && needed <= Math.max(width, coreSettings.stackWidth)) {
-            lines.line("biome").label(label).text(biome);
-        } else {
-            // an empty label puts the name at the right edge
-            lines.line("biomeAlone").label("").leastGap(1).text(biome);
-        }
-        return needed <= width ? width : Math.max(width, font.width(biome));
+        return lines.build();
     }
 
     private boolean isAtEdges() {

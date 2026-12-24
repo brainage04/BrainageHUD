@@ -207,7 +207,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 place(
                         drawContext,
                         config.coreSettings,
-                        textOffset + textWidth,
+                        textOffset + textWidth - HudRenderer.EMPTY_COLUMNS,
                         (ITEM_ICON_SIZE + padding) * stacks.size() - padding,
                         screenMargin() + iconGap);
         if (content == null) {
@@ -222,7 +222,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                     HudRenderer.alignContentX(
                             config.coreSettings,
                             content.x() + textOffset,
-                            content.width() - textOffset,
+                            content.width() - textOffset + HudRenderer.EMPTY_COLUMNS,
                             renderer.width(texts.get(i))),
                     itemY + TEXT_OFFSET_Y,
                     config.coreSettings);

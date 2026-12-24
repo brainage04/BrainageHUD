@@ -97,7 +97,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         final ElementCorners box =
                 HudRenderer.place(
                         coreSettings,
-                        ICON_TEXT_OFFSET + textWidth + elementPadding * 4,
+                        ICON_TEXT_OFFSET + textWidth + HudRenderer.textPadding(coreSettings),
                         this.boxHeight(entries.size(), 0));
         if (coreSettings.hasNoRoom) {
             return;
@@ -108,11 +108,11 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                 this.entriesWithin(box.bottom - box.top),
                 this.hasRoomForCount(box.bottom - box.top),
                 renderer,
-                box.right - box.left - HudRenderer.boxPadding(coreSettings) * 2 - ICON_TEXT_OFFSET);
+                box.right - box.left - HudRenderer.textPadding(coreSettings) - ICON_TEXT_OFFSET);
 
         final int posX = box.left + elementPadding * 2;
         final int posY = box.top + this.topPadding();
-        final int elementWidth = box.right - box.left - elementPadding * 4;
+        final int elementWidth = box.right - box.left - HudRenderer.textPadding(coreSettings);
         final int textColour = HudRendererLib.getTextColour(coreSettings);
         int entryPosY = posY;
         for (Entry entry : entries) {
@@ -156,7 +156,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             HudRenderer.hide(settings);
             return;
         }
-        final int padding = HudRenderer.boxPadding(settings) * 2;
+        final int padding = HudRenderer.textPadding(settings);
         final ElementCorners box =
                 HudRenderer.place(
                         settings,
@@ -179,7 +179,8 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     /** The height of the box around the first {@code count} effects and what is below them. */
     private int boxHeight(final int count, final int rest) {
         final int padding = HudRendererLib.getPadding(this.getElementConfig().coreSettings);
-        int height = this.topPadding() + padding + rest;
+        // an icon's art ends with the letters beside it
+        int height = this.topPadding() + padding + rest - HudRenderer.EMPTY_ROWS;
         for (int i = 0; i < count; i++) {
             height += this.entryHeights.get(i) + padding;
         }

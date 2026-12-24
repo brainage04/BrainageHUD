@@ -14,6 +14,7 @@
     "MixinKeyMapping",
     "MixinLightmapRenderStateExtractor",
     "MinecraftMixin",
-    "MixinPingMeasurer"
+    "MixinPingMeasurer",
+    "SubtitleOverlayMixin"
   ]
 }

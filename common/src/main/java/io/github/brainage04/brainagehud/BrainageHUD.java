@@ -13,6 +13,7 @@ import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.ReachHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
+import io.github.brainage04.brainagehud.hud.SubtitlesHud;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.hud.custom.ArmourInfoHud;
 import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
@@ -60,6 +61,9 @@ public final class BrainageHUD {
         HudRendererLib.registerHudElement(new FoodHud());
         HudRendererLib.registerHudElement(new EntityHud());
         HudRendererLib.registerHudElement(new MotionHud());
+        final SubtitlesHud subtitles = new SubtitlesHud();
+        HudRendererLib.registerHudElement(subtitles);
+        HudRendererLib.platform().registerEndClientTick(subtitles::tick);
 
         HudRendererLib.registerHudElement(new ReachHud());
         HudRendererLib.registerHudElement(new FishingHud());

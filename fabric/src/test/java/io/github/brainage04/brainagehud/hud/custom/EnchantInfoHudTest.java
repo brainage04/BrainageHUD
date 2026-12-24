@@ -285,6 +285,46 @@ class EnchantInfoHudTest {
     }
 
     @Test
+    void fullFormatStaysShortToo() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = false;
+        config.showItemName = false;
+
+        final List<String> lines =
+                rendered(
+                        lines(
+                                TestEnchantments.crowdedRegistry(CROWDED_COUNT),
+                                new ItemStack(Items.DIAMOND_SWORD),
+                                config,
+                                List.of(),
+                                ROOM_BESIDE_CLOCK));
+
+        final int shown = EnchantInfoHud.MAX_MISSING_LINES - 1;
+        assertEquals("Missing:", lines.getFirst());
+        assertEquals("Crowded Enchantment 0", lines.get(1));
+        assertEquals("+%d more".formatted(CROWDED_COUNT - shown), lines.getLast());
+        assertEquals(1 + EnchantInfoHud.MAX_MISSING_LINES, lines.size());
+    }
+
+    @Test
+    void fullFormatWrapsAGroupAtASlash() {
+        final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
+        config.compactMode = false;
+        config.showItemName = false;
+        config.showMissingHeader = false;
+
+        assertEquals(
+                List.of("Breach IV /", "Density V", "Wind Burst III", "Mending"),
+                rendered(
+                        lines(
+                                enchantments,
+                                new ItemStack(Items.MACE),
+                                config,
+                                List.of(),
+                                14 * MONOSPACE_WIDTH)));
+    }
+
+    @Test
     void groupWiderThanALineWrapsBetweenItsNamesAndKeepsTheSlashes() {
         final EnchantInfoHudConfig config = new EnchantInfoHudConfig();
         config.compactMode = true;
@@ -521,23 +561,18 @@ class EnchantInfoHudTest {
                                 measure)
                         .isEmpty());
 
-        // non-compact mode is never withheld and skips neighbour-room lookups
+        // the full format keeps clear of the neighbours in the same way
         config.compactMode = false;
-        final AtomicInteger nonCompactRoomQueries = new AtomicInteger();
-        assertFalse(
+        assertTrue(
                 hud.getLines(
                                 enchantments,
                                 mace,
                                 config,
                                 List.of(),
                                 configuredMaxWidth,
-                                lineCount -> {
-                                    nonCompactRoomQueries.incrementAndGet();
-                                    return 0;
-                                },
+                                lineCount -> neighbourRoom.get(),
                                 measure)
                         .isEmpty());
-        assertEquals(0, nonCompactRoomQueries.get());
     }
 
     @Test
