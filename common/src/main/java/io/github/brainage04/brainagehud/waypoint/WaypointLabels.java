@@ -7,6 +7,7 @@ import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
+import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -55,7 +56,10 @@ public final class WaypointLabels {
         final WaypointConfig config = getConfig().waypointConfig;
         final GameRenderer renderer = minecraft.gameRenderer;
         final GameRenderState state = renderer.gameRenderState();
-        if (level == null || !state.shouldRenderLevel || !config.showLabels) {
+        if (level == null
+                || !state.shouldRenderLevel
+                || !config.showLabels
+                || minecraft.gui.screen() instanceof AbstractConfigScreen) {
             return;
         }
         WaypointRenderer.collectShown(level, config, WAYPOINTS);
@@ -79,15 +83,11 @@ public final class WaypointLabels {
         // the nearest label covers the others
         WAYPOINTS.sort(
                 (first, second) ->
-                        Double.compare(distanceSquared(second, eye), distanceSquared(first, eye)));
+                        Double.compare(second.distanceToSqr(eye), first.distanceToSqr(eye)));
         final float time = WaypointRenderer.time(minecraft, level);
         for (int i = 0; i < WAYPOINTS.size(); i++) {
             extractLabel(graphics, minecraft, config, cameraState, WAYPOINTS.get(i), time);
         }
-    }
-
-    private static double distanceSquared(final Waypoint waypoint, final Vec3 eye) {
-        return eye.distanceToSqr(waypoint.x, waypoint.y, waypoint.z);
     }
 
     private static void extractLabel(

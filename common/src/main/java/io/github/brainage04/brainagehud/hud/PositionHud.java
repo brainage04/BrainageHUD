@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.SectionPos;
@@ -161,17 +162,35 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                     .map(ResourceKey::identifier)
                     .ifPresent(
                             biome ->
-                                    lines.line("biome")
-                                            .label(
-                                                    Component.translatable(
-                                                                    "hud.brainagehud.position.biome")
-                                                            .append(" "))
-                                            .text(
-                                                    Component.translatable(
-                                                            biome.toLanguageKey("biome"))));
+                                    this.addBiome(
+                                            lines,
+                                            Component.translatable(
+                                                    biome.toLanguageKey("biome"))));
         }
 
         return lines.build();
+    }
+
+    /**
+     * The label only stands beside a name that leaves it room, so a long name never makes the
+     * element wider than the name itself needs.
+     */
+    private void addBiome(final NumberLines lines, final Component biome) {
+        final Font font = Minecraft.getInstance().font;
+        final LineSettings settings = this.getElementConfig().coreSettings.elementOverrides.lines();
+        final Component label =
+                Component.translatable("hud.brainagehud.position.biome").append(" ");
+        final int gap =
+                settings.gap("biome") == LineSettings.DEFAULT_GAP
+                        ? NumberLines.EDGE_GAP_SPACES
+                        : settings.gap("biome");
+        final int needed = font.width(label) + font.width(" ") * (gap - 1) + font.width(biome);
+        if (settings.showsName("biome") && (lines.size() == 0 || needed <= lines.width())) {
+            lines.line("biome").label(label).text(biome);
+        } else {
+            // an empty label puts the name at the right edge
+            lines.line("biomeAlone").label("").leastGap(1).text(biome);
+        }
     }
 
     private boolean isAtEdges() {

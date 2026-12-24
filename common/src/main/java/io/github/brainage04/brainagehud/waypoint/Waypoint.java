@@ -38,6 +38,11 @@ public final class Waypoint {
         return new BlockPos(this.x, this.y, this.z);
     }
 
+    double distanceToSqr(final Vec3 from) {
+        return from.distanceToSqr(
+                this.x + BLOCK_CENTRE_OFFSET, this.y, this.z + BLOCK_CENTRE_OFFSET);
+    }
+
     public Vec3 standingPosition() {
         return new Vec3(this.x + BLOCK_CENTRE_OFFSET, this.y, this.z + BLOCK_CENTRE_OFFSET);
     }

@@ -2,30 +2,47 @@ package io.github.brainage04.brainagehud.test;
 
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
+import io.github.brainage04.brainagehud.event.ModItemLogEvents;
+import io.github.brainage04.brainagehud.event.ModTickEvents;
 import io.github.brainage04.brainagehud.hud.PositionHud;
+import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
+import io.github.brainage04.brainagehud.hud.custom.ItemLogHud;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
+import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
-import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * Lays out every row of every HUD element that lists names and values, and fails when a row does
- * not touch both edges of its element, or is one piece of text. A new row or element is checked
- * without a change here. Every fault of a run is reported together.
+ * Draws every HUD element that lists names and values, and fails when a row does not touch both
+ * edges of its element, or is one piece of text. An item in front of a row takes the place of its
+ * name. A new row or element is checked without a change here. Every fault of a run is reported
+ * together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudRowsClientGameTest implements FabricClientGameTest {
@@ -33,7 +50,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
     private static final Pattern ONE_PIECE =
             Pattern.compile(
                     "(Entities|Food|Projectiles):( N/A)?|\\+\\p{Nd}+ more"
-                            + "|\\[(Sprinting|Sneaking|Walking) \\((Toggled|Vanilla)\\)]");
+                            + "|\\[(Standing|(Sprinting|Sneaking|Walking) \\((Toggled|Vanilla)\\))]");
 
     private static final List<String> POSITION_ROWS =
             List.of("X", "Y", "Z", "C", "E", "direction", "rotation", "light", "biome");
@@ -50,9 +67,24 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
 
     /** From a short name to the longest one. */
     private static final List<String> BIOMES =
-            List.of("plains", "savanna", "dark_forest", "windswept_gravelly_hills");
+            List.of("plains", "savanna", "deep_dark", "dark_forest", "old_growth_spruce_taiga");
+
+    private static final int ITEM_SIZE = 16;
+    private static final int ITEM_LOG_GAP = 4;
+
+    /** Half of the time that a row of the item log takes to fade out. */
+    private static final int FADING_TICKS = 5;
+
+    /** Of the 765 between black and white. The sky behind the icon is bright. */
+    private static final int LEAST_FADE = 60;
+
+    /** Longer than the item log takes to see the inventory settle. */
+    private static final int ITEM_LOG_TICKS = 15;
 
     private final List<String> faults = new ArrayList<>();
+    private final Set<String> checked = new HashSet<>();
+    private final Set<String> biomeRows = new HashSet<>();
+    private int usualWidth;
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -67,8 +99,14 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                     final Consumer<String> commands = server::runCommand;
                     commands.accept("gamerule spawn_mobs false");
-                    commands.accept("give @a minecraft:bread 5");
-                    commands.accept("give @a minecraft:arrow 5");
+                    for (String item :
+                            List.of("arrow", "snowball", "egg", "ender_pearl", "wind_charge")) {
+                        commands.accept("give @a minecraft:" + item);
+                    }
+                    commands.accept(
+                            "item replace entity @a armor.chest with minecraft:iron_chestplate[damage=150]");
+                    commands.accept(
+                            "item replace entity @a armor.feet with minecraft:iron_boots[damage=9]");
                     final int[] original =
                             context.computeOnClient(
                                     client ->
@@ -80,9 +118,21 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                     final ModConfig config = context.computeOnClient(_ -> ConfigUtils.getConfig());
                     final CoreSettings position = config.positionHudConfig.coreSettings;
                     final int x = position.x;
-                    final boolean internalValues = config.toggleSprintHudConfig.showInternalValues;
+                    final List<CoreSettings> hidden =
+                            context.computeOnClient(
+                                    _ ->
+                                            HudRenderer.REGISTERED_ELEMENTS.stream()
+                                                    .map(HudRowsClientGameTest::settings)
+                                                    .filter(settings -> !settings.enabled)
+                                                    .toList());
                     context.runOnClient(
-                            _ -> config.toggleSprintHudConfig.showInternalValues = true);
+                            _ -> {
+                                hidden.forEach(settings -> settings.enabled = true);
+                                config.toggleSprintHudConfig.showInternalValues = true;
+                                config.armourInfoHudConfig.showItemNames = true;
+                            });
+                    this.checkMovement(context);
+                    this.checkItemLog(context, commands);
                     try {
                         for (int scale : GUI_SCALES) {
                             resize(context, 1920, 1080, scale);
@@ -105,16 +155,133 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                 _ -> {
                                     position.elementAnchor = EnumElementAnchor.TOP_LEFT;
                                     position.x = x;
-                                    config.toggleSprintHudConfig.showInternalValues =
-                                            internalValues;
+                                    hidden.forEach(settings -> settings.enabled = false);
+                                    config.toggleSprintHudConfig.showInternalValues = false;
+                                    config.armourInfoHudConfig.showItemNames = false;
                                 });
                         resize(context, original[0], original[1], original[2]);
                     }
                 });
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final String name = settings(element).elementName;
+            if (element.listsNamesAndValues() && !this.checked.contains(name)) {
+                this.faults.add("The " + name + " showed no row with a name and a value");
+            }
+        }
+        if (this.biomeRows.size() != 3) {
+            this.faults.add("The biomes only give rows with a " + this.biomeRows);
+        }
         if (!this.faults.isEmpty()) {
             throw new AssertionError(
                     this.faults.size() + " row faults:\n" + String.join("\n", this.faults));
         }
+    }
+
+    private void checkMovement(final ClientGameTestContext context) {
+        context.runOnClient(_ -> this.checkState("standing still", "[Standing]"));
+        context.getInput().holdKey(options -> options.keyUp);
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(_ -> this.checkState("walking", "[Walking (Vanilla)]"));
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.waitTicks(SETTLE_TICKS);
+    }
+
+    private void checkState(final String where, final String expected) {
+        final String state =
+                new ToggleSprintHud()
+                        .getLines()
+                        .getLast()
+                        .getString()
+                        .replaceAll("[\u2000-\u2008]", "");
+        if (!state.equals(expected)) {
+            this.faults.add(
+                    "%s: the Toggle Sprint HUD says %s, not %s".formatted(where, state, expected));
+        }
+    }
+
+    /** Each icon stands beside its text, however short, and fades with it. */
+    private void checkItemLog(
+            final ClientGameTestContext context, final Consumer<String> commands) {
+        commands.accept("clear @a");
+        context.waitTicks(ITEM_LOG_TICKS);
+        context.runOnClient(_ -> ModItemLogEvents.log().reset());
+        commands.accept("give @a minecraft:coal_block");
+        commands.accept("give @a minecraft:enchanted_golden_apple");
+        context.waitTicks(ITEM_LOG_TICKS);
+        context.runOnClient(this::checkItemLogRows);
+        final int full = this.darkest(context, "item-log-full");
+        context.waitFor(
+                _ ->
+                        ModItemLogEvents.log().size() > 0
+                                && ModItemLogEvents.log().row(0).expiresAtTick()
+                                                - ModTickEvents.getTicks()
+                                        <= FADING_TICKS);
+        final int fading = this.darkest(context, "item-log-fading");
+        System.out.printf("[STDOUT]: item log icon: full %d, fading %d%n", full, fading);
+        if (fading < full + LEAST_FADE) {
+            this.faults.add(
+                    "The item log icon does not fade: its darkest pixel is %d, then %d"
+                            .formatted(full, fading));
+        }
+    }
+
+    private void checkItemLogRows(final Minecraft client) {
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            if (!(element instanceof ItemLogHud)) {
+                continue;
+            }
+            final Drawing drawing = new Drawing(client);
+            element.extractRenderState(drawing, client.getDeltaTracker());
+            if (drawing.rows.size() != 2 || drawing.itemColumns.size() != 2) {
+                this.faults.add("The item log does not show its two rows: " + drawing.rows);
+                return;
+            }
+            for (int i = 0; i < 2; i++) {
+                final Row row = drawing.rows.get(i);
+                final int gap = row.wordsX - drawing.itemColumns.get(i) - ITEM_SIZE;
+                if (gap != ITEM_LOG_GAP) {
+                    this.faults.add(
+                            "\"%s\" is %d pixels away from its icon in the item log"
+                                    .formatted(row.words(), gap));
+                }
+            }
+        }
+    }
+
+    /** The brightness of the darkest pixel of the item log, where the block of coal is. */
+    private int darkest(final ClientGameTestContext context, final String name) {
+        final ElementCorners corners =
+                context.computeOnClient(
+                        _ ->
+                                HudElementEditor.CORE_SETTINGS_ELEMENTS.get(
+                                                ConfigUtils.getConfig()
+                                                        .itemLogHudConfig
+                                                        .coreSettings
+                                                        .elementId)
+                                        .corners);
+        final int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+        final BufferedImage image;
+        try {
+            image = ImageIO.read(context.takeScreenshot(name).toFile());
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        int darkest = Integer.MAX_VALUE;
+        for (int y = corners.top * scale; y < corners.bottom * scale; y++) {
+            for (int x = corners.left * scale; x < corners.right * scale; x++) {
+                final int colour = image.getRGB(x, y);
+                darkest =
+                        Math.min(
+                                darkest,
+                                (colour >> 16 & 0xFF) + (colour >> 8 & 0xFF) + (colour & 0xFF));
+            }
+        }
+        return darkest;
+    }
+
+    private static CoreSettings settings(
+            final ICoreHudElement<? extends ICoreSettingsContainer> element) {
+        return element.getElementConfig().getCoreSettings();
     }
 
     private static void resize(
@@ -139,7 +306,8 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         for (String biome : BIOMES) {
             commands.accept("fillbiome 0 -64 0 15 -50 15 minecraft:" + biome);
             commands.accept("tp @a 8.5 -60 8.5 0 0");
-            context.waitTicks(SETTLE_TICKS);
+            commands.accept("give @a minecraft:bread");
+            context.waitTicks(ITEM_LOG_TICKS);
             context.runOnClient(client -> this.checkTurning(client, where + " in " + biome));
             context.takeScreenshot(
                     "hud-rows-" + (where + " " + biome).replace(' ', '-').toLowerCase());
@@ -149,11 +317,12 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
     /** Every direction and pitch, in one width. */
     private void checkTurning(final Minecraft client, final String where) {
         final Set<Integer> widths = new HashSet<>();
+        this.usualWidth = usualWidth();
         for (int yaw : YAWS) {
             for (int pitch : PITCHES) {
                 client.player.setYRot(yaw);
                 client.player.setXRot(pitch);
-                this.checkRows(where + " at yaw " + yaw + " and pitch " + pitch);
+                this.checkRows(client, where + " at yaw " + yaw + " and pitch " + pitch);
                 widths.add(width(new PositionHud().getLines()));
             }
         }
@@ -164,52 +333,163 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private void checkRows(final String where) {
-        int elements = 0;
+    private void checkRows(final Minecraft client, final String where) {
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
-            if (!(element instanceof IBasicCoreHudElement<?> lister)
-                    || !lister.listsNamesAndValues()) {
+            if (!element.listsNamesAndValues()) {
                 continue;
             }
-            elements++;
-            final String name = lister.getElementConfig().getCoreSettings().elementName;
-            final List<Component> rows = lister.getLines();
-            final int width = width(rows);
-            for (Component row : rows) {
-                this.checkRow(where + ": " + name, row, width);
+            final Drawing drawing = new Drawing(client);
+            element.extractRenderState(drawing, client.getDeltaTracker());
+            if (drawing.rows.isEmpty()) {
+                continue;
             }
-            if (lister.getElementConfig() instanceof PositionHudConfig
-                    && rows.size() != POSITION_ROWS.size()) {
-                this.faults.add(
-                        "%s: the Position HUD has %d rows instead of %s"
-                                .formatted(where, rows.size(), POSITION_ROWS));
+            final String name = element.getElementConfig().getCoreSettings().elementName;
+            final int left = drawing.rows.stream().mapToInt(Row::x).min().orElseThrow();
+            final int right = drawing.rows.stream().mapToInt(Row::right).max().orElseThrow();
+            boolean hasPair = false;
+            for (Row row : drawing.rows) {
+                if (!ONE_PIECE.matcher(row.words()).matches()) {
+                    hasPair = true;
+                    this.checkRow(
+                            where + ": " + name,
+                            row,
+                            left,
+                            right,
+                            drawing.itemRows.stream()
+                                    .anyMatch(y -> y <= row.y && row.y < y + ITEM_SIZE),
+                            element.getElementConfig() instanceof PositionHudConfig
+                                    && row == drawing.rows.getLast());
+                }
             }
-        }
-        if (elements == 0) {
-            this.faults.add(where + ": no element lists names and values");
+            if (hasPair) {
+                this.checked.add(name);
+            }
+            if (element.getElementConfig() instanceof PositionHudConfig) {
+                if (drawing.rows.size() == POSITION_ROWS.size()) {
+                    this.checkBiome(client, where, drawing.rows, right - left);
+                } else {
+                    this.faults.add(
+                            "%s: the Position HUD has %d rows instead of %s"
+                                    .formatted(where, drawing.rows.size(), POSITION_ROWS));
+                }
+            }
         }
     }
 
-    private void checkRow(final String where, final Component row, final int width) {
-        final Font font = Minecraft.getInstance().font;
-        final String text = row.getString();
-        final String words = text.replaceAll("[\u2000-\u2008]", "");
-        if (ONE_PIECE.matcher(words).matches()) {
-            return;
+    /**
+     * "Biome:" shows while the name fits beside it. Otherwise the name stands alone, and widens the
+     * element by what is missing.
+     */
+    private void checkBiome(
+            final Minecraft client, final String where, final List<Row> rows, final int width) {
+        final Font font = client.font;
+        final String name =
+                client.level
+                        .getBiome(client.player.blockPosition())
+                        .unwrapKey()
+                        .map(key -> key.identifier().toLanguageKey("biome"))
+                        .map(key -> Component.translatable(key).getString())
+                        .orElseThrow();
+        final int gap = font.width(" ") * NumberLines.EDGE_GAP_SPACES;
+        final boolean fits = font.width("Biome:" + name) + gap <= this.usualWidth;
+        final String expected = fits ? "Biome: " + name : name;
+        final int expectedWidth = Math.max(this.usualWidth, font.width(name));
+        if (!rows.getLast().words().equals(expected) || width != expectedWidth) {
+            this.faults.add(
+                    "%s: \"%s\" in %d pixels instead of \"%s\" in %d"
+                            .formatted(
+                                    where,
+                                    rows.getLast().words(),
+                                    width,
+                                    expected,
+                                    expectedWidth));
         }
+        this.biomeRows.add(fits ? "label" : width == this.usualWidth ? "name" : "wide name");
+    }
+
+    /** The width of the Position HUD without its biome row. */
+    private static int usualWidth() {
+        final PositionHudConfig config = ConfigUtils.getConfig().positionHudConfig;
+        config.showBiome = false;
+        try {
+            return width(new PositionHud().getLines());
+        } finally {
+            config.showBiome = true;
+        }
+    }
+
+    private void checkRow(
+            final String where,
+            final Row row,
+            final int left,
+            final int right,
+            final boolean hasItem,
+            final boolean isName) {
+        final String text = row.text;
         final String fault;
-        if (isSpacing(text.charAt(0))) {
+        if (row.x != left || isSpacing(text.charAt(0)) && !hasItem && !isName) {
             fault = "starts away from the left edge";
-        } else if (isSpacing(text.charAt(text.length() - 1))) {
+        } else if (row.right() != right || isSpacing(text.charAt(text.length() - 1))) {
             fault = "ends away from the right edge";
-        } else if (font.width(row) != width) {
-            fault = "is %d wide instead of %d".formatted(font.width(row), width);
-        } else if (text.length() == words.length()) {
+        } else if (text.equals(row.words()) && !hasItem && !isName) {
             fault = "is one piece";
         } else {
             return;
         }
-        this.faults.add("%s: \"%s\" %s".formatted(where, words, fault));
+        this.faults.add("%s: \"%s\" %s".formatted(where, row.words(), fault));
+    }
+
+    private record Row(String text, int x, int wordsX, int y, int width) {
+        int right() {
+            return this.x + this.width;
+        }
+
+        String words() {
+            return this.text.replaceAll("[\u2000-\u2008]", "");
+        }
+    }
+
+    /** Keeps the rows that an element draws, and where it draws items. */
+    private static final class Drawing extends GuiGraphicsExtractor {
+        private final List<Row> rows = new ArrayList<>();
+        private final List<Integer> itemRows = new ArrayList<>();
+        private final List<Integer> itemColumns = new ArrayList<>();
+
+        Drawing(final Minecraft client) {
+            super(client, new GuiRenderState(), 0, 0);
+        }
+
+        @Override
+        public void text(
+                final Font font,
+                final FormattedCharSequence row,
+                final int x,
+                final int y,
+                final int color,
+                final boolean dropShadow) {
+            final StringBuilder text = new StringBuilder();
+            final int[] wordsX = {x};
+            final boolean[] begun = {false};
+            row.accept(
+                    (_, style, character) -> {
+                        text.appendCodePoint(character);
+                        begun[0] |= !isSpacing((char) character);
+                        if (!begun[0]) {
+                            wordsX[0] +=
+                                    font.width(FormattedCharSequence.codepoint(character, style));
+                        }
+                        return true;
+                    });
+            if (!text.isEmpty()) {
+                this.rows.add(new Row(text.toString(), x, wordsX[0], y, font.width(row)));
+            }
+        }
+
+        @Override
+        public void item(final ItemStack stack, final int x, final int y) {
+            this.itemRows.add(y);
+            this.itemColumns.add(x);
+        }
     }
 
     private static boolean isSpacing(final char character) {
