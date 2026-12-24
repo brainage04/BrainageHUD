@@ -44,6 +44,11 @@ class DefaultLayoutTest {
         private final int[] heights;
         private final boolean isList;
 
+        /** The size that it grows to at its place, or 0. */
+        private int grownWidth;
+
+        private int grownHeight;
+
         private Element(
                 final CoreSettings settings,
                 final int[] widths,
@@ -65,6 +70,16 @@ class DefaultLayoutTest {
             return this.isList
                     ? Math.min(fullHeight, lines((maxHeight - LINES_PADDING) / LINE))
                     : fullHeight;
+        }
+
+        @Override
+        public int right() {
+            return this.grownWidth == 0 ? super.right() : this.left() + this.grownWidth;
+        }
+
+        @Override
+        public int bottom() {
+            return this.grownHeight == 0 ? super.bottom() : this.top() + this.grownHeight;
         }
 
         private String name() {
@@ -195,11 +210,14 @@ class DefaultLayoutTest {
         this.armourInfo.settings().offsetX =
                 armourLeft - Math.floorDiv(width - this.armourInfo.widths[content], 2);
         if (this.enchantInfo.isDrawn()) {
-            this.enchantInfo.show(ENCHANT_LEAST_WIDTH, this.enchantInfo.heights[content]);
+            this.enchantInfo.show(ENCHANT_LEAST_WIDTH, lines(LEAST_LINES));
         }
+        this.enchantInfo.grownWidth = 0;
+        this.enchantInfo.grownHeight = 0;
         this.layout.arrange(width, height, MARGIN);
         if (this.enchantInfo.isDrawn()) {
-            // it wraps its lines to the room beside it, or shows nothing
+            // it wraps its lines to the room beside it, or shows nothing, and moves no other
+            this.enchantInfo.grownHeight = this.enchantInfo.heights[content];
             int room = width - this.enchantInfo.left();
             for (Element element : this.elements) {
                 if (element != this.enchantInfo
@@ -213,11 +231,8 @@ class DefaultLayoutTest {
             if (room < ENCHANT_LEAST_WIDTH) {
                 this.enchantInfo.hide();
             } else {
-                this.enchantInfo.show(
-                        Math.min(room, this.enchantInfo.widths[content]),
-                        this.enchantInfo.heights[content]);
+                this.enchantInfo.grownWidth = Math.min(room, this.enchantInfo.widths[content]);
             }
-            this.layout.arrange(width, height, MARGIN);
         }
         final String where =
                 "%dx%d, %s, %s: "

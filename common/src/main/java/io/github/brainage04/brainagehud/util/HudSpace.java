@@ -7,6 +7,7 @@ import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -156,7 +157,7 @@ public final class HudSpace {
 
     /**
      * Fills {@code neighbours} with the bounds that the other elements were last drawn at, without
-     * those in the element's own stack.
+     * those in the element's own stack, and with what the game draws itself.
      */
     public static void collectNeighbours(
             final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
@@ -173,6 +174,19 @@ public final class HudSpace {
                 neighbours.add(bounds);
             }
         }
+        VanillaHud.collectDrawn(neighbours);
+    }
+
+    /** Whether the element is above or below another one in a stack. */
+    public static boolean isStacked(final CoreSettings coreSettings) {
+        for (int i = 0; i < HudRenderer.REGISTERED_ELEMENTS.size(); i++) {
+            final CoreSettings other =
+                    HudRenderer.REGISTERED_ELEMENTS.get(i).getElementConfig().getCoreSettings();
+            if (other != coreSettings && HudRenderer.areStacked(coreSettings, other)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The most lines that a box of this height has room for. */

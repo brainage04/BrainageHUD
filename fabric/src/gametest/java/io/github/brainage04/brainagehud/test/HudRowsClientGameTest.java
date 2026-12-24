@@ -132,13 +132,15 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                                     .map(HudRowsClientGameTest::settings)
                                                     .filter(settings -> !settings.enabled)
                                                     .toList());
+                    // a small screen has no room for every element at once
+                    resize(context, 1920, 1080, 2);
+                    context.runOnClient(_ -> hidden.forEach(settings -> settings.enabled = true));
+                    this.checkMovement(context);
                     context.runOnClient(
                             _ -> {
-                                hidden.forEach(settings -> settings.enabled = true);
                                 config.toggleSprintHudConfig.showInternalValues = true;
                                 config.armourInfoHudConfig.showItemNames = true;
                             });
-                    this.checkMovement(context);
                     context.runOnClient(this::checkTextStyles);
                     this.checkHiddenIcons(context, commands);
                     this.checkItemLog(context, commands);

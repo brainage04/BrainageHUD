@@ -755,11 +755,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             && bosses < USUAL_BOSSES) {
                         this.faults.add(where + ": the status effects are gone");
                     }
-                    this.checkPlacement(where, bosses <= USUAL_BOSSES);
+                    final List<Box> vanillaBoxes = vanillaBoxes(client, bosses, hasScoreboard);
+                    this.checkPlacement(where, bosses <= USUAL_BOSSES, vanillaBoxes);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
-                    for (Box vanilla : vanillaBoxes(client, bosses, hasScoreboard)) {
+                    for (Box vanilla : vanillaBoxes) {
                         for (Box box : boxes) {
                             if (box.overlaps(vanilla.with(margin))) {
                                 this.faults.add(
@@ -772,8 +773,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The lists stay or are left out in their order, and the keys and the date stay level. */
-    private void checkPlacement(final String where, final boolean isUsual) {
+    /**
+     * The lists stay or are left out in their order, and the keys and the date are level unless
+     * the lower place has no room for the stack of the higher one.
+     */
+    private void checkPlacement(
+            final String where, final boolean isUsual, final List<Box> vanilla) {
         final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         final CoreSettings entities = config.entityHudConfig.coreSettings;
         final CoreSettings food = config.foodHudConfig.coreSettings;
@@ -784,12 +789,50 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
-        final boolean isOneGone = keys.hasNoRoom || date.hasNoRoom;
-        if (isOneGone ? isUsual && !where.startsWith(EVERY_ELEMENT) : keys.shiftY != date.shiftY) {
-            this.faults.add(
-                    "%s: the keys are %d down and the date %d, or one is gone"
-                            .formatted(where, keys.shiftY, date.shiftY));
+        if (keys.hasNoRoom || date.hasNoRoom) {
+            if (isUsual && !where.startsWith(EVERY_ELEMENT)) {
+                this.faults.add(where + ": the keys or the date are gone");
+            }
+            return;
         }
+        final int lower = corners(date).top - corners(keys).top;
+        if (lower != 0
+                && canMoveDown(lower > 0 ? keys : date, Math.abs(lower), vanilla)) {
+            this.faults.add(
+                    "%s: the date is %d lower than the keys, with room beside each other"
+                            .formatted(where, lower));
+        }
+    }
+
+    /** Whether an element and its stack have room this much further down. */
+    private static boolean canMoveDown(
+            final CoreSettings first, final int distance, final List<Box> vanilla) {
+        final int margin = ConfigUtils.getConfig().screenMargin;
+        final List<Box> stack = new ArrayList<>();
+        final List<Box> others = new ArrayList<>();
+        vanilla.forEach(box -> others.add(box.with(margin)));
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            final ElementCorners corners = corners(settings);
+            if (settings.enabled && isDrawn(settings) && !settings.hasNoRoom) {
+                final boolean isStacked =
+                        settings == first || HudRenderer.areStacked(first, settings);
+                final int down = isStacked ? distance : 0;
+                (isStacked ? stack : others)
+                        .add(
+                                new Box(
+                                        settings.elementName,
+                                        corners.left,
+                                        corners.top + down,
+                                        corners.right,
+                                        corners.bottom + down));
+            }
+        }
+        return stack.stream()
+                .noneMatch(
+                        box ->
+                                box.bottom > HudRenderer.getScaledHeight() - margin
+                                        || others.stream().anyMatch(box::overlaps));
     }
 
     private static boolean isDrawn(final CoreSettings settings) {
