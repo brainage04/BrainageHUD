@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -11,11 +12,12 @@ public class FishingHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Fishing HUD",
-                    true,
-                    ConfigDefaults.FISHING_HUD_DEFAULT_X,
-                    ConfigDefaults.FISHING_HUD_DEFAULT_Y,
-                    EnumElementAnchor.CENTER);
+                            ConfigDefaults.FISHING_HUD,
+                            true,
+                            ConfigDefaults.REACH_HUD_DEFAULT_X,
+                            ConfigDefaults.REACH_HUD_DEFAULT_Y,
+                            EnumElementAnchor.CENTER)
+                    .linkedTo(ConfigDefaults.REACH_HUD, EnumLinkSide.BELOW);
 
     public FishingHudConfig() {
         this.coreSettings.elementOverrides.lines.with("water").with("treasure").with("chances");

@@ -14,10 +14,10 @@ public class PositionHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Position HUD",
+                    ConfigDefaults.POSITION_HUD,
                     true,
-                    ConfigDefaults.POSITION_HUD_DEFAULT_X,
-                    ConfigDefaults.POSITION_HUD_DEFAULT_Y,
+                    ConfigDefaults.LEFT_STACK_X,
+                    ConfigDefaults.STACK_Y,
                     EnumElementAnchor.TOP_LEFT,
                     EnumNumberSpacingOverride.SPACES);
 

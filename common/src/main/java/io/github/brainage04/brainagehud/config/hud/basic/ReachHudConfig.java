@@ -12,7 +12,7 @@ public class ReachHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Reach HUD",
+                    ConfigDefaults.REACH_HUD,
                     true,
                     ConfigDefaults.REACH_HUD_DEFAULT_X,
                     ConfigDefaults.REACH_HUD_DEFAULT_Y,

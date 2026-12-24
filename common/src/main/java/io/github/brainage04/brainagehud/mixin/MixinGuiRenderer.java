@@ -18,6 +18,6 @@ abstract class MixinGuiRenderer {
     private int submitBlitFromItemAtlas$fade(
             final int colour, @Local(argsOnly = true) final GuiItemRenderState item) {
         final int alpha = ((IFadedItem) (Object) item).brainagehud$alpha();
-        return alpha == 0xFF ? colour : ARGB.color(alpha, alpha, alpha, alpha);
+        return alpha == IFadedItem.OPAQUE ? colour : ARGB.color(alpha, alpha, alpha, alpha);
     }
 }

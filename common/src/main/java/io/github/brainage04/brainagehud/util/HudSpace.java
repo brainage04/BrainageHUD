@@ -1,7 +1,5 @@
 package io.github.brainage04.brainagehud.util;
 
-import io.github.brainage04.brainagehud.config.core.ModConfig;
-import io.github.brainage04.brainagehud.hud.IYieldingHudElement;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettingsElement;
@@ -9,9 +7,8 @@ import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
-import io.github.brainage04.hudrendererlib.util.TextList;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
@@ -25,8 +22,6 @@ import net.minecraft.network.chat.Component;
  * that sits in the same band of the screen.
  */
 public final class HudSpace {
-    static final int ELEMENT_GAP = 4;
-
     /**
      * Below this much room an element that wraps its text is better left out than squeezed. Enchant
      * Info has just enough next to the date in a GUI of 427x240 with a scoreboard.
@@ -38,13 +33,10 @@ public final class HudSpace {
 
     static final int MAX_FIT_PASSES = 8;
 
-    /** Returned by {@link #shiftDown} when no place below has room. */
-    public static final int NO_ROOM = -1;
+    /** An element at the side of the screen takes one part of this many. */
+    private static final int SIDE_SHARE = 4;
 
-    // The hotbar, the hearts 39 above the bottom and the armour 10 above those (26.3
-    // Hud.java:575, 787-799). The game has no value to ask for them.
-    private static final int BARS_WIDTH = 182;
-    private static final int BARS_HEIGHT = 49;
+    private static final String ELLIPSIS = "\u2026";
 
     private HudSpace() {}
 
@@ -80,10 +72,7 @@ public final class HudSpace {
                             final ElementCorners corners = neighbours.get(i);
                             if (overlapsBand(corners, bandTop, bandBottom)
                                     && corners.left < backdropRight) {
-                                textLeft =
-                                        Math.max(
-                                                textLeft,
-                                                corners.right + ELEMENT_GAP + backdropPadding);
+                                textLeft = Math.max(textLeft, corners.right + backdropPadding);
                             }
                         }
                         yield textRight - textLeft;
@@ -99,19 +88,12 @@ public final class HudSpace {
                             if (corners.left >= centre) {
                                 halfWidth =
                                         Math.min(
-                                                halfWidth,
-                                                corners.left
-                                                        - ELEMENT_GAP
-                                                        - backdropPadding
-                                                        - centre);
+                                                halfWidth, corners.left - backdropPadding - centre);
                             } else if (corners.right <= centre) {
                                 halfWidth =
                                         Math.min(
                                                 halfWidth,
-                                                centre
-                                                        - corners.right
-                                                        - ELEMENT_GAP
-                                                        - backdropPadding);
+                                                centre - corners.right - backdropPadding);
                             } else {
                                 halfWidth = 0;
                             }
@@ -124,10 +106,7 @@ public final class HudSpace {
                         for (int i = 0; i < neighbourCount; i++) {
                             final ElementCorners corners = neighbours.get(i);
                             if (overlapsBand(corners, bandTop, bandBottom) && corners.right > x) {
-                                textRight =
-                                        Math.min(
-                                                textRight,
-                                                corners.left - ELEMENT_GAP - backdropPadding);
+                                textRight = Math.min(textRight, corners.left - backdropPadding);
                             }
                         }
                         yield textRight - textLeft;
@@ -135,66 +114,6 @@ public final class HudSpace {
                 };
 
         return Math.max(0, width);
-    }
-
-    /**
-     * The height of a text panel of {@code lineCount} lines, in GUI units, matching {@link
-     * HudRenderer#renderElement}.
-     */
-    public static int panelHeight(final int lineHeight, final int padding, final int lineCount) {
-        return (lineHeight + padding) * Math.max(1, lineCount) + padding;
-    }
-
-    /**
-     * The widest text a panel of {@code lineCount} lines may have, from its own height and where
-     * {@link HudRenderer#getPosY} places its top, or {@code configuredMaxWidth} when that is
-     * positive and narrower.
-     */
-    public static int panelWidth(
-            final CoreSettings coreSettings,
-            final int padding,
-            final int lineHeight,
-            final int lineCount,
-            final int screenWidth,
-            final int configuredMaxWidth,
-            final List<? extends ElementCorners> neighbours) {
-        final int height = panelHeight(lineHeight, padding, lineCount);
-        return panelWidth(
-                coreSettings.elementAnchor,
-                coreSettings.x,
-                padding,
-                height,
-                HudRenderer.getPosY(coreSettings, height),
-                screenWidth,
-                configuredMaxWidth,
-                neighbours);
-    }
-
-    /**
-     * The widest text a panel of {@code height} GUI units placed at {@code posY} may have, or
-     * {@code configuredMaxWidth} when that is positive and narrower.
-     */
-    public static int panelWidth(
-            final EnumElementAnchor anchor,
-            final int x,
-            final int padding,
-            final int height,
-            final int posY,
-            final int screenWidth,
-            final int configuredMaxWidth,
-            final List<? extends ElementCorners> neighbours) {
-        final int top = posY - padding * 2;
-        final int room =
-                availableWidth(
-                        anchor,
-                        x,
-                        padding,
-                        screenWidth,
-                        top,
-                        top + height + padding * 2,
-                        neighbours);
-
-        return clampToConfiguredMax(room, configuredMaxWidth);
     }
 
     public static int clampToConfiguredMax(final int room, final int configuredMaxWidth) {
@@ -237,223 +156,64 @@ public final class HudSpace {
     }
 
     /**
-     * Fills {@code neighbours} with the bounds the other enabled elements were last drawn at.
-     * Elements that yield do so to those before them in the list, and an item log at the top to
-     * everyone.
+     * Fills {@code neighbours} with the bounds that the other elements were last drawn at, without
+     * those in the element's own stack, and with what the game draws itself.
      */
     public static void collectNeighbours(
             final CoreSettings coreSettings, final List<ElementCorners> neighbours) {
         neighbours.clear();
-
-        final ModConfig config = ConfigUtils.getConfig();
-        final List<CoreSettings> yielding =
-                List.of(
-                        config.networkHudConfig.coreSettings,
-                        config.statusEffectHudConfig.coreSettings,
-                        config.motionHudConfig.coreSettings,
-                        config.itemLogHudConfig.coreSettings);
-        final int rank = yielding.indexOf(coreSettings);
-        final int elementCount = HudRenderer.REGISTERED_ELEMENTS.size();
-        for (int i = 0; i < elementCount; i++) {
+        for (int i = 0; i < HudRenderer.REGISTERED_ELEMENTS.size(); i++) {
             final CoreSettings other =
                     HudRenderer.REGISTERED_ELEMENTS.get(i).getElementConfig().getCoreSettings();
-            final CoreSettingsElement bounds =
-                    HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
-            if (other.elementId != coreSettings.elementId
-                    && !(rank >= 0
-                            && yielding.indexOf(other) > rank
-                            && isAnchoredToTop(other.elementAnchor))
-                    && !(other == config.itemLogHudConfig.coreSettings
-                            && isAnchoredToTop(other.elementAnchor))
+            final ElementCorners bounds = corners(other);
+            if (other != coreSettings
                     && other.enabled
                     && !other.hasNoRoom
-                    && bounds != null) {
-                neighbours.add(bounds.corners);
+                    && bounds != null
+                    && !HudRenderer.areStacked(coreSettings, other)) {
+                neighbours.add(bounds);
             }
         }
+        VanillaHud.collectDrawn(neighbours);
     }
 
-    /**
-     * How far down an element must start to clear the elements it yields to, or {@link #NO_ROOM}.
-     */
-    public static int shiftDown(
-            final CoreSettings coreSettings, final int contentWidth, final int leastHeight) {
-        if (!isAnchoredToTop(coreSettings.elementAnchor)) {
-            return 0;
-        }
-        final List<ElementCorners> obstacles = new ArrayList<>();
-        collectObstacles(coreSettings, obstacles);
-        final int backdropPadding = HudRendererLib.getPadding(coreSettings) * 2;
-        final int left = HudRenderer.getPosX(coreSettings, contentWidth) - backdropPadding;
-        final int top = HudRenderer.getPosY(coreSettings, 0) - backdropPadding;
-        final int height = backdropPadding + leastHeight;
-        final int freeTop =
-                firstFreeTop(
-                        left, left + contentWidth + backdropPadding * 2, top, height, obstacles);
-        return freeTop > top && freeTop + height > HudRenderer.getScaledHeight()
-                ? NO_ROOM
-                : freeTop - top;
-    }
-
-    /** How far below its setting an element is drawn, or above it when that is negative. */
-    public static int drawnShift(final CoreSettingsElement element) {
-        final CoreSettings coreSettings = element.coreSettings;
-        final ElementCorners corners = element.corners;
-        if (corners.right <= corners.left) {
-            return 0;
-        }
-        return switch (coreSettings.elementAnchor) {
-            case TOP_LEFT, TOP, TOP_RIGHT -> {
-                final int top =
-                        HudRenderer.getPosY(coreSettings, 0)
-                                - HudRendererLib.getPadding(coreSettings) * 2;
-                yield Math.max(0, corners.top - top);
-            }
-            case BOTTOM_LEFT, BOTTOM, BOTTOM_RIGHT ->
-                    corners.bottom - HudRenderer.getScaledHeight() - coreSettings.y;
-            default -> 0;
-        };
-    }
-
-    /**
-     * The content width that keeps an element at the side of the screen clear of {@code other}, or
-     * 0 when nothing limits it or less than {@code least} is left.
-     */
-    public static int widthBeside(
-            final CoreSettings coreSettings, final CoreSettings other, final int least) {
-        final CoreSettingsElement element =
-                HudElementEditor.CORE_SETTINGS_ELEMENTS.get(other.elementId);
-        if (!other.enabled || element == null || element.corners.right <= element.corners.left) {
-            return 0;
-        }
-        final int backdrop = HudRendererLib.getPadding(coreSettings) * 4;
-        final int width =
-                switch (coreSettings.elementAnchor) {
-                    case TOP_LEFT -> element.corners.left - coreSettings.x - backdrop;
-                    case TOP_RIGHT ->
-                            HudRenderer.getScaledWidth()
-                                    + coreSettings.x
-                                    - element.corners.right
-                                    - backdrop;
-                    default -> 0;
-                };
-        final boolean above =
-                element.corners.bottom
-                        <= HudRenderer.getPosY(coreSettings, 0)
-                                - HudRendererLib.getPadding(coreSettings) * 2;
-        return above || width < least ? 0 : width;
-    }
-
-    /** How far to the right of its setting an element is drawn. */
-    public static int drawnShiftX(final CoreSettingsElement element) {
-        final ElementCorners corners = element.corners;
-        final int width = corners.right - corners.left;
-        final int backdrop = HudRendererLib.getPadding(element.coreSettings) * 2;
-        return width <= 0
-                ? 0
-                : corners.left
-                        + backdrop
-                        - HudRenderer.getPosX(element.coreSettings, width - backdrop * 2);
-    }
-
-    /** The width of the widest line and the height of the first {@code leastLines} lines. */
-    public static IYieldingHudElement.Size textSize(
-            final CoreSettings coreSettings, final TextList lines, final int leastLines) {
-        final Font font = Minecraft.getInstance().font;
-        return new IYieldingHudElement.Size(
-                widestLine(lines),
-                panelHeight(font.lineHeight, HudRendererLib.getPadding(coreSettings), leastLines));
-    }
-
-    private static int widestLine(final TextList lines) {
-        final Font font = Minecraft.getInstance().font;
-        int width = 0;
-        for (Component line : lines) {
-            width = Math.max(width, font.width(line));
-        }
-        return width;
-    }
-
-    /** The neighbours and the game's own bars, which an element that grows down must clear. */
-    public static void collectObstacles(
-            final CoreSettings coreSettings, final List<ElementCorners> obstacles) {
-        collectNeighbours(coreSettings, obstacles);
-        final int centre = HudRenderer.getScaledWidth() / 2;
-        final int bottom = HudRenderer.getScaledHeight();
-        obstacles.add(
-                new ElementCorners(
-                        centre - BARS_WIDTH / 2,
-                        bottom - BARS_HEIGHT,
-                        centre + BARS_WIDTH / 2,
-                        bottom));
-    }
-
-    /**
-     * The first top at or below {@code top} where a box between {@code left} and {@code right}
-     * clears every neighbour.
-     */
-    public static int firstFreeTop(
-            final int left,
-            final int right,
-            final int top,
-            final int height,
-            final List<? extends ElementCorners> neighbours) {
-        final int neighbourCount = neighbours.size();
-        int freeTop = top;
-        for (int i = 0; i < neighbourCount; i++) {
-            final ElementCorners corners = neighbours.get(i);
-            if (corners.left < right
-                    && corners.right > left
-                    && overlapsBand(corners, freeTop, freeTop + height)) {
-                freeTop = corners.bottom;
-                // the new place may reach a neighbour that the old one cleared
-                i = -1;
+    /** Whether the element is above or below another one in a stack. */
+    public static boolean isStacked(final CoreSettings coreSettings) {
+        for (int i = 0; i < HudRenderer.REGISTERED_ELEMENTS.size(); i++) {
+            final CoreSettings other =
+                    HudRenderer.REGISTERED_ELEMENTS.get(i).getElementConfig().getCoreSettings();
+            if (other != coreSettings && HudRenderer.areStacked(coreSettings, other)) {
+                return true;
             }
         }
-        return freeTop;
+        return false;
     }
 
-    /**
-     * The height an element's content may have above the next element below it. Only an element
-     * that is anchored to the top grows towards one.
-     */
-    public static int heightAboveNext(final CoreSettings coreSettings, final int contentWidth) {
-        if (!isAnchoredToTop(coreSettings.elementAnchor)) {
-            return Integer.MAX_VALUE;
-        }
-        final List<ElementCorners> neighbours = new ArrayList<>();
-        collectObstacles(coreSettings, neighbours);
-        final int backdropPadding = HudRendererLib.getPadding(coreSettings) * 2;
-        final int left = HudRenderer.getPosX(coreSettings, contentWidth) - backdropPadding;
-        final int contentTop = HudRenderer.getPosY(coreSettings, 0);
-        return freeBottom(
-                        left,
-                        left + contentWidth + backdropPadding * 2,
-                        contentTop - backdropPadding,
-                        HudRenderer.getScaledHeight(),
-                        neighbours)
-                - contentTop;
-    }
-
-    /**
-     * The lines that fit above the next element, where the last one says how many are left out. The
-     * first line and that count always stay.
-     */
-    public static TextList linesAboveNext(
-            final CoreSettings coreSettings, final NumberLines lines) {
-        final Font font = Minecraft.getInstance().font;
-        final TextList all = lines.build();
+    /** The most lines that a box of this height has room for. */
+    public static int linesWithin(final CoreSettings coreSettings, final int boxHeight) {
         final int padding = HudRendererLib.getPadding(coreSettings);
-        final int fitting =
-                Math.max(
-                        2,
-                        (heightAboveNext(coreSettings, widestLine(all)) - padding)
-                                / (font.lineHeight + padding));
-        if (all.size() <= fitting) {
-            return all;
-        }
-        shorten(lines, fitting);
-        return lines.build();
+        return (boxHeight - HudRenderer.boxPadding(coreSettings) - padding)
+                / (Minecraft.getInstance().font.lineHeight + padding);
+    }
+
+    /** The widest text of an element at the side of the screen, which is a quarter of it. */
+    public static int sideWidth(final CoreSettings coreSettings) {
+        return HudRenderer.getScaledWidth() / SIDE_SHARE - HudRenderer.boxPadding(coreSettings) * 2;
+    }
+
+    /** The name of a counted item, cut so that its list takes at most a quarter of the screen. */
+    public static String shortName(final CoreSettings coreSettings, final String name) {
+        return cut(
+                name,
+                sideWidth(coreSettings)
+                        - InventoryCounter.roomForCount(Minecraft.getInstance().font));
+    }
+
+    public static String cut(final String name, final int width) {
+        final Font font = Minecraft.getInstance().font;
+        return font.width(name) <= width
+                ? name
+                : font.plainSubstrByWidth(name, width - font.width(ELLIPSIS)).strip() + ELLIPSIS;
     }
 
     /** Leaves {@code lineCount} lines, of which the last says how many are left out. */
@@ -473,41 +233,11 @@ public final class HudSpace {
 
     /** The height of the box around {@code lineCount} lines. */
     public static int boxHeight(final CoreSettings coreSettings, final int lineCount) {
-        final int padding = HudRendererLib.getPadding(coreSettings);
-        return padding * 2
-                + panelHeight(Minecraft.getInstance().font.lineHeight, padding, lineCount);
+        return HudRenderer.textBoxHeight(Minecraft.getInstance().font, lineCount, coreSettings);
     }
 
     public static Component leftOut(final int count) {
         return Component.literal("+%d more".formatted(count));
-    }
-
-    public static boolean isAnchoredToTop(final EnumElementAnchor anchor) {
-        return switch (anchor) {
-            case TOP_LEFT, TOP, TOP_RIGHT -> true;
-            default -> false;
-        };
-    }
-
-    /** How far down a box that starts at {@code top} can grow before a neighbour or the edge. */
-    public static int freeBottom(
-            final int left,
-            final int right,
-            final int top,
-            final int screenHeight,
-            final List<? extends ElementCorners> neighbours) {
-        final int neighbourCount = neighbours.size();
-        int bottom = screenHeight;
-        for (int i = 0; i < neighbourCount; i++) {
-            final ElementCorners corners = neighbours.get(i);
-            if (corners.left < right
-                    && corners.right > left
-                    && corners.top > top
-                    && overlapsBand(corners, top, bottom)) {
-                bottom = corners.top;
-            }
-        }
-        return bottom;
     }
 
     private static boolean overlapsBand(

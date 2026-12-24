@@ -1,10 +1,12 @@
 package io.github.brainage04.brainagehud.test;
 
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
 import io.github.brainage04.brainagehud.hud.PositionHud;
+import io.github.brainage04.brainagehud.hud.StatusEffectHud;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.hud.custom.ItemLogHud;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
@@ -35,9 +37,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -127,15 +132,21 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                                     .map(HudRowsClientGameTest::settings)
                                                     .filter(settings -> !settings.enabled)
                                                     .toList());
+                    // a small screen has no room for every element at once
+                    resize(context, 1920, 1080, 2);
+                    context.runOnClient(_ -> hidden.forEach(settings -> settings.enabled = true));
+                    this.checkMovement(context);
                     context.runOnClient(
                             _ -> {
-                                hidden.forEach(settings -> settings.enabled = true);
                                 config.toggleSprintHudConfig.showInternalValues = true;
                                 config.armourInfoHudConfig.showItemNames = true;
                             });
-                    this.checkMovement(context);
                     context.runOnClient(this::checkTextStyles);
+                    this.checkHiddenIcons(context, commands);
                     this.checkItemLog(context, commands);
+                    context.runOnClient(client -> this.checkRows(client, "every element"));
+                    // alone in its stack, the Position HUD is as wide as its own rows need
+                    context.runOnClient(_ -> setOthersInStack(config, false));
                     try {
                         for (int scale : GUI_SCALES) {
                             resize(context, 1920, 1080, scale);
@@ -158,6 +169,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                 _ -> {
                                     position.elementAnchor = EnumElementAnchor.TOP_LEFT;
                                     position.x = x;
+                                    setOthersInStack(config, true);
                                     hidden.forEach(settings -> settings.enabled = false);
                                     config.toggleSprintHudConfig.showInternalValues = false;
                                     config.armourInfoHudConfig.showItemNames = false;
@@ -193,12 +205,10 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 final Drawing drawing = new Drawing(client);
                 element.extractRenderState(drawing, client.getDeltaTracker());
                 texts[style.ordinal()] = drawing.rows.size();
-                if (drawing.shadows
-                        != (style == EnumTextStyle.OUTLINE ? 0 : drawing.rows.size())) {
+                if (drawing.shadows != (style == EnumTextStyle.OUTLINE ? 0 : drawing.rows.size())) {
                     this.faults.add(
                             "%s of %d texts in the %s have a shadow in the style %s"
-                                    .formatted(
-                                            drawing.shadows, drawing.rows.size(), name, style));
+                                    .formatted(drawing.shadows, drawing.rows.size(), name, style));
                 }
             }
             if (texts[EnumTextStyle.OUTLINE.ordinal()]
@@ -207,6 +217,12 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             }
         }
         config.textStyle = original;
+    }
+
+    private static void setOthersInStack(final ModConfig config, final boolean enabled) {
+        config.performanceHudConfig.coreSettings.enabled = enabled;
+        config.networkHudConfig.coreSettings.enabled = enabled;
+        config.statusEffectHudConfig.coreSettings.enabled = enabled;
     }
 
     private void checkMovement(final ClientGameTestContext context) {
@@ -231,12 +247,46 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         }
     }
 
+    /** A server can hide the icon of an effect. The game's inventory shows it anyway. */
+    private void checkHiddenIcons(
+            final ClientGameTestContext context, final Consumer<String> commands) {
+        commands.accept("effect give @a minecraft:strength infinite 1 true");
+        commands.accept("effect give @a minecraft:resistance infinite 3");
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                client -> {
+                    if (client.player.getEffect(MobEffects.STRENGTH).showIcon()) {
+                        this.faults.add("The server did not hide the icon of Strength");
+                    }
+                    for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+                        if (element instanceof StatusEffectHud) {
+                            final Drawing drawing = new Drawing(client);
+                            element.extractRenderState(drawing, client.getDeltaTracker());
+                            if (!drawing.sprites.equals(
+                                    Set.of(
+                                            Hud.getMobEffectSprite(MobEffects.STRENGTH),
+                                            Hud.getMobEffectSprite(MobEffects.RESISTANCE)))) {
+                                this.faults.add(
+                                        "The Status Effect HUD draws the icons "
+                                                + drawing.sprites
+                                                + " for Strength and Resistance");
+                            }
+                        }
+                    }
+                });
+        context.takeScreenshot("status-effect-icon-hidden-by-server");
+        commands.accept("effect clear @a");
+        context.waitTicks(SETTLE_TICKS);
+    }
+
     /** Each icon stands beside its text, however short, and fades with it. */
     private void checkItemLog(
             final ClientGameTestContext context, final Consumer<String> commands) {
         commands.accept("clear @a");
         context.waitTicks(ITEM_LOG_TICKS);
         context.runOnClient(_ -> ModItemLogEvents.log().reset());
+        // the log first has to see the inventory without the items
+        context.waitTicks(ITEM_LOG_TICKS);
         commands.accept("give @a minecraft:coal_block");
         commands.accept("give @a minecraft:enchanted_golden_apple");
         context.waitTicks(ITEM_LOG_TICKS);
@@ -397,6 +447,10 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 this.checked.add(name);
             }
             if (element.getElementConfig() instanceof PositionHudConfig) {
+                if (drawing.rows.size() == POSITION_ROWS.size()
+                        && where.startsWith("every element")) {
+                    continue;
+                }
                 if (drawing.rows.size() == POSITION_ROWS.size()) {
                     this.checkBiome(client, where, drawing.rows, right - left);
                 } else {
@@ -480,6 +534,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
     /** Keeps the rows that an element draws, and where it draws items. */
     private static final class Drawing extends GuiGraphicsExtractor {
         private final List<Row> rows = new ArrayList<>();
+        private final Set<Identifier> sprites = new HashSet<>();
         private final List<Integer> itemRows = new ArrayList<>();
         private final List<Integer> itemColumns = new ArrayList<>();
         private int shadows;
@@ -513,6 +568,17 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 this.shadows += dropShadow ? 1 : 0;
                 this.rows.add(new Row(text.toString(), x, wordsX[0], y, font.width(row)));
             }
+        }
+
+        @Override
+        public void blitSprite(
+                final RenderPipeline pipeline,
+                final Identifier sprite,
+                final int x,
+                final int y,
+                final int width,
+                final int height) {
+            this.sprites.add(sprite);
         }
 
         @Override

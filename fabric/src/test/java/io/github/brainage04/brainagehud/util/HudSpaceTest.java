@@ -34,8 +34,8 @@ class HudSpaceTest {
 
     @Test
     void leftAnchoredPanelStopsAtTheClockInItsBand() {
-        // text starts at 150 + 4, its backdrop ends 4 + 4 before the clock's
-        assertEquals(466 - 4 - 4 - 154, leftAnchored(CLOCK, KEYSTROKES_BELOW, EMPTY));
+        // text starts at 150 + 4, its backdrop ends at the clock's
+        assertEquals(466 - 4 - 154, leftAnchored(CLOCK, KEYSTROKES_BELOW, EMPTY));
     }
 
     @Test
@@ -58,51 +58,22 @@ class HudSpaceTest {
     @Test
     void nearestNeighbourWins() {
         assertEquals(
-                300 - 4 - 4 - 154,
+                300 - 4 - 154,
                 leftAnchored(CLOCK, new ElementCorners(300, 30, 400, 50), KEYSTROKES_BELOW));
     }
 
     @Test
     void crowdedPanelIsNeverWiderThanTheRoomThatIsLeft() {
         // 40 units of room: the text must stay clear of the neighbour at x=200
-        assertEquals(200 - 4 - 4 - 154, leftAnchored(new ElementCorners(200, 5, 240, 21)));
+        assertEquals(200 - 4 - 154, leftAnchored(new ElementCorners(200, 5, 240, 21)));
     }
 
     @Test
     void panelWithNoRoomGetsZeroWidthAndIsBelowTheMinimum() {
-        final int width = leftAnchored(new ElementCorners(160, 5, 200, 21));
+        final int width = leftAnchored(new ElementCorners(156, 5, 200, 21));
 
         assertEquals(0, width);
         assertTrue(width < HudSpace.MIN_TEXT_WIDTH);
-    }
-
-    @Test
-    void panelWidthUsesTheBandOfItsOwnHeight() {
-        final ElementCorners below = new ElementCorners(300, 30, 400, 50);
-
-        // one line reaches y=22, three lines reach y=44, which is where the neighbour starts
-        assertEquals(482, panelWidth(1, 0, below));
-        assertEquals(300 - 4 - 4 - 154, panelWidth(3, 0, below));
-    }
-
-    @Test
-    void panelWidthIsLimitedByAPositiveConfiguredMaximum() {
-        assertEquals(100, panelWidth(1, 100));
-        assertEquals(482, panelWidth(1, 0));
-        assertEquals(0, panelWidth(1, 100, new ElementCorners(160, 5, 200, 21)));
-    }
-
-    private static int panelWidth(
-            final int lineCount, final int configuredMax, final ElementCorners... neighbours) {
-        return HudSpace.panelWidth(
-                EnumElementAnchor.TOP_LEFT,
-                150,
-                PADDING,
-                HudSpace.panelHeight(9, PADDING, lineCount),
-                9,
-                SCREEN_WIDTH,
-                configuredMax,
-                List.of(neighbours));
     }
 
     @Test
@@ -125,8 +96,8 @@ class HudSpaceTest {
                         BAND_BOTTOM,
                         List.of(new ElementCorners(100, 5, 200, 21)));
 
-        // text ends at 640 - 5 - 4 = 631 and its backdrop starts 4 + 4 after the neighbour's end
-        assertEquals(631 - (200 + 4 + 4), width);
+        // text ends at 640 - 5 - 4 = 631 and its backdrop starts at the neighbour's end
+        assertEquals(631 - (200 + 4), width);
     }
 
     @Test
@@ -175,7 +146,7 @@ class HudSpaceTest {
                         BAND_BOTTOM,
                         List.of(new ElementCorners(400, 5, 500, 21)));
 
-        assertEquals((400 - 4 - 4 - 320) * 2, width);
+        assertEquals((400 - 4 - 320) * 2, width);
     }
 
     @Test
@@ -203,7 +174,7 @@ class HudSpaceTest {
                                 new ElementCorners(300, 5, 340, 21),
                                 new ElementCorners(450, 5, 500, 21))));
         assertEquals(
-                (320 - 260 - 4 - 4) * 2,
+                (320 - 260 - 4) * 2,
                 HudSpace.availableWidth(
                         EnumElementAnchor.TOP,
                         0,
