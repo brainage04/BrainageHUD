@@ -1,10 +1,12 @@
 package io.github.brainage04.brainagehud.test;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.event.ModTickEvents;
 import io.github.brainage04.brainagehud.hud.PositionHud;
+import io.github.brainage04.brainagehud.hud.StatusEffectHud;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.hud.custom.ItemLogHud;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
@@ -35,9 +37,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -135,6 +140,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                             });
                     this.checkMovement(context);
                     context.runOnClient(this::checkTextStyles);
+                    this.checkHiddenIcons(context, commands);
                     this.checkItemLog(context, commands);
                     try {
                         for (int scale : GUI_SCALES) {
@@ -229,6 +235,38 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             this.faults.add(
                     "%s: the Toggle Sprint HUD says %s, not %s".formatted(where, state, expected));
         }
+    }
+
+    /** A server can hide the icon of an effect. The game's inventory shows it anyway. */
+    private void checkHiddenIcons(
+            final ClientGameTestContext context, final Consumer<String> commands) {
+        commands.accept("effect give @a minecraft:strength infinite 1 true");
+        commands.accept("effect give @a minecraft:resistance infinite 3");
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                client -> {
+                    if (client.player.getEffect(MobEffects.STRENGTH).showIcon()) {
+                        this.faults.add("The server did not hide the icon of Strength");
+                    }
+                    for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+                        if (element instanceof StatusEffectHud) {
+                            final Drawing drawing = new Drawing(client);
+                            element.extractRenderState(drawing, client.getDeltaTracker());
+                            if (!drawing.sprites.equals(
+                                    Set.of(
+                                            Hud.getMobEffectSprite(MobEffects.STRENGTH),
+                                            Hud.getMobEffectSprite(MobEffects.RESISTANCE)))) {
+                                this.faults.add(
+                                        "The Status Effect HUD draws the icons "
+                                                + drawing.sprites
+                                                + " for Strength and Resistance");
+                            }
+                        }
+                    }
+                });
+        context.takeScreenshot("status-effect-icon-hidden-by-server");
+        commands.accept("effect clear @a");
+        context.waitTicks(SETTLE_TICKS);
     }
 
     /** Each icon stands beside its text, however short, and fades with it. */
@@ -484,6 +522,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
     /** Keeps the rows that an element draws, and where it draws items. */
     private static final class Drawing extends GuiGraphicsExtractor {
         private final List<Row> rows = new ArrayList<>();
+        private final Set<Identifier> sprites = new HashSet<>();
         private final List<Integer> itemRows = new ArrayList<>();
         private final List<Integer> itemColumns = new ArrayList<>();
         private int shadows;
@@ -517,6 +556,17 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 this.shadows += dropShadow ? 1 : 0;
                 this.rows.add(new Row(text.toString(), x, wordsX[0], y, font.width(row)));
             }
+        }
+
+        @Override
+        public void blitSprite(
+                final RenderPipeline pipeline,
+                final Identifier sprite,
+                final int x,
+                final int y,
+                final int width,
+                final int height) {
+            this.sprites.add(sprite);
         }
 
         @Override
