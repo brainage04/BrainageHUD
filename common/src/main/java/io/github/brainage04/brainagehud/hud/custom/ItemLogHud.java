@@ -106,7 +106,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             return;
         }
         final int shownRows = rowsWithin(content.height(), elementPadding, scale);
-        final int widest = Math.max(ownWidth, (int) (content.width() / scale) - TEXT_OFFSET);
+        final int widest =
+                Math.max(
+                        ownWidth,
+                        (int) (content.width() / scale) - TEXT_OFFSET + HudRenderer.EMPTY_COLUMNS);
         final float tick =
                 ModTickEvents.getTicks() + renderTickCounter.getGameTimeDeltaPartialTick(false);
         final int textColour = HudRendererLib.getTextColour(coreSettings);
@@ -139,7 +142,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     font,
                     text.getVisualOrderText(),
                     textX,
-                    rowY + (ICON_SIZE - font.lineHeight) / 2,
+                    rowY + (ICON_SIZE - font.lineHeight + HudRenderer.EMPTY_ROWS) / 2,
                     ARGB.color(alpha, textColour),
                     coreSettings);
         }
@@ -172,7 +175,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     }
 
     private static int scaledWidth(final int widestText, final float scale) {
-        return (int) Math.ceil((TEXT_OFFSET + widestText) * scale);
+        return (int) Math.ceil((TEXT_OFFSET + widestText - HudRenderer.EMPTY_COLUMNS) * scale);
     }
 
     private static int scaledHeight(final int rows, final int elementPadding, final float scale) {

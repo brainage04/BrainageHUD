@@ -13,6 +13,7 @@ import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ProjectileHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
+import io.github.brainage04.brainagehud.config.hud.basic.SubtitlesHudConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.ToggleSprintHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
@@ -67,6 +68,9 @@ public class ModConfig implements ConfigData {
 
     @ConfigEntry.Gui.CollapsibleObject
     public StatusEffectHudConfig statusEffectHudConfig = new StatusEffectHudConfig();
+
+    @ConfigEntry.Gui.CollapsibleObject @ConfigEntry.Gui.Tooltip
+    public SubtitlesHudConfig subtitlesHudConfig = new SubtitlesHudConfig();
 
     @ConfigEntry.Gui.CollapsibleObject
     public ToggleSprintHudConfig toggleSprintHudConfig = new ToggleSprintHudConfig();
