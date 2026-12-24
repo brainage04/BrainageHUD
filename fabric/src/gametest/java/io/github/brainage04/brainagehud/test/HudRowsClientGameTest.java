@@ -143,6 +143,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                             });
                     context.runOnClient(this::checkTextStyles);
                     this.checkHiddenIcons(context, commands);
+                    context.runOnClient(client -> this.checkRows(client, "every element"));
                     this.checkItemLog(context, commands);
                     context.runOnClient(client -> this.checkRows(client, "every element"));
                     // alone in its stack, the Position HUD is as wide as its own rows need
