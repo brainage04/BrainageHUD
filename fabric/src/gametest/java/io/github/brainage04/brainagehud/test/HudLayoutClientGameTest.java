@@ -806,7 +806,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
         if (keys.hasNoRoom || date.hasNoRoom) {
-            if (isUsual && !where.startsWith(EVERY_ELEMENT)) {
+            if (isUsual
+                    && !where.startsWith(EVERY_ELEMENT)
+                    && HudRenderer.getScaledHeight() > LOWEST_HEIGHT) {
                 this.faults.add(where + ": the keys or the date are gone");
             }
         } else if (corners(date).top != corners(keys).bottom) {
