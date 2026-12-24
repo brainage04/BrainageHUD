@@ -13,7 +13,9 @@ import io.github.brainage04.brainagehud.hud.FoodHud;
 import io.github.brainage04.brainagehud.hud.MotionHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
+import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
+import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
@@ -27,6 +29,9 @@ import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,6 +44,7 @@ import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import me.shedaniel.autoconfig.AutoConfigClient;
 import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -117,7 +123,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int HOTBAR_HEIGHT = 22;
 
     /** They only show something while the player looks at a target or fishes. */
-    private static final Set<String> SOMETIMES_EMPTY = Set.of("Reach HUD", "Fishing HUD");
+    private static final Set<String> SOMETIMES_EMPTY =
+            Set.of("Reach HUD", "Fishing HUD", "Subtitles HUD");
 
     /** On the left of the screen with Number Spacing off, so only their right edge may move. */
     private static final Set<String> WIDTH_FOLLOWS_NUMBERS =
@@ -125,6 +132,34 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     /** Longer than the item log takes to see the inventory settle. */
     private static final int SETTLE_TICKS = 15;
+
+    private static final int[] FULL_HD_SCALES = {2, 3, 4};
+
+    /** These show only text, so that its place can be measured in a picture. */
+    private static final Set<String> TEXT_BOXES =
+            Set.of(
+                    "Position HUD",
+                    "Performance HUD",
+                    "Network HUD",
+                    "Date/Time HUD",
+                    "Motion HUD",
+                    "Entity HUD",
+                    "Food HUD",
+                    "Projectile HUD",
+                    "Enchant Info HUD",
+                    "Toggle Sprint HUD",
+                    "Subtitles HUD");
+
+    private static final int OPAQUE = 100;
+    private static final int SHADOW = 0x40;
+
+    /** Twice the padding. */
+    private static final int BOX_SPACE = 4;
+
+    private static final int TAIL_ROWS = 1;
+
+    /** One name of the list, between commas, slashes and line ends. */
+    private static final Pattern NAME = Pattern.compile("[^,/\\n]*\\p{L}[^,/\\n]*");
 
     /**
      * Their numbers change width all the time, so their boxes and labels must not move with them.
@@ -253,6 +288,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             hidden.add(settings);
                         }
                     }
+                    this.checkSubtitlesStayOff(context);
                     try {
                         for (GuiSize size : SIZES) {
                             resize(context, size.windowWidth(), size.windowHeight(), size.scale());
@@ -263,11 +299,26 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
-                        resize(context, 1920, 1080, 4);
-                        this.checkLongestBiome(context, server::runCommand, "default elements");
+                        resize(context, 1920, 1080, FULL_HD_SCALES[0]);
                         context.runOnClient(
                                 _ -> hidden.forEach(settings -> settings.enabled = true));
-                        this.checkLongestBiome(context, server::runCommand, EVERY_ELEMENT);
+                        this.checkTextBoxes(context);
+                        for (int scale : FULL_HD_SCALES) {
+                            resize(context, 1920, 1080, scale);
+                            for (String shown : List.of("default elements", EVERY_ELEMENT)) {
+                                context.runOnClient(
+                                        _ ->
+                                                hidden.forEach(
+                                                        settings ->
+                                                                settings.enabled =
+                                                                        shown.equals(
+                                                                                EVERY_ELEMENT)));
+                                final String where = shown + " at scale " + scale;
+                                this.checkLongestBiome(context, server::runCommand, where);
+                                this.checkLongEnchantments(context, server::runCommand, where);
+                                this.checkSubtitles(context, where, scale);
+                            }
+                        }
                         context.runOnClient(
                                 _ -> hidden.forEach(settings -> settings.enabled = false));
                         checkConfigScreenSaves(context);
@@ -329,6 +380,189 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
         commands.accept("fillbiome 0 -64 0 15 -50 15 minecraft:plains");
         context.waitTicks(SETTLE_TICKS);
+    }
+
+    /** Every box has the same space above its first letters as below its last ones. */
+    private void checkTextBoxes(final ClientGameTestContext context) {
+        final HudRendererLibConfig library = context.computeOnClient(_ -> ConfigUtils.getConfig());
+        final int opacity = library.backdropOpacity;
+        context.runOnClient(_ -> library.backdropOpacity = OPAQUE);
+        context.runOnClient(SubtitlesScenario::play);
+        context.waitTicks(3);
+        final List<Box> boxes = context.computeOnClient(_ -> contents(0));
+        final int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+        final BufferedImage image;
+        try {
+            image = ImageIO.read(context.takeScreenshot("hud-layout-text-boxes").toFile());
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        context.runOnClient(_ -> library.backdropOpacity = opacity);
+        for (Box box : boxes) {
+            if (!TEXT_BOXES.contains(box.name)) {
+                continue;
+            }
+            final int top = emptyRows(image, box, scale, true);
+            final int bottom = emptyRows(image, box, scale, false);
+            System.out.printf(
+                    "[STDOUT]: %s has %d empty pixels above and %d below%n", box, top, bottom);
+            // the tail of a letter in the last line takes one row of the space below
+            if (top != BOX_SPACE * scale || bottom != top && bottom != top - scale * TAIL_ROWS) {
+                this.faults.add(
+                        "%s: %d empty pixels above and %d below".formatted(box, top, bottom));
+            }
+            final int left = emptyColumns(image, box, scale, true);
+            final int right = emptyColumns(image, box, scale, false);
+            if (Math.min(left, right) != BOX_SPACE * scale) {
+                this.faults.add(
+                        "%s: %d empty pixels at the left and %d at the right"
+                                .formatted(box, left, right));
+            }
+        }
+    }
+
+    private static int emptyRows(
+            final BufferedImage image, final Box box, final int scale, final boolean isTop) {
+        final int height = (box.bottom - box.top) * scale;
+        for (int row = 0; row < height; row++) {
+            final int y = isTop ? box.top * scale + row : box.bottom * scale - 1 - row;
+            for (int x = box.left * scale; x < box.right * scale; x++) {
+                if (isText(image.getRGB(x, y))) {
+                    return row;
+                }
+            }
+        }
+        return height;
+    }
+
+    private static int emptyColumns(
+            final BufferedImage image, final Box box, final int scale, final boolean isLeft) {
+        final int width = (box.right - box.left) * scale;
+        for (int column = 0; column < width; column++) {
+            final int x = isLeft ? box.left * scale + column : box.right * scale - 1 - column;
+            for (int y = box.top * scale; y < box.bottom * scale; y++) {
+                if (isText(image.getRGB(x, y))) {
+                    return column;
+                }
+            }
+        }
+        return width;
+    }
+
+    /** Text has a bright channel in every colour, and its shadow is a quarter as bright. */
+    private static boolean isText(final int rgb) {
+        return Math.max(rgb >> 16 & 0xFF, Math.max(rgb >> 8 & 0xFF, rgb & 0xFF)) > SHADOW;
+    }
+
+    private void checkSubtitlesStayOff(final ClientGameTestContext context) {
+        this.faults.addAll(context.computeOnClient(SubtitlesScenario::checkSwitchedOn));
+        context.runOnClient(client -> client.options.showSubtitles().set(false));
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                client -> {
+                    if (client.options.showSubtitles().get()) {
+                        this.faults.add("Show Subtitles is switched on again");
+                    }
+                    client.options.showSubtitles().set(true);
+                });
+    }
+
+    private void checkSubtitles(
+            final ClientGameTestContext context, final String shown, final int scale) {
+        context.runOnClient(SubtitlesScenario::play);
+        context.waitTicks(3);
+        final String where = shown + " with eight long subtitles";
+        context.takeScreenshot("hud-layout-" + where.replace(' ', '-'));
+        final int leastRows = scale == FULL_HD_SCALES[0] ? SubtitlesScenario.LONG_SOUNDS.size() : 1;
+        context.runOnClient(
+                client ->
+                        SubtitlesScenario.check(client, leastRows)
+                                .forEach(fault -> this.faults.add(where + ": " + fault)));
+    }
+
+    /** A golden sword lacks the 30 enchantments of this test's data, 8 of which exclude others. */
+    private void checkLongEnchantments(
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final String shown) {
+        commands.accept(
+                "item replace entity @a weapon.mainhand with"
+                        + " golden_sword[enchantments={sweeping_edge:3}]");
+        final var config =
+                context.computeOnClient(
+                        _ ->
+                                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                                        .enchantInfoHudConfig);
+        final int usualWidth = config.coreSettings.elementOverrides.maxWidth.value;
+        for (boolean compact : new boolean[] {true, false}) {
+            for (int maxWidth : new int[] {usualWidth, 0}) {
+                context.runOnClient(
+                        _ -> {
+                            config.compactMode = compact;
+                            config.coreSettings.elementOverrides.maxWidth.value = maxWidth;
+                        });
+                context.waitTicks(SETTLE_TICKS);
+                final String where =
+                        "%s with a long %s enchantment list %s"
+                                .formatted(
+                                        shown,
+                                        compact ? "compact" : "full",
+                                        maxWidth == 0 ? "of any width" : "of the usual width");
+                context.takeScreenshot("hud-layout-" + where.replace(' ', '-'));
+                context.runOnClient(client -> this.checkEnchantments(client, where, maxWidth));
+            }
+        }
+        context.runOnClient(
+                _ -> {
+                    config.compactMode = true;
+                    config.coreSettings.elementOverrides.maxWidth.value = usualWidth;
+                });
+        commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe[damage=5]");
+        context.waitTicks(SETTLE_TICKS);
+    }
+
+    private void checkEnchantments(final Minecraft client, final String where, final int maxWidth) {
+        this.checkOverlaps(where, contents(0));
+        final EnchantInfoHud element =
+                HudRenderer.REGISTERED_ELEMENTS.stream()
+                        .filter(EnchantInfoHud.class::isInstance)
+                        .map(EnchantInfoHud.class::cast)
+                        .findFirst()
+                        .orElseThrow();
+        final String name = element.getElementConfig().coreSettings.elementName;
+        if (contents(0).stream().noneMatch(box -> box.name.equals(name))) {
+            this.faults.add(where + ": the " + name + " is gone");
+            return;
+        }
+        final List<String> rows =
+                element.getLines().stream().map(HudLayoutClientGameTest::plain).toList();
+        for (Component row : element.getLines()) {
+            if (maxWidth > 0 && client.font.width(row) > maxWidth) {
+                this.faults.add("%s: \"%s\" is too wide".formatted(where, plain(row)));
+            }
+        }
+        final Matcher leftOut = LEFT_OUT.matcher(rows.getLast());
+        if (!leftOut.matches()) {
+            this.faults.add(where + ": no count of what is left out in " + rows);
+            return;
+        }
+        final ItemStack sword = client.player.getMainHandItem();
+        final int missing =
+                EnchantmentUtils.getMissingEnchantments(
+                                client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT),
+                                sword,
+                                sword.getEnchantments(),
+                                List.of())
+                        .size();
+        final String list = String.join("\n", rows.subList(0, rows.size() - 1));
+        final String missingNames = list.substring(list.indexOf("Missing:") + "Missing:".length());
+        final long listed = NAME.matcher(missingNames).results().count();
+        if (listed + Integer.parseInt(leftOut.group(1)) != missing) {
+            this.faults.add("%s: %s does not add up to %d".formatted(where, rows, missing));
+        }
+        if (maxWidth > 0 && rows.stream().noneMatch(row -> row.endsWith(" /"))) {
+            this.faults.add(where + ": no line ends at a slash in " + rows);
+        }
     }
 
     private static Component biomeName(final Identifier biome) {
@@ -801,6 +1035,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static List<Box> steadyContents() {
         final List<Box> boxes = contents(1);
+        boxes.removeIf(box -> box.name.equals("Subtitles HUD"));
         boxes.replaceAll(
                 box ->
                         WIDTH_FOLLOWS_NUMBERS.contains(box.name)

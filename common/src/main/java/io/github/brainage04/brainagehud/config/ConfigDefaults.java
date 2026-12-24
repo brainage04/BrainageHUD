@@ -20,6 +20,7 @@ public final class ConfigDefaults {
     public static final String ITEM_LOG_HUD = "Item Log HUD";
     public static final String REACH_HUD = "Reach HUD";
     public static final String FISHING_HUD = "Fishing HUD";
+    public static final String SUBTITLES_HUD = "Subtitles HUD";
 
     /** Where the first element of each side stack is. The others hang on it. */
     public static final int LEFT_STACK_X = 5;

@@ -19,6 +19,7 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Enchant Info HUD**: held item's current + missing enchants in a compact or full format, with enchantments that cannot be combined grouped together in the missing list (e.g. `Fortune / Silk Touch`), blacklisted enchantments never listed as missing, and enchantments at their maximum level shown in bold in item tooltips
 - **Item Log HUD**: the items you gain or lose as `[icon] +3x Item Name` or `[icon] -3x Item Name`, one row per item type with its net change, fading out after a few seconds
 - **Status Effect HUD**: active status effects with icons, levels and remaining duration
+- **Subtitles HUD**: the game's subtitles with their direction arrows, in place of the game's own box (switches Show Subtitles on once)
 - **Fishing HUD**: open water status (decides whether treasure can be caught) + chance of catching a fish, treasure or junk while a bobber is thrown
 - **Waypoints**: saved per world, drawn in your current dimension in their own colours with a beacon beam, a spinning gem and a name and distance label, plus a built-in World Centre waypoint in every dimension
 

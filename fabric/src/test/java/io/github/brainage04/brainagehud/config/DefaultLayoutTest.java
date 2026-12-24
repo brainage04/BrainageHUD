@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class DefaultLayoutTest {
     private static final int MARGIN = 5;
     private static final int LINE = 11;
-    private static final int LINES_PADDING = 6;
+    private static final int LINES_PADDING = 4;
     private static final int LEAST_LINES = 3;
 
     /** 1920x1080 at GUI scale 2, 3 and 4, and 1280x720 at 3. */
@@ -39,6 +39,7 @@ class DefaultLayoutTest {
 
     private Element enchantInfo;
     private Element armourInfo;
+    private Element subtitles;
 
     /** An element with its size in short and in long. */
     private static final class Element extends LinkedLayout.Node {
@@ -160,6 +161,9 @@ class DefaultLayoutTest {
         this.list(this.config.entityHudConfig.coreSettings, 3, of(118, 124), of(7, 7));
         this.list(this.config.foodHudConfig.coreSettings, 1, of(68, SIDE), of(2, 20));
         this.list(this.config.projectileHudConfig.coreSettings, 0, of(78, SIDE), of(2, 6));
+        // they grow from here into what is free
+        this.subtitles =
+                this.text(this.config.subtitlesHudConfig.coreSettings, 5, of(67, 67), of(1, 1));
         this.text(this.config.dateTimeHudConfig.coreSettings, 0, of(98, 98), of(3, 3));
         this.list(this.config.itemLogHudConfig.coreSettings, 4, of(90, SIDE), of(2, 10));
         this.enchantInfo =
@@ -183,7 +187,8 @@ class DefaultLayoutTest {
                 List.of(
                         this.config.keystrokesHudConfig.coreSettings,
                         this.config.dateTimeHudConfig.coreSettings,
-                        this.config.itemLogHudConfig.coreSettings)) {
+                        this.config.itemLogHudConfig.coreSettings,
+                        this.config.subtitlesHudConfig.coreSettings)) {
             settings.keepsOwnWidth = true;
         }
         this.config.reachHudConfig.coreSettings.startsBelowCrosshair = true;
@@ -204,7 +209,7 @@ class DefaultLayoutTest {
         assertEquals(
                 List.of(ConfigDefaults.ITEM_LOG_HUD),
                 this.elements.stream()
-                        .filter(element -> !element.isDrawn())
+                        .filter(element -> element != this.subtitles && !element.isDrawn())
                         .map(Element::name)
                         .toList(),
                 "What does not fit at 1920x1080 and GUI scale 3");
@@ -234,6 +239,19 @@ class DefaultLayoutTest {
         this.enchantInfo.grownWidth = 0;
         this.enchantInfo.grownHeight = 0;
         this.layout.arrange(width, height, MARGIN);
+        if (this.subtitles.isDrawn()) {
+            // they look for free room from here, and SubtitlesScenario checks where they end
+            final List<Element> shown = this.elements.stream().filter(Element::isDrawn).toList();
+            this.subtitles.hide();
+            this.layout.arrange(width, height, MARGIN);
+            for (Element element : this.elements) {
+                if (element.isDrawn() && !shown.contains(element)) {
+                    this.faults.add(
+                            "%dx%d, %s: the subtitles leave out %s"
+                                    .formatted(width, height, Integer.toBinaryString(on), element));
+                }
+            }
+        }
         if (this.enchantInfo.isDrawn()) {
             // it wraps its lines to the room beside it, or shows nothing, and moves no other
             this.enchantInfo.grownHeight = this.enchantInfo.heights[content];
