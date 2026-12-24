@@ -151,7 +151,7 @@ class DefaultLayoutTest {
 
     @Test
     void noTwoBackdropsOverlapWithAnyElementsOnOrOff() {
-        this.text(this.config.positionHudConfig.coreSettings, 0, of(93, 130), of(9, 9));
+        this.text(this.config.positionHudConfig.coreSettings, 0, of(93, 170), of(9, 9));
         this.text(this.config.performanceHudConfig.coreSettings, 2, of(50, 126), of(1, 5));
         this.text(this.config.networkHudConfig.coreSettings, 3, of(62, 70), of(2, 2));
         this.list(this.config.statusEffectHudConfig.coreSettings, 1, of(80, SIDE), of(3, 20));
