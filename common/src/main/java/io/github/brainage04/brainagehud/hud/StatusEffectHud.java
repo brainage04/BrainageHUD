@@ -95,12 +95,16 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                         coreSettings,
                         ICON_TEXT_OFFSET + textWidth + elementPadding * 4,
                         this.boxHeight(entries.size(), 0));
+        if (coreSettings.hasNoRoom) {
+            return;
+        }
         HudRenderer.renderBackdrop(drawContext, box, coreSettings);
         shorten(
                 entries,
                 this.entriesWithin(box.bottom - box.top),
                 this.hasRoomForCount(box.bottom - box.top),
-                renderer);
+                renderer,
+                box.right - box.left - HudRenderer.boxPadding(coreSettings) * 2 - ICON_TEXT_OFFSET);
 
         final int posX = box.left + elementPadding * 2;
         final int posY = box.top + this.topPadding();
@@ -154,6 +158,9 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                         settings,
                         lines.width() + padding,
                         HudSpace.boxHeight(settings, lines.size()));
+        if (settings.hasNoRoom) {
+            return;
+        }
         HudSpace.shorten(lines, HudSpace.linesWithin(settings, box.bottom - box.top));
         HudRenderer.drawLines(
                 renderer, drawContext, lines.build(box.right - box.left - padding), box, settings);
@@ -227,7 +234,8 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             final List<Entry> entries,
             final int count,
             final boolean hasRoomForCount,
-            final Font renderer) {
+            final Font renderer,
+            final int width) {
         final int leftOut = entries.size() - count;
         if (leftOut <= 0) {
             return;
@@ -237,12 +245,17 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         if (hasRoomForCount) {
             entries.add(new Entry(null, List.of(text), renderer.width(text)));
         } else {
-            // there is only room for the first effect, so its last line also holds the count
+            // there is only room for the first effect, so its last line also holds the count, or
+            // only the count where both are too wide
             final List<FormattedCharSequence> rows = entries.getFirst().rows();
-            rows.set(
-                    rows.size() - 1,
+            final FormattedCharSequence both =
                     FormattedCharSequence.composite(
-                            rows.getLast(), FormattedCharSequence.forward(" ", Style.EMPTY), text));
+                            rows.getLast(), FormattedCharSequence.forward(" ", Style.EMPTY), text);
+            if (renderer.width(both) <= width) {
+                rows.set(rows.size() - 1, both);
+            } else if (rows.size() > 1) {
+                rows.set(rows.size() - 1, text);
+            }
         }
     }
 

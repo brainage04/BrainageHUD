@@ -34,6 +34,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Displays the enchantments on the held item, followed by the enchantments that could still be
@@ -301,8 +302,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
     /** The width between the neighbours for text that starts where the element is now. */
     private int panelRoom(
-            final CoreSettings coreSettings, final ElementCorners place, final int lineCount) {
-        if (place.right <= place.left) {
+            final CoreSettings coreSettings, final @Nullable ElementCorners place, final int lineCount) {
+        if (place == null || place.right <= place.left) {
             return HudSpace.MIN_TEXT_WIDTH;
         }
         if (HudSpace.isStacked(coreSettings)) {

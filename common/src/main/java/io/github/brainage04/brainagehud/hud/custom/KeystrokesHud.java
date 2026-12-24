@@ -286,6 +286,9 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final CustomHudLayout.Content content =
                 placeWithSharedPadding(
                         drawContext, settings.coreSettings, elementWidth, elementHeight);
+        if (content == null) {
+            return;
+        }
         // the keys keep their size in a wider stack
         final int posX = content.x() + (content.width() - elementWidth) / 2;
         final int posY = content.y();
@@ -362,7 +365,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     }
 
     /** The element's own padding is the space between the keys, not the one around them. */
-    private static CustomHudLayout.Content placeWithSharedPadding(
+    private static CustomHudLayout.@Nullable Content placeWithSharedPadding(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,

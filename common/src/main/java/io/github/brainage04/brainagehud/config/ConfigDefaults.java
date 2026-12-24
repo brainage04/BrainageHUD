@@ -2,8 +2,7 @@ package io.github.brainage04.brainagehud.config;
 
 /**
  * With every element on, the default positions keep the elements apart from a 427x240 GUI up, the
- * least a 16:9 window gives. Elements with the same position stack below each other, and those in a
- * corner are equally far from both of its edges. HudLayoutClientGameTest checks them in four sizes.
+ * least a 16:9 window gives. DefaultLayoutTest and HudLayoutClientGameTest check them.
  */
 public final class ConfigDefaults {
     // the names that the elements are linked by
@@ -27,8 +26,6 @@ public final class ConfigDefaults {
 
     public static final int RIGHT_STACK_X = -5;
     public static final int STACK_Y = 5;
-
-    /** Food, Entities and Projectiles are one stack in the bottom right corner at this place. */
 
     /** At this place, the Armour Info HUD is on the right of the hotbar. */
     public static final int ARMOUR_INFO_HUD_DEFAULT_X = 0;
@@ -60,7 +57,6 @@ public final class ConfigDefaults {
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
-    /** At this place, the Enchant Info HUD is on the right of the Position HUD. */
     public static final int KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY = 0;
 
     public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
