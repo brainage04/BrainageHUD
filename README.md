@@ -275,7 +275,7 @@ The default layout fits a GUI of 427x240 units or more, which every 16:9 window 
 
 The Armour Info HUD sits on the right of the hotbar until you move it. The lists at the bottom right go above it where they would meet.
 
-The Reach and Fishing HUDs start one Screen Margin below the crosshair, and their Y Coordinate moves them from there. They go below the attack indicator's ready icon while it shows.
+The Reach and Fishing HUDs start one Screen Margin below the crosshair, and their Y Coordinate moves them from there. While you aim at a mob with a weapon that has a cooldown, they start below the attack indicator.
 
 A small GUI has no room for every element. On the left, the Network HUD is left out first, then the Performance HUD. On the right it is the Item Log HUD, then the Entity, Motion and Food HUDs.
 
