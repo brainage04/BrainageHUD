@@ -16,8 +16,7 @@ abstract class MixinGuiGraphicsExtractor {
             at =
                     @At(
                             value = "NEW",
-                            target =
-                                    "net/minecraft/client/renderer/state/gui/GuiItemRenderState"))
+                            target = "net/minecraft/client/renderer/state/gui/GuiItemRenderState"))
     private GuiItemRenderState item$fade(final GuiItemRenderState item) {
         ((IFadedItem) (Object) item).brainagehud$setAlpha(FadedItems.alpha());
         return item;

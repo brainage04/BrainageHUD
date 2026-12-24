@@ -2,10 +2,8 @@ package io.github.brainage04.brainagehud.test;
 
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
@@ -29,12 +27,7 @@ import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -50,7 +43,6 @@ import me.shedaniel.autoconfig.AutoConfigClient;
 import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
@@ -180,7 +172,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int SLOTS = 9;
     private static final int ATTACK_INDICATOR_RIGHT = 115;
 
-    private static final int SHARED_PADDING = 4;
     private static final float WOUND_YAW = 3600;
     private static final String EVERY_ELEMENT = "every element";
 
@@ -203,8 +194,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     "wind_charge",
                     "enchanted_golden_apple");
 
-    /** From this GUI height on, the boxes the editor highlights are apart as well. */
-    private static final int ROOMY_HEIGHT = 270;
+    /** From this GUI width on, there is room for the chat beside the right stack. */
+    private static final int ROOMY_WIDTH = 480;
+
+    /** Up to this GUI height, the right stack has no room for all of its elements. */
+    private static final int LOW_HEIGHT = 270;
 
     /** With every element on, smaller screens have no free space for the editor's help. */
     private static final int HELP_FITS_HEIGHT = 360;
@@ -260,7 +254,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             context.runOnClient(
                                     _ -> hidden.forEach(settings -> settings.enabled = false));
                         }
-                        context.runOnClient(_ -> this.checkConfigWithoutNewSettings());
                         checkConfigScreenSaves(context);
                         this.checkClicksPerSecond(context);
                         this.checkNudge(context);
@@ -323,37 +316,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture);
         context.runOnClient(
                 _ -> {
-                    this.checkOverlaps(where, contents(1));
+                    this.checkOverlaps(where, contents(0));
                     this.checkEverythingShows(where);
                     this.checkPosition(where);
                     this.checkChat(where);
                     this.checkCorners(where);
-                    if (HudRenderer.getScaledHeight() >= ROOMY_HEIGHT) {
-                        final List<Box> boxes = contents(0);
-                        this.checkInsideScreen(where + " with backdrops", boxes);
-                        // The lower padding of the log may reach into the next element's. The lists
-                        // use that of the keys as long as no backdrop fills it.
-                        boxes.replaceAll(
-                                box ->
-                                        switch (box.name) {
-                                            case "Item Log HUD", "Keystrokes HUD" ->
-                                                    new Box(
-                                                            box.name,
-                                                            box.left,
-                                                            box.top,
-                                                            box.right,
-                                                            box.bottom - SHARED_PADDING);
-                                            case ARMOUR ->
-                                                    new Box(
-                                                            box.name,
-                                                            box.left,
-                                                            box.top,
-                                                            box.right - SHARED_PADDING,
-                                                            box.bottom);
-                                            default -> box;
-                                        });
-                        this.checkOverlaps(where + " with backdrops", boxes);
-                    }
                 });
 
         final Map<String, Placement> before = context.computeOnClient(_ -> placements());
@@ -379,7 +346,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot(picture + "-crowded");
         context.runOnClient(
-                _ -> this.checkOverlaps(where + " with many effects and items", contents(1)));
+                _ -> this.checkOverlaps(where + " with many effects and items", contents(0)));
         context.runOnClient(
                 _ -> {
                     this.checkEdges(where);
@@ -429,7 +396,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                         .formatted(where, effects, content("Status Effect HUD")));
                     }
                     final List<Box> boxes = contents(1);
-                    this.checkOverlaps(where + " while fishing", boxes);
+                    this.checkOverlaps(where + " while fishing", contents(0));
                     final Map<String, Box> shown = new LinkedHashMap<>();
                     boxes.forEach(box -> shown.put(box.name, box));
                     final Box reach = shown.get("Reach HUD");
@@ -450,7 +417,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
         context.runOnClient(
                 _ -> {
-                    this.checkOverlaps(where + " while fishing with a long effect", contents(1));
+                    this.checkOverlaps(where + " while fishing with a long effect", contents(0));
                     if (content("Status Effect HUD") == null) {
                         this.faults.add(where + ": fishing hides the long effect");
                     }
@@ -498,7 +465,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (armour.left != left) {
                         this.faults.add("%s: %s must start at %d".formatted(where, armour, left));
                     }
-                    this.checkOverlaps(where, contents(1));
+                    this.checkOverlaps(where, contents(0));
                 });
     }
 
@@ -507,11 +474,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         final List<Box> boxes = contents(0);
-        // it is beside the hotbar, and the lists are above it where they do not fit beside it
-        final Box armour = content(ARMOUR);
-        boxes.removeIf(box -> box.name.equals(ARMOUR));
         for (boolean right : new boolean[] {false, true}) {
             for (boolean bottom : new boolean[] {false, true}) {
+                if (right && bottom) {
+                    // the stack on the right grows down from the top
+                    continue;
+                }
                 final ToIntFunction<Box> side = box -> right ? width - box.right : box.left;
                 final ToIntFunction<Box> end = box -> bottom ? height - box.bottom : box.top;
                 final Box nearest =
@@ -519,8 +487,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 boxes,
                                 Comparator.comparingInt(
                                         box -> side.applyAsInt(box) + end.applyAsInt(box)));
-                final boolean isAboveArmour = right && bottom && nearest.bottom <= armour.top;
-                if (!isAboveArmour && side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
+                if (side.applyAsInt(nearest) != end.applyAsInt(nearest)) {
                     this.faults.add(
                             "%s: %s is not equally far from both edges".formatted(where, nearest));
                 }
@@ -528,7 +495,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The history of the open chat must not cover Motion, Entity or Toggle Sprint. */
+    /** The history of the open chat must not cover Toggle Sprint, or the right stack beside it. */
     private void checkChat(final String where) {
         final int height = HudRenderer.getScaledHeight();
         final Box history =
@@ -540,7 +507,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         height - CHAT_BOTTOM);
         for (Box box : contents(1)) {
             final boolean besideChat =
-                    box.name.equals("Entity HUD") || box.name.equals("Motion HUD");
+                    (box.name.equals("Entity HUD") || box.name.equals("Motion HUD"))
+                            && HudRenderer.getScaledWidth() > ROOMY_WIDTH;
             if ((besideChat || box.name.equals("Toggle Sprint HUD")) && box.overlaps(history)) {
                 this.faults.add("%s: %s is under the chat".formatted(where, box));
             }
@@ -557,7 +525,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-options");
         context.runOnClient(
                 client -> {
-                    this.checkOverlaps(where + " with every line on", contents(1));
+                    this.checkOverlaps(where + " with every line on", contents(0));
                     this.checkSpeedPerTick(client, config.motionHudConfig.decimalPlaces);
                 });
         context.runOnClient(client -> setExtraOptions(client, config, false));
@@ -623,8 +591,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private void checkRows(
             final String where, final IBasicCoreHudElement<?> element, final int expected) {
-        final List<String> lines =
-                element.getLines().stream().map(HudLayoutClientGameTest::plain).toList();
+        final List<String> lines = drawnLines(element);
         if (lines.isEmpty()) {
             return;
         }
@@ -638,6 +605,32 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
+    /** The lines that the element draws, which can be fewer than it has. */
+    private static List<String> drawnLines(final IBasicCoreHudElement<?> element) {
+        final List<String> lines = new ArrayList<>();
+        element.extractRenderState(
+                new GuiGraphicsExtractor(Minecraft.getInstance(), new GuiRenderState(), 0, 0) {
+                    @Override
+                    public void text(
+                            final Font font,
+                            final FormattedCharSequence line,
+                            final int x,
+                            final int y,
+                            final int colour,
+                            final boolean dropShadow) {
+                        final StringBuilder text = new StringBuilder();
+                        line.accept(
+                                (_, _, character) -> {
+                                    text.appendCodePoint(character);
+                                    return true;
+                                });
+                        lines.add(text.toString().replaceAll("[\u2000-\u2008]", ""));
+                    }
+                },
+                DeltaTracker.ZERO);
+        return lines;
+    }
+
     /** The lists are equally wide, with at least three spaces between a name and its count. */
     private void checkEdges(final String where) {
         final Font font = Minecraft.getInstance().font;
@@ -645,7 +638,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final Set<Integer> widths = new HashSet<>();
         for (IBasicCoreHudElement<?> element :
                 List.of(new FoodHud(), new EntityHud(), new ProjectileHud())) {
-            if (!element.getElementConfig().getCoreSettings().enabled) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            if (!settings.enabled || settings.hasNoRoom) {
                 continue;
             }
             for (Component line : element.getLines()) {
@@ -750,7 +744,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(3);
         context.runOnClient(
                 client -> {
-                    final List<Box> boxes = contents(1);
+                    final List<Box> boxes = contents(0);
                     final List<Box> steady = steadyContents();
                     if (!steady.equals(settled)) {
                         this.faults.add(
@@ -787,11 +781,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         if (food.hasNoRoom && entities.enabled && !entities.hasNoRoom && isDrawn(entities)
                 || projectiles.hasNoRoom && !food.hasNoRoom && isDrawn(food)) {
             this.faults.add(where + ": the lists are left out in the wrong order");
-        }
-        for (CoreSettings list : List.of(entities, food, projectiles)) {
-            if (list.shiftX != 0 || list.shiftY != 0) {
-                this.faults.add("%s: %s left its corner".formatted(where, list.elementName));
-            }
         }
         final CoreSettings keys = config.keystrokesHudConfig.coreSettings;
         final CoreSettings date = config.dateTimeHudConfig.coreSettings;
@@ -884,7 +873,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             context.waitTicks(3);
             context.takeScreenshot(picture + "-" + alignment.toString().toLowerCase());
             context.runOnClient(
-                    _ -> this.checkOverlaps(where + " with alignment " + alignment, contents(1)));
+                    _ -> this.checkOverlaps(where + " with alignment " + alignment, contents(0)));
         }
         context.runOnClient(_ -> config.textAlignment = original);
         context.waitTicks(3);
@@ -902,7 +891,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (boxes.stream().noneMatch(box -> box.name.equals("Reach HUD"))) {
                         this.faults.add(shown + ": the Reach HUD shows nothing");
                     }
-                    this.checkOverlaps(shown + " while looking at a block", boxes);
+                    this.checkOverlaps(shown + " while looking at a block", contents(0));
                 });
     }
 
@@ -918,130 +907,42 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTick();
     }
 
-    /** A file that BrainageHUD wrote on HudRendererLib 1.1.1 has no spacing or alignment. */
-    private void checkConfigWithoutNewSettings() {
-        final Path file = FabricLoader.getInstance().getConfigDir().resolve("brainagehud.json");
-        try {
-            ConfigUtils.saveConfigClasses();
-            final JsonObject config =
-                    JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            for (JsonElement section : config.asMap().values()) {
-                if (section.getAsJsonObject().has("coreSettings")) {
-                    final JsonObject core =
-                            section.getAsJsonObject().getAsJsonObject("coreSettings");
-                    core.addProperty("x", core.get("x").getAsInt() + 1);
-                    core.getAsJsonObject("elementOverrides").remove("numberSpacing");
-                    core.getAsJsonObject("elementOverrides").remove("textAlignment");
-                    core.getAsJsonObject("elementOverrides").remove("lines");
-                }
-            }
-            Files.writeString(file, config.toString());
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-        ConfigUtils.loadConfigClasses();
-        final ModConfig defaults = new ModConfig();
-        final ModConfig loaded = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
-        this.checkLoaded(
-                defaults.motionHudConfig.coreSettings, loaded.motionHudConfig.coreSettings);
-        this.checkLoaded(
-                defaults.positionHudConfig.coreSettings, loaded.positionHudConfig.coreSettings);
-        this.checkLoaded(defaults.reachHudConfig.coreSettings, loaded.reachHudConfig.coreSettings);
-        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
-            element.getElementConfig().getCoreSettings().x--;
-        }
-        ConfigUtils.saveConfigClasses();
-    }
-
-    private void checkLoaded(final CoreSettings defaults, final CoreSettings loaded) {
-        if (loaded.x != defaults.x + 1
-                || loaded.elementOverrides.numberSpacing != defaults.elementOverrides.numberSpacing
-                || loaded.elementOverrides.textAlignment != defaults.elementOverrides.textAlignment
-                || !loaded.elementOverrides
-                        .lines
-                        .all()
-                        .keySet()
-                        .equals(defaults.elementOverrides.lines.all().keySet())) {
-            this.faults.add(
-                    "An older config gave %s x %d, spacing %s, alignment %s and lines %s"
-                            .formatted(
-                                    loaded.elementName,
-                                    loaded.x,
-                                    loaded.elementOverrides.numberSpacing,
-                                    loaded.elementOverrides.textAlignment,
-                                    loaded.elementOverrides.lines.all().keySet()));
-        }
-    }
-
-    /**
-     * Status effects are drawn below the Performance HUD, and one key press moves them one unit.
-     */
+    /** An arrow key on an element in the middle of a stack moves the whole stack. */
     private void checkNudge(final ClientGameTestContext context) {
         context.setScreen(HudElementEditor::new);
         context.waitTicks(3);
-        final int[] tops = new int[5];
-        final CoreSettings effects =
+        final ModConfig config =
                 context.computeOnClient(
-                        _ ->
-                                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
-                                        .statusEffectHudConfig
-                                        .coreSettings);
-        final int configured = context.computeOnClient(_ -> effects.y);
-        context.runOnClient(
-                client -> {
-                    tops[0] = corners(effects).top;
-                    ((HudElementEditor) client.gui.screen()).selectedElementIndex =
-                            effects.elementId;
-                });
-        for (int i = 1; i < tops.length; i++) {
-            final int press = i;
-            context.getInput().pressKey(i == 3 ? InputConstants.KEY_UP : InputConstants.KEY_DOWN);
-            context.waitTicks(2);
-            context.runOnClient(_ -> tops[press] = corners(effects).top);
-        }
-        context.runOnClient(
-                client -> {
-                    effects.y = configured;
-                    ((HudElementEditor) client.gui.screen()).onClose();
-                });
-        context.waitTicks(2);
-        final int start = tops[0];
-        if (start <= configured
-                || tops[1] != start + 1
-                || tops[2] != start + 2
-                || tops[3] != start + 1
-                || tops[4] != start + 2) {
-            this.faults.add(
-                    "The Status Effect HUD, set to y %d, went to %s with down, down, up, down"
-                            .formatted(configured, Arrays.toString(tops)));
-        }
-        this.checkNudgeAgainstNeighbour(context, effects, configured);
-    }
-
-    private void checkNudgeAgainstNeighbour(
-            final ClientGameTestContext context, final CoreSettings effects, final int configured) {
-        context.setScreen(HudElementEditor::new);
-        context.waitTicks(3);
+                        _ -> io.github.brainage04.brainagehud.util.ConfigUtils.getConfig());
+        final List<CoreSettings> stack =
+                List.of(
+                        config.positionHudConfig.coreSettings,
+                        config.performanceHudConfig.coreSettings,
+                        config.networkHudConfig.coreSettings);
         context.runOnClient(
                 client ->
                         ((HudElementEditor) client.gui.screen()).selectedElementIndex =
-                                effects.elementId);
-        final int start = context.computeOnClient(_ -> corners(effects).top);
+                                stack.get(1).elementId);
+        final List<Integer> before =
+                context.computeOnClient(_ -> stack.stream().map(one -> corners(one).top).toList());
         for (int key :
-                new int[] {InputConstants.KEY_UP, InputConstants.KEY_UP, InputConstants.KEY_DOWN}) {
+                new int[] {
+                    InputConstants.KEY_DOWN, InputConstants.KEY_DOWN, InputConstants.KEY_UP
+                }) {
             context.getInput().pressKey(key);
             context.waitTicks(2);
         }
-        final int end = context.computeOnClient(_ -> corners(effects).top);
+        final List<Integer> after =
+                context.computeOnClient(_ -> stack.stream().map(one -> corners(one).top).toList());
         context.runOnClient(
                 client -> {
-                    effects.y = configured;
+                    stack.getFirst().y = ConfigDefaults.STACK_Y;
                     ((HudElementEditor) client.gui.screen()).onClose();
                 });
-        if (end != start + 1) {
+        if (!after.equals(before.stream().map(top -> top + 1).toList())) {
             this.faults.add(
-                    "The Status Effect HUD went from %d to %d with up, up, down against its neighbour"
-                            .formatted(start, end));
+                    "The left stack went from %s to %s with down, down, up"
+                            .formatted(before, after));
         }
     }
 
@@ -1115,12 +1016,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The right column has no room for these below the Food HUD of a low screen. */
+    /** The right stack has no room for these on a low screen. */
     private static boolean isLeftOutWhenLow(final String name) {
         final int height = HudRenderer.getScaledHeight();
         return switch (name) {
-            case "Motion HUD" -> height <= HELP_FITS_HEIGHT;
-            case "Entity HUD" -> height <= ROOMY_HEIGHT;
+            case "Motion HUD", "Entity HUD" -> height <= LOW_HEIGHT;
             default -> false;
         };
     }

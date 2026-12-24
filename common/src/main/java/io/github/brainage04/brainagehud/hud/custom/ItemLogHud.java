@@ -11,15 +11,11 @@ import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
-import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
-import io.github.brainage04.hudrendererlib.hud.core.VanillaHud;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.DeltaTracker;
@@ -36,8 +32,7 @@ import net.minecraft.world.item.Items;
 /**
  * Lists the items the player just gained or lost, newest first, as {@code [icon] +3x Item Name} or
  * {@code [icon] -3x Item Name}. The rows come from {@link ModItemLogEvents}, fade out over the
- * configured time and scale together as one panel. Anchored to the top, the panel starts below any
- * element that is in its way and lists as many rows as fit above the next one.
+ * configured time and scale together as one panel, which lists as many rows as it has room for.
  */
 public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     static final int ICON_SIZE = 16;
@@ -58,7 +53,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     private static final int PREVIEW_COBBLESTONE_COUNT = 16;
     private static final int PREVIEW_APPLE_COUNT = -1;
     private static final long PREVIEW_EXPIRY = Long.MAX_VALUE;
-    private static final TextList NO_LINES = new TextList();
 
     /** Shown while the element editor is open and nothing was gained or lost lately. */
     private static final ItemChangeLog.Row<Item> PREVIEW_GAIN =
@@ -75,7 +69,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return Math.clamp(Math.round(MAX_ALPHA * remainingTicks / FADE_OUT_TICKS), 0, MAX_ALPHA);
     }
 
-    private final List<ElementCorners> neighbours = new ArrayList<>();
     private final int[] textWidths = new int[ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES];
 
     @Override
@@ -88,72 +81,32 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final boolean preview = rowCount == 0 && minecraft.gui.screen() instanceof HudElementEditor;
 
         if (rowCount == 0 && !preview) {
-            this.renderNothing(drawContext);
+            HudRenderer.hide(config.coreSettings);
             return;
         }
 
         final Font font = minecraft.font;
         final CoreSettings coreSettings = config.coreSettings;
-        int shownRows = preview ? 2 : rowCount;
+        final int rows = preview ? 2 : rowCount;
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final float scale = config.scalePercent / (float) PERCENT;
 
-        TextList texts = texts(coreSettings, log, preview, shownRows);
-        int widest = this.measure(texts, font);
-        int scaledWidth = scaledWidth(widest, scale);
-        int shiftDown = 0;
-        if (HudSpace.isAnchoredToTop(coreSettings.elementAnchor)) {
-            HudSpace.collectObstacles(coreSettings, this.neighbours);
-            VanillaHud.collectDrawn(this.neighbours);
-            final int backdropPadding = elementPadding * 2;
-            final int left = HudRenderer.getPosX(coreSettings, scaledWidth) - backdropPadding;
-            final int right = left + scaledWidth + backdropPadding * 2;
-            final int contentTop = HudRenderer.getPosY(coreSettings, 0);
-            final int top = contentTop - backdropPadding;
-            final int freeTop =
-                    HudSpace.firstFreeTop(
-                            left,
-                            right,
-                            top,
-                            backdropPadding + scaledHeight(1, elementPadding, scale),
-                            this.neighbours);
-            shiftDown = freeTop - top;
-            final int room =
-                    HudSpace.freeBottom(
-                                    left,
-                                    right,
-                                    freeTop,
-                                    HudRenderer.getScaledHeight(),
-                                    this.neighbours)
-                            - contentTop
-                            - shiftDown;
-            while (shownRows > 0 && scaledHeight(shownRows, elementPadding, scale) > room) {
-                shownRows--;
-            }
-            if (shownRows == 0) {
-                this.renderNothing(drawContext);
-                return;
-            }
-            if (shownRows < texts.size()) {
-                texts = texts(coreSettings, log, preview, shownRows);
-                widest = this.measure(texts, font);
-                scaledWidth = scaledWidth(widest, scale);
-            }
-        }
-
-        final CustomHudLayout.Origin origin =
+        final TextList texts = texts(coreSettings, log, preview, rows);
+        final int ownWidth = this.measure(texts, font);
+        final CustomHudLayout.Content content =
                 CustomHudLayout.place(
                         drawContext,
                         coreSettings,
-                        scaledWidth,
-                        scaledHeight(shownRows, elementPadding, scale),
-                        shiftDown);
+                        scaledWidth(ownWidth, scale),
+                        scaledHeight(rows, elementPadding, scale));
+        final int shownRows = rowsWithin(content.height(), elementPadding, scale);
+        final int widest = Math.max(ownWidth, (int) (content.width() / scale) - TEXT_OFFSET);
         final float tick =
                 ModTickEvents.getTicks() + renderTickCounter.getGameTimeDeltaPartialTick(false);
         final int textColour = HudRendererLib.getTextColour(coreSettings);
 
         drawContext.pose().pushMatrix();
-        drawContext.pose().translate(origin.x(), origin.y());
+        drawContext.pose().translate(content.x(), content.y());
         drawContext.pose().scale(scale, scale);
         for (int i = 0; i < shownRows; i++) {
             final ItemChangeLog.Row<Item> row = row(log, preview, i);
@@ -166,7 +119,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             final int rowY = i * (ICON_SIZE + elementPadding);
 
             final int textX =
-                    HudRenderer.alignContentX(coreSettings, TEXT_OFFSET, widest, this.textWidths[i]);
+                    HudRenderer.alignContentX(
+                            coreSettings, TEXT_OFFSET, widest, this.textWidths[i]);
 
             FadedItems.draw(
                     drawContext,
@@ -192,8 +146,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         text.getVisualOrderText()
                 .accept(
                         (_, style, character) -> {
-                            if (character < NARROWEST_SPACE
-                                    || character > WIDEST_SPACE) {
+                            if (character < NARROWEST_SPACE || character > WIDEST_SPACE) {
                                 return false;
                             }
                             width[0] +=
@@ -201,14 +154,6 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                             return true;
                         });
         return width[0];
-    }
-
-    private void renderNothing(final GuiGraphicsExtractor drawContext) {
-        HudRenderer.renderElement(
-                Minecraft.getInstance().font,
-                drawContext,
-                NO_LINES,
-                this.getElementConfig().coreSettings);
     }
 
     private int measure(final TextList texts, final Font font) {
@@ -226,6 +171,10 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
     private static int scaledHeight(final int rows, final int elementPadding, final float scale) {
         return (int) Math.ceil((ICON_SIZE * rows + elementPadding * (rows - 1)) * scale);
+    }
+
+    private static int rowsWithin(final int height, final int elementPadding, final float scale) {
+        return (int) ((height / scale + elementPadding) / (ICON_SIZE + elementPadding));
     }
 
     private static ItemChangeLog.Row<Item> row(
@@ -254,14 +203,49 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
                     .text("x")
                     .style(Style.EMPTY)
                     .text(" ")
-                    .text(row.item().getDefaultInstance().getHoverName());
+                    .text(name(coreSettings, row));
         }
-        return lines.build();
+        return lines.build(0);
+    }
+
+    private int boxHeight(final int rows) {
+        final ItemLogHudConfig config = this.getElementConfig();
+        final int padding = HudRendererLib.getPadding(config.coreSettings);
+        return scaledHeight(rows, padding, config.scalePercent / (float) PERCENT)
+                + HudRenderer.boxPadding(config.coreSettings) * 2;
+    }
+
+    /** Cut so that the log takes at most a quarter of the screen. */
+    private static Component name(
+            final CoreSettings coreSettings, final ItemChangeLog.Row<Item> row) {
+        final Font font = Minecraft.getInstance().font;
+        final int room =
+                HudSpace.sideWidth(coreSettings)
+                        - TEXT_OFFSET
+                        - font.width(formatDelta(row.delta()) + "x ");
+        return Component.literal(
+                HudSpace.cut(row.item().getDefaultInstance().getHoverName().getString(), room));
     }
 
     @Override
-    public boolean placesItself() {
-        return HudSpace.isAnchoredToTop(this.getElementConfig().coreSettings.elementAnchor);
+    public int leastHeight(final int fullHeight) {
+        return Math.min(fullHeight, this.boxHeight(1));
+    }
+
+    @Override
+    public int heightWithin(final int fullHeight, final int maxHeight) {
+        final ItemLogHudConfig config = this.getElementConfig();
+        final int padding = HudRendererLib.getPadding(config.coreSettings);
+        return this.boxHeight(
+                rowsWithin(
+                        maxHeight - HudRenderer.boxPadding(config.coreSettings) * 2,
+                        padding,
+                        config.scalePercent / (float) PERCENT));
+    }
+
+    @Override
+    public int leaveOutOrder() {
+        return 1;
     }
 
     @Override

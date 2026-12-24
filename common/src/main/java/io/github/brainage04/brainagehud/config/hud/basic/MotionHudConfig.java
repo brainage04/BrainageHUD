@@ -4,6 +4,7 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -13,12 +14,13 @@ public class MotionHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Motion HUD",
-                    false,
-                    ConfigDefaults.MOTION_HUD_DEFAULT_X,
-                    ConfigDefaults.MOTION_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_RIGHT,
-                    EnumNumberSpacingOverride.SPACES);
+                            ConfigDefaults.MOTION_HUD,
+                            false,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT,
+                            EnumNumberSpacingOverride.SPACES)
+                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)

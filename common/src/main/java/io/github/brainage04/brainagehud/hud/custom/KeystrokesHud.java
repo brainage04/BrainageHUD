@@ -8,7 +8,6 @@ import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
-import io.github.brainage04.hudrendererlib.config.overrides.core.EnumTextStyleOverride;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -256,7 +255,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
             }
             gap = " ";
         }
-        return lines.build().getFirst();
+        return lines.build(0).getFirst();
     }
 
     private static float advanceTransition(
@@ -279,15 +278,17 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final Minecraft minecraft = Minecraft.getInstance();
         final List<KeyStrokesItem> keystrokesList = getKeyStrokesItems(settings);
         if (keystrokesList.isEmpty()) {
+            HudRenderer.hide(settings.coreSettings);
             return;
         }
         final int elementWidth = keystrokesList.getLast().x + keystrokesList.getLast().width;
         final int elementHeight = keystrokesList.getLast().y + keystrokesList.getLast().height;
-        final CustomHudLayout.Origin origin =
+        final CustomHudLayout.Content content =
                 placeWithSharedPadding(
                         drawContext, settings.coreSettings, elementWidth, elementHeight);
-        final int posX = origin.x();
-        final int posY = origin.y();
+        // the keys keep their size in a wider stack
+        final int posX = content.x() + (content.width() - elementWidth) / 2;
+        final int posY = content.y();
 
         final long frame = ++this.renderFrame;
         final long nowNanos = System.nanoTime();
@@ -361,7 +362,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     }
 
     /** The element's own padding is the space between the keys, not the one around them. */
-    private static CustomHudLayout.Origin placeWithSharedPadding(
+    private static CustomHudLayout.Content placeWithSharedPadding(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,
@@ -369,19 +370,13 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final boolean hasOwnPadding = settings.elementOverrides.padding.enabled;
         settings.elementOverrides.padding.enabled = false;
         try {
-            // each key has its own backdrop, so only the element's own setting adds one around them
-            return CustomHudLayout.place(
-                    drawContext,
-                    settings,
-                    width,
-                    height,
-                    0,
-                    settings.elementOverrides.textStyle == EnumTextStyleOverride.BACKDROP);
+            return CustomHudLayout.place(drawContext, settings, width, height);
         } finally {
             settings.elementOverrides.padding.enabled = hasOwnPadding;
         }
     }
 
+    /** The keys and the date stay level when the game's own HUD moves them. */
     @Override
     public boolean movesAsRow() {
         return true;

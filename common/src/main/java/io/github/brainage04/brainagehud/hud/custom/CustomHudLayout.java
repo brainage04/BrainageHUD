@@ -7,51 +7,25 @@ import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class CustomHudLayout {
-    record Origin(int x, int y) {}
+    /** The part of the box inside its padding. In a stack it can be wider than the content. */
+    record Content(int x, int y, int width, int height) {}
 
     private CustomHudLayout() {}
 
-    static Origin place(
+    static Content place(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings coreSettings,
             final int contentWidth,
             final int contentHeight) {
-        return place(drawContext, coreSettings, contentWidth, contentHeight, 0);
-    }
-
-    static Origin place(
-            final GuiGraphicsExtractor drawContext,
-            final CoreSettings coreSettings,
-            final int contentWidth,
-            final int contentHeight,
-            final int shiftDown) {
-        return place(drawContext, coreSettings, contentWidth, contentHeight, shiftDown, true);
-    }
-
-    static Origin place(
-            final GuiGraphicsExtractor drawContext,
-            final CoreSettings coreSettings,
-            final int contentWidth,
-            final int contentHeight,
-            final int shiftDown,
-            final boolean hasBackdrop) {
-        final int elementPadding = HudRendererLib.getPadding(coreSettings);
-        final int posX = HudRenderer.getPosX(coreSettings, contentWidth);
-        int posY = HudRenderer.getPosY(coreSettings, contentHeight) + shiftDown;
-        switch (coreSettings.elementAnchor) {
-            case BOTTOM_LEFT, BOTTOM, BOTTOM_RIGHT -> posY -= elementPadding * 2;
-            case LEFT, CENTER, RIGHT -> posY -= elementPadding;
-        }
-
-        final ElementCorners corners =
-                HudRenderer.getCornersWithPadding(
-                        posX, posY, posX + contentWidth, posY + contentHeight, coreSettings);
-        corners.bottom += elementPadding * 2;
-        HudRenderer.setElementBounds(coreSettings, corners);
-        if (hasBackdrop) {
-            HudRenderer.renderBackdrop(drawContext, corners, coreSettings);
-        }
-
-        return new Origin(posX, posY);
+        final int padding = HudRendererLib.getPadding(coreSettings) * 2;
+        final ElementCorners box =
+                HudRenderer.place(
+                        coreSettings, contentWidth + padding * 2, contentHeight + padding * 2);
+        HudRenderer.renderBackdrop(drawContext, box, coreSettings);
+        return new Content(
+                box.left + padding,
+                box.top + padding,
+                box.right - box.left - padding * 2,
+                box.bottom - box.top - padding * 2);
     }
 }

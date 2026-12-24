@@ -62,16 +62,18 @@ Every HUD element has the same Core Settings:
 - **Element Anchor**
 - **Element Name**
 
+Elements can be linked in the HUD element editor. By default, Performance, Network and Status Effect hang below Position, and Motion, Entity, Food and Projectile below Keystrokes. Enchant Info is beside Position, Date/Time beside Keystrokes with the Item Log below it, and Fishing is below Reach. A linked element follows the one it hangs on, so its X Coordinate, Y Coordinate and Element Anchor only count once it is unlinked. A list that has too little room gets shorter and says how many lines are left out.
+
 Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
 - **Text Colour**
-- **Text Style**: what keeps text readable on a bright background: the game's shadow (Shadow), the outline of a glowing sign (Outline), or a box behind the element (Backdrop). The global default is Backdrop. In the Keystrokes HUD the global Backdrop is the box of each key, and only its own Backdrop adds one around all keys
+- **Text Style**: what keeps text readable on a bright background: the game's shadow (Shadow), the outline of a glowing sign (Outline), or a box behind the element (Backdrop). The global default is Backdrop.
 - **Backdrop Opacity**: how dark the box of the Backdrop style is
 - **Padding**
 - **Max Width**
-- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs, and Global for the others
+- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Performance, Network, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs, and Global for the others
 - **Lines**: for each kind of line, whether its name is shown and how many spaces are behind the name. By default X, Y and Z have one space, and direction, rotation and light show no name
-- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs), and for the others the side of the screen that the element is on
+- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Performance, Network, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs), and for the others the side of the screen that the element is on
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 

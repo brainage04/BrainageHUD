@@ -42,6 +42,7 @@ public class DateTimeHud implements IBasicCoreHudElement<DateTimeHudConfig> {
         return lines;
     }
 
+    /** The keys and the date stay level when the game's own HUD moves them. */
     @Override
     public boolean movesAsRow() {
         return true;

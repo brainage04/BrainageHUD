@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -11,11 +12,12 @@ public class StatusEffectHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Status Effect HUD",
-                    true,
-                    ConfigDefaults.STATUS_EFFECT_HUD_DEFAULT_X,
-                    ConfigDefaults.STATUS_EFFECT_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                            ConfigDefaults.STATUS_EFFECT_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT)
+                    .linkedTo(ConfigDefaults.NETWORK_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip public boolean showDurations = true;
     @ConfigEntry.Gui.Tooltip public boolean showIcons = true;

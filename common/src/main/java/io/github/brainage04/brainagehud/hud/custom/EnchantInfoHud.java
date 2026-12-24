@@ -2,7 +2,6 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
-import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.enchant_info.EnchantInfoHudConfig;
 import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import io.github.brainage04.brainagehud.util.HudSpace;
@@ -19,10 +18,8 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -87,6 +84,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final HolderLookup.RegistryLookup<Enchantment> registry =
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         final ItemStack stack = player.getMainHandItem();
+        if (!stack.isEnchantable() && !stack.isEnchanted()) {
+            return NO_LINES;
+        }
         final EnchantInfoHudConfig config = this.getElementConfig();
         final int configFlags = configFlags(config);
         final List<String> blacklist = getConfig().enchantInfoConfig.blacklistedEnchantmentIds;
@@ -102,20 +102,22 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final Font font = minecraft.font;
         final int configuredMaxWidth = HudRendererLib.getMaxWidth(coreSettings);
         final int padding = HudRendererLib.getPadding(coreSettings);
-        final int lineHeight = font.lineHeight;
-        final int screenWidth = HudRenderer.getScaledWidth();
-
+        ElementCorners box = HudSpace.corners(coreSettings);
+        if (box == null || box.right <= box.left) {
+            // the place of the element is not known before it has one
+            box =
+                    HudRenderer.place(
+                            coreSettings,
+                            HudSpace.MIN_TEXT_WIDTH + HudRenderer.boxPadding(coreSettings) * 2,
+                            HudSpace.boxHeight(coreSettings, 1));
+        }
+        final ElementCorners place = box;
         HudSpace.collectNeighbours(coreSettings, this.neighbours);
-        final int firstRoom = this.panelRoom(coreSettings, padding, lineHeight, 1, screenWidth);
+        final int firstRoom = this.panelRoom(coreSettings, place, 1);
         final int settledRoom =
                 this.cachedLineCount <= 1
                         ? firstRoom
-                        : this.panelRoom(
-                                coreSettings,
-                                padding,
-                                lineHeight,
-                                this.cachedLineCount,
-                                screenWidth);
+                        : this.panelRoom(coreSettings, place, this.cachedLineCount);
 
         if (this.needsCompactRebuild(
                 registry,
@@ -133,9 +135,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     blacklist,
                     configuredMaxWidth,
                     firstRoom,
-                    lineCount ->
-                            this.panelRoom(
-                                    coreSettings, padding, lineHeight, lineCount, screenWidth),
+                    lineCount -> this.panelRoom(coreSettings, place, lineCount),
                     font::width);
         }
 
@@ -304,14 +304,25 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         return compactMode && neighbourRoom < HudSpace.MIN_TEXT_WIDTH;
     }
 
+    /** The width between the neighbours for text that starts where the element is now. */
     private int panelRoom(
-            final CoreSettings coreSettings,
-            final int padding,
-            final int lineHeight,
-            final int lineCount,
-            final int screenWidth) {
-        return HudSpace.panelWidth(
-                coreSettings, padding, lineHeight, lineCount, screenWidth, 0, this.neighbours);
+            final CoreSettings coreSettings, final ElementCorners place, final int lineCount) {
+        final int screenWidth = HudRenderer.getScaledWidth();
+        final int padding = HudRendererLib.getPadding(coreSettings);
+        final int height = HudSpace.boxHeight(coreSettings, lineCount);
+        final EnumElementAnchor anchor = coreSettings.drawnAnchor();
+        final int x =
+                anchor.isRight()
+                        ? place.right - screenWidth
+                        : anchor.isLeft()
+                                ? place.left
+                                : (place.left + place.right - screenWidth) / 2;
+        final int top =
+                anchor.isBottom()
+                        ? place.bottom - height
+                        : anchor.isTop() ? place.top : (place.top + place.bottom - height) / 2;
+        return HudSpace.availableWidth(
+                anchor, x, padding, screenWidth, top, top + height, this.neighbours);
     }
 
     private static int configFlags(final EnchantInfoHudConfig config) {
@@ -728,40 +739,6 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         : ChatFormatting.GRAY;
 
         return enchantmentHolder.value().description().copy().withStyle(colour);
-    }
-
-    @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        final CoreSettings settings = this.getElementConfig().coreSettings;
-        final int shift = besidePosition(settings);
-        settings.x += shift;
-        try {
-            HudRenderer.render(graphics, deltaTracker, this);
-        } finally {
-            settings.x -= shift;
-        }
-    }
-
-    /** At its default place, how far the element moves to the right of a wide Position HUD. */
-    private static int besidePosition(final CoreSettings settings) {
-        final CoreSettings position = getConfig().positionHudConfig.coreSettings;
-        final ElementCorners corners = HudSpace.corners(position);
-        if (settings.x != ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_X
-                || settings.y != ConfigDefaults.ENCHANT_INFO_HUD_DEFAULT_Y
-                || settings.elementAnchor != EnumElementAnchor.TOP_LEFT
-                || !position.enabled
-                || position.elementAnchor != EnumElementAnchor.TOP_LEFT
-                || corners == null
-                || corners.left - position.shiftX > settings.x) {
-            return 0;
-        }
-        return Math.max(
-                0,
-                corners.right
-                        - position.shiftX
-                        + ConfigDefaults.POSITION_HUD_DEFAULT_X
-                        - settings.x);
     }
 
     @Override

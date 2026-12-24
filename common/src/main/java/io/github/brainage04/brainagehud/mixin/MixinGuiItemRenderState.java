@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(GuiItemRenderState.class)
 abstract class MixinGuiItemRenderState implements IFadedItem {
-    @Unique private int brainagehud$alpha = 0xFF;
+    @Unique private int brainagehud$alpha = IFadedItem.OPAQUE;
 
     @Override
     public void brainagehud$setAlpha(final int alpha) {

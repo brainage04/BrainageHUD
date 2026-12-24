@@ -95,6 +95,16 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
     }
 
     @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
+    public int leaveOutOrder() {
+        return 2;
+    }
+
+    @Override
     public PerformanceHudConfig getElementConfig() {
         return getConfig().performanceHudConfig;
     }

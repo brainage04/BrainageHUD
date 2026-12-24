@@ -3,7 +3,9 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -11,11 +13,13 @@ public class PerformanceHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Performance HUD",
-                    true,
-                    ConfigDefaults.PERFORMANCE_HUD_DEFAULT_X,
-                    ConfigDefaults.PERFORMANCE_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                            ConfigDefaults.PERFORMANCE_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT,
+                            EnumNumberSpacingOverride.SPACES)
+                    .linkedTo(ConfigDefaults.POSITION_HUD, EnumLinkSide.BELOW);
 
     public boolean showFps = true;
     public boolean showRamUsage = false;

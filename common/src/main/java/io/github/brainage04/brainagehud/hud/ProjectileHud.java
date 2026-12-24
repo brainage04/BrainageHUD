@@ -15,12 +15,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class ProjectileHud implements IStackedHudElement<ProjectileHudConfig> {
-    @Override
-    public HudStack.EnumMember member() {
-        return HudStack.EnumMember.PROJECTILES;
-    }
-
+public class ProjectileHud implements IListHudElement<ProjectileHudConfig> {
     @Override
     public NumberLines allLines() {
         final LocalPlayer player = Minecraft.getInstance().player;

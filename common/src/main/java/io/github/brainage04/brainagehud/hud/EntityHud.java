@@ -12,7 +12,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
-public class EntityHud implements IStackedHudElement<EntityHudConfig> {
+public class EntityHud implements IListHudElement<EntityHudConfig> {
+    /** It is the first of its stack to go. */
+    private static final int LEAVE_OUT_ORDER = 3;
+
     enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
@@ -39,8 +42,8 @@ public class EntityHud implements IStackedHudElement<EntityHudConfig> {
     }
 
     @Override
-    public HudStack.EnumMember member() {
-        return HudStack.EnumMember.ENTITIES;
+    public int leaveOutOrder() {
+        return LEAVE_OUT_ORDER;
     }
 
     @Override

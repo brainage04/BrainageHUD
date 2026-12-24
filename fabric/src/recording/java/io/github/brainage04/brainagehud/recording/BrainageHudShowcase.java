@@ -22,6 +22,7 @@ import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
 import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
@@ -1094,12 +1095,13 @@ public final class BrainageHudShowcase {
         this.stage(
                 "editor",
                 "HUD element editor",
-                "Numpad Plus: drag or use the arrow keys",
+                "Numpad Plus: drag a stack, or use the arrow keys",
                 () -> {
                     this.context.getInput().pressKey(ModKeys.OPEN_ELEMENT_EDITOR);
                     this.context.waitForScreen(HudElementEditor.class);
                     this.settleCursor();
-                    final Vec2 centre = this.positionHudCentre();
+                    final Vec2 centre =
+                            this.centre(ConfigUtils.getConfig().positionHudConfig.coreSettings);
                     this.mouse.drag(centre, new Vec2(centre.x + 90.0F, centre.y + 110.0F));
                     for (int nudge = 0; nudge < 3; nudge++) {
                         this.click(InputConstants.KEY_DOWN);
@@ -1107,6 +1109,26 @@ public final class BrainageHudShowcase {
                     this.rest(6);
                     this.mouse.pointAtButton("Help");
                     this.rest(30);
+                    this.mouse.clickButton("Save & Close");
+                });
+        this.stage(
+                "editor.link",
+                "HUD element editor",
+                "Drag an element out of its stack, or drop it beside another to link it",
+                () -> {
+                    this.context.getInput().pressKey(ModKeys.OPEN_ELEMENT_EDITOR);
+                    this.context.waitForScreen(HudElementEditor.class);
+                    this.settleCursor();
+                    final CoreSettings network =
+                            ConfigUtils.getConfig().networkHudConfig.coreSettings;
+                    final Vec2 linked = this.centre(network);
+                    final Vec2 apart = new Vec2(linked.x + 200.0F, linked.y + 40.0F);
+                    this.mouse.drag(linked, apart);
+                    this.requireLink(network, false);
+                    this.rest(16);
+                    this.mouse.drag(apart, linked);
+                    this.requireLink(network, true);
+                    this.rest(16);
                     this.mouse.clickButton("Save & Close");
                 });
     }
@@ -1635,16 +1657,25 @@ public final class BrainageHudShowcase {
                 });
     }
 
-    private Vec2 positionHudCentre() {
+    private Vec2 centre(final CoreSettings settings) {
         return this.context.computeOnClient(
                 client -> {
-                    final int id = ConfigUtils.getConfig().positionHudConfig.coreSettings.elementId;
                     final ElementCorners corners =
-                            HudElementEditor.CORE_SETTINGS_ELEMENTS.get(id).corners;
+                            HudElementEditor.CORE_SETTINGS_ELEMENTS.get(settings.elementId).corners;
                     return new Vec2(
                             (corners.left + corners.right) / 2.0F,
                             (corners.top + corners.bottom) / 2.0F);
                 });
+    }
+
+    private void requireLink(final CoreSettings settings, final boolean isLinked) {
+        final EnumLinkSide side = this.context.computeOnClient(client -> settings.link.side);
+        if (side != EnumLinkSide.NONE != isLinked) {
+            throw new AssertionError(
+                    "%s must be %s, but its link is %s"
+                            .formatted(
+                                    settings.elementName, isLinked ? "linked" : "apart", side));
+        }
     }
 
     private void expect(final IBasicCoreHudElement<?> element, final String text) {
