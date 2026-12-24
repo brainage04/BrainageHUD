@@ -213,7 +213,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
     private int boxHeight(final int rows) {
         final ItemLogHudConfig config = this.getElementConfig();
         final int padding = HudRendererLib.getPadding(config.coreSettings);
-        return scaledHeight(rows, padding, config.scalePercent / (float) PERCENT) + padding * 4;
+        return scaledHeight(rows, padding, config.scalePercent / (float) PERCENT)
+                + HudRenderer.boxPadding(config.coreSettings) * 2;
     }
 
     /** Cut so that the log takes at most a quarter of the screen. */
@@ -239,7 +240,9 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         final int padding = HudRendererLib.getPadding(config.coreSettings);
         return this.boxHeight(
                 rowsWithin(
-                        maxHeight - padding * 4, padding, config.scalePercent / (float) PERCENT));
+                        maxHeight - HudRenderer.boxPadding(config.coreSettings) * 2,
+                        padding,
+                        config.scalePercent / (float) PERCENT));
     }
 
     @Override

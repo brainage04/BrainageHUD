@@ -108,7 +108,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             box =
                     HudRenderer.place(
                             coreSettings,
-                            HudSpace.MIN_TEXT_WIDTH + padding * 4,
+                            HudSpace.MIN_TEXT_WIDTH + HudRenderer.boxPadding(coreSettings) * 2,
                             HudSpace.boxHeight(coreSettings, 1));
         }
         final ElementCorners place = box;

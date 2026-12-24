@@ -32,6 +32,9 @@ public final class HudSpace {
 
     static final int MAX_FIT_PASSES = 8;
 
+    /** An element at the side of the screen takes one part of this many. */
+    private static final int SIDE_SHARE = 4;
+
     private static final String ELLIPSIS = "\u2026";
 
     private HudSpace() {}
@@ -185,13 +188,14 @@ public final class HudSpace {
     /** The most lines that a box of this height has room for. */
     public static int linesWithin(final CoreSettings coreSettings, final int boxHeight) {
         final int padding = HudRendererLib.getPadding(coreSettings);
-        return (boxHeight - padding * 3)
+        return (boxHeight - HudRenderer.boxPadding(coreSettings) - padding)
                 / (Minecraft.getInstance().font.lineHeight + padding);
     }
 
     /** The widest text of an element at the side of the screen, which is a quarter of it. */
     public static int sideWidth(final CoreSettings coreSettings) {
-        return HudRenderer.getScaledWidth() / 4 - HudRendererLib.getPadding(coreSettings) * 4;
+        return HudRenderer.getScaledWidth() / SIDE_SHARE
+                - HudRenderer.boxPadding(coreSettings) * 2;
     }
 
     /** The name of a counted item, cut so that its list takes at most a quarter of the screen. */

@@ -14,6 +14,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Style;
 
 public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
+    /** It is the first of its stack to go. */
+    private static final int LEAVE_OUT_ORDER = 3;
+
     private static final long EXCELLENT_PING_LIMIT_MILLIS = 50L;
     private static final long GOOD_PING_LIMIT_MILLIS = 100L;
     private static final long MODERATE_PING_LIMIT_MILLIS = 200L;
@@ -107,7 +110,7 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
 
     @Override
     public int leaveOutOrder() {
-        return 3;
+        return LEAVE_OUT_ORDER;
     }
 
     @Override

@@ -148,7 +148,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
             HudRenderer.hide(settings);
             return;
         }
-        final int padding = HudRendererLib.getPadding(settings) * 4;
+        final int padding = HudRenderer.boxPadding(settings) * 2;
         final ElementCorners box =
                 HudRenderer.place(
                         settings,

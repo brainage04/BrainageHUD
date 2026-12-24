@@ -13,6 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
 public class EntityHud implements IListHudElement<EntityHudConfig> {
+    /** It is the first of its stack to go. */
+    private static final int LEAVE_OUT_ORDER = 3;
+
     enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
@@ -40,7 +43,7 @@ public class EntityHud implements IListHudElement<EntityHudConfig> {
 
     @Override
     public int leaveOutOrder() {
-        return 3;
+        return LEAVE_OUT_ORDER;
     }
 
     @Override

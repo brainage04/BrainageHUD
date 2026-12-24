@@ -233,12 +233,12 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final int width,
             final int height,
             final int gap) {
-        final int boxWidth = width + HudRendererLib.getPadding(settings) * 4;
+        final int boxWidth = width + HudRenderer.boxPadding(settings) * 2;
         settings.offsetX =
                 isBesideHotbar(settings)
                         ? afterHotbar()
                                 + gap
-                                - HudRendererLib.getPadding(settings) * 2
+                                - HudRenderer.boxPadding(settings)
                                 - settings.elementAnchor.offsetX(
                                         HudRenderer.getScaledWidth() - boxWidth)
                         : 0;
