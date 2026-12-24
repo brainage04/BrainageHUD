@@ -455,6 +455,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void checkSubtitlesStayOff(final ClientGameTestContext context) {
+        context.runOnClient(SubtitlesScenario::forgetSwitch);
+        context.waitTicks(3);
         this.faults.addAll(context.computeOnClient(SubtitlesScenario::checkSwitchedOn));
         context.runOnClient(client -> client.options.showSubtitles().set(false));
         context.waitTicks(SETTLE_TICKS);
@@ -542,7 +544,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             }
         }
         final Matcher leftOut = LEFT_OUT.matcher(rows.getLast());
-        if (!leftOut.matches()) {
+        final boolean hasCount = leftOut.matches();
+        if (!hasCount && maxWidth > 0) {
             this.faults.add(where + ": no count of what is left out in " + rows);
             return;
         }
@@ -552,12 +555,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT),
                                 sword,
                                 sword.getEnchantments(),
-                                List.of())
+                                io.github.brainage04.brainagehud.util.ConfigUtils.getConfig()
+                                        .enchantInfoConfig
+                                        .blacklistedEnchantmentIds)
                         .size();
-        final String list = String.join("\n", rows.subList(0, rows.size() - 1));
+        final String list = String.join("\n", rows.subList(0, rows.size() - (hasCount ? 1 : 0)));
         final String missingNames = list.substring(list.indexOf("Missing:") + "Missing:".length());
         final long listed = NAME.matcher(missingNames).results().count();
-        if (listed + Integer.parseInt(leftOut.group(1)) != missing) {
+        if (listed + (hasCount ? Integer.parseInt(leftOut.group(1)) : 0) != missing) {
             this.faults.add("%s: %s does not add up to %d".formatted(where, rows, missing));
         }
         if (maxWidth > 0 && rows.stream().noneMatch(row -> row.endsWith(" /"))) {

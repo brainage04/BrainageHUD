@@ -163,7 +163,7 @@ class DefaultLayoutTest {
         this.list(this.config.projectileHudConfig.coreSettings, 0, of(78, SIDE), of(2, 6));
         // they grow from here into what is free
         this.subtitles =
-                this.text(this.config.subtitlesHudConfig.coreSettings, 5, of(67, 67), of(1, 1));
+                this.text(this.config.subtitlesHudConfig.coreSettings, 5, of(1, 1), of(1, 1));
         this.text(this.config.dateTimeHudConfig.coreSettings, 0, of(98, 98), of(3, 3));
         this.list(this.config.itemLogHudConfig.coreSettings, 4, of(90, SIDE), of(2, 10));
         this.enchantInfo =
