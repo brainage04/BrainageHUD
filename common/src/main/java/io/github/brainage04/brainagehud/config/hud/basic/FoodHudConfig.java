@@ -13,12 +13,12 @@ public class FoodHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.FOOD_HUD,
-                    true,
-                    ConfigDefaults.RIGHT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_RIGHT,
-                    EnumNumberSpacingOverride.SPACES)
+                            ConfigDefaults.FOOD_HUD,
+                            true,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT,
+                            EnumNumberSpacingOverride.SPACES)
                     .linkedTo(ConfigDefaults.ENTITY_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip public boolean showSlotCounts = false;

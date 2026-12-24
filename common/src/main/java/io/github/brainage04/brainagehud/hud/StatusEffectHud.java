@@ -156,11 +156,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
                         HudSpace.boxHeight(settings, lines.size()));
         HudSpace.shorten(lines, HudSpace.linesWithin(settings, box.bottom - box.top));
         HudRenderer.drawLines(
-                renderer,
-                drawContext,
-                lines.build(box.right - box.left - padding),
-                box,
-                settings);
+                renderer, drawContext, lines.build(box.right - box.left - padding), box, settings);
     }
 
     /** Enough for the first icon, which is raised above its text. */

@@ -12,11 +12,11 @@ public class StatusEffectHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.STATUS_EFFECT_HUD,
-                    true,
-                    ConfigDefaults.LEFT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_LEFT)
+                            ConfigDefaults.STATUS_EFFECT_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT)
                     .linkedTo(ConfigDefaults.NETWORK_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip public boolean showDurations = true;

@@ -12,11 +12,11 @@ public class DateTimeHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.DATE_TIME_HUD,
-                    true,
-                    ConfigDefaults.RIGHT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_RIGHT)
+                            ConfigDefaults.DATE_TIME_HUD,
+                            true,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT)
                     .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.LEFT);
 
     @ConfigEntry.Gui.Tooltip public boolean showDate = true;

@@ -71,10 +71,7 @@ public final class HudSpace {
                             final ElementCorners corners = neighbours.get(i);
                             if (overlapsBand(corners, bandTop, bandBottom)
                                     && corners.left < backdropRight) {
-                                textLeft =
-                                        Math.max(
-                                                textLeft,
-                                                corners.right + backdropPadding);
+                                textLeft = Math.max(textLeft, corners.right + backdropPadding);
                             }
                         }
                         yield textRight - textLeft;
@@ -90,16 +87,12 @@ public final class HudSpace {
                             if (corners.left >= centre) {
                                 halfWidth =
                                         Math.min(
-                                                halfWidth,
-                                                corners.left - backdropPadding
-                                                        - centre);
+                                                halfWidth, corners.left - backdropPadding - centre);
                             } else if (corners.right <= centre) {
                                 halfWidth =
                                         Math.min(
                                                 halfWidth,
-                                                centre
-                                                        - corners.right
-                                                        - backdropPadding);
+                                                centre - corners.right - backdropPadding);
                             } else {
                                 halfWidth = 0;
                             }
@@ -112,10 +105,7 @@ public final class HudSpace {
                         for (int i = 0; i < neighbourCount; i++) {
                             final ElementCorners corners = neighbours.get(i);
                             if (overlapsBand(corners, bandTop, bandBottom) && corners.right > x) {
-                                textRight =
-                                        Math.min(
-                                                textRight,
-                                                corners.left - backdropPadding);
+                                textRight = Math.min(textRight, corners.left - backdropPadding);
                             }
                         }
                         yield textRight - textLeft;
@@ -194,8 +184,7 @@ public final class HudSpace {
 
     /** The widest text of an element at the side of the screen, which is a quarter of it. */
     public static int sideWidth(final CoreSettings coreSettings) {
-        return HudRenderer.getScaledWidth() / SIDE_SHARE
-                - HudRenderer.boxPadding(coreSettings) * 2;
+        return HudRenderer.getScaledWidth() / SIDE_SHARE - HudRenderer.boxPadding(coreSettings) * 2;
     }
 
     /** The name of a counted item, cut so that its list takes at most a quarter of the screen. */
@@ -230,8 +219,7 @@ public final class HudSpace {
 
     /** The height of the box around {@code lineCount} lines. */
     public static int boxHeight(final CoreSettings coreSettings, final int lineCount) {
-        return HudRenderer.textBoxHeight(
-                Minecraft.getInstance().font, lineCount, coreSettings);
+        return HudRenderer.textBoxHeight(Minecraft.getInstance().font, lineCount, coreSettings);
     }
 
     public static Component leftOut(final int count) {

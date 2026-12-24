@@ -136,8 +136,7 @@ class DefaultLayoutTest {
         this.text(this.config.performanceHudConfig.coreSettings, 2, of(50, 126), of(1, 5));
         this.text(this.config.networkHudConfig.coreSettings, 3, of(62, 70), of(2, 2));
         this.list(this.config.statusEffectHudConfig.coreSettings, 1, of(80, SIDE), of(3, 20));
-        this.add(
-                this.config.keystrokesHudConfig.coreSettings, 0, false, of(75, 75), of(121, 121));
+        this.add(this.config.keystrokesHudConfig.coreSettings, 0, false, of(75, 75), of(121, 121));
         this.text(this.config.motionHudConfig.coreSettings, 2, of(118, 190), of(4, 4));
         this.list(this.config.entityHudConfig.coreSettings, 3, of(118, 124), of(7, 7));
         this.list(this.config.foodHudConfig.coreSettings, 1, of(68, SIDE), of(2, 20));

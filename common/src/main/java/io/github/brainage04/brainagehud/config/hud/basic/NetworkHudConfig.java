@@ -14,12 +14,12 @@ public class NetworkHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.NETWORK_HUD,
-                    true,
-                    ConfigDefaults.LEFT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_LEFT,
-                    EnumNumberSpacingOverride.SPACES)
+                            ConfigDefaults.NETWORK_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT,
+                            EnumNumberSpacingOverride.SPACES)
                     .linkedTo(ConfigDefaults.PERFORMANCE_HUD, EnumLinkSide.BELOW);
 
     public boolean showPing = true;

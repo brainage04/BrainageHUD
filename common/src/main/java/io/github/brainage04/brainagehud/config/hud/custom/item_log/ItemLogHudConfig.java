@@ -12,11 +12,11 @@ public class ItemLogHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.ITEM_LOG_HUD,
-                    true,
-                    ConfigDefaults.RIGHT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_RIGHT)
+                            ConfigDefaults.ITEM_LOG_HUD,
+                            true,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT)
                     .linkedTo(ConfigDefaults.DATE_TIME_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip

@@ -70,7 +70,7 @@ class HudSpaceTest {
 
     @Test
     void panelWithNoRoomGetsZeroWidthAndIsBelowTheMinimum() {
-        final int width = leftAnchored(new ElementCorners(160, 5, 200, 21));
+        final int width = leftAnchored(new ElementCorners(156, 5, 200, 21));
 
         assertEquals(0, width);
         assertTrue(width < HudSpace.MIN_TEXT_WIDTH);

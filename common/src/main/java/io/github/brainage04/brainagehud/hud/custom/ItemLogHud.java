@@ -120,7 +120,8 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             final int rowY = i * (ICON_SIZE + elementPadding);
 
             final int textX =
-                    HudRenderer.alignContentX(coreSettings, TEXT_OFFSET, widest, this.textWidths[i]);
+                    HudRenderer.alignContentX(
+                            coreSettings, TEXT_OFFSET, widest, this.textWidths[i]);
 
             FadedItems.draw(
                     drawContext,
@@ -146,8 +147,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         text.getVisualOrderText()
                 .accept(
                         (_, style, character) -> {
-                            if (character < NARROWEST_SPACE
-                                    || character > WIDEST_SPACE) {
+                            if (character < NARROWEST_SPACE || character > WIDEST_SPACE) {
                                 return false;
                             }
                             width[0] +=
@@ -174,8 +174,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
         return (int) Math.ceil((ICON_SIZE * rows + elementPadding * (rows - 1)) * scale);
     }
 
-    private static int rowsWithin(
-            final int height, final int elementPadding, final float scale) {
+    private static int rowsWithin(final int height, final int elementPadding, final float scale) {
         return (int) ((height / scale + elementPadding) / (ICON_SIZE + elementPadding));
     }
 

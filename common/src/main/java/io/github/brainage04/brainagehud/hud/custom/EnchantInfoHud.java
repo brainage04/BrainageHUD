@@ -135,8 +135,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                     blacklist,
                     configuredMaxWidth,
                     firstRoom,
-                    lineCount ->
-                            this.panelRoom(coreSettings, place, lineCount),
+                    lineCount -> this.panelRoom(coreSettings, place, lineCount),
                     font::width);
         }
 
@@ -321,9 +320,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int top =
                 anchor.isBottom()
                         ? place.bottom - height
-                        : anchor.isTop()
-                                ? place.top
-                                : (place.top + place.bottom - height) / 2;
+                        : anchor.isTop() ? place.top : (place.top + place.bottom - height) / 2;
         return HudSpace.availableWidth(
                 anchor, x, padding, screenWidth, top, top + height, this.neighbours);
     }

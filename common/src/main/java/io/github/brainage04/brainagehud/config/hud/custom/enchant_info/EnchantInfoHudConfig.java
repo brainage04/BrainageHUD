@@ -13,11 +13,11 @@ public class EnchantInfoHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.ENCHANT_INFO_HUD,
-                    true,
-                    ConfigDefaults.LEFT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_LEFT)
+                            ConfigDefaults.ENCHANT_INFO_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT)
                     .linkedTo(ConfigDefaults.POSITION_HUD, EnumLinkSide.RIGHT);
 
     public boolean showItemName = true;

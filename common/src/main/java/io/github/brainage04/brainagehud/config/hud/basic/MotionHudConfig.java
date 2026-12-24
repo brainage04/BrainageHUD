@@ -14,12 +14,12 @@ public class MotionHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.MOTION_HUD,
-                    false,
-                    ConfigDefaults.RIGHT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_RIGHT,
-                    EnumNumberSpacingOverride.SPACES)
+                            ConfigDefaults.MOTION_HUD,
+                            false,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT,
+                            EnumNumberSpacingOverride.SPACES)
                     .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip

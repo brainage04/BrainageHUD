@@ -203,12 +203,10 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 final Drawing drawing = new Drawing(client);
                 element.extractRenderState(drawing, client.getDeltaTracker());
                 texts[style.ordinal()] = drawing.rows.size();
-                if (drawing.shadows
-                        != (style == EnumTextStyle.OUTLINE ? 0 : drawing.rows.size())) {
+                if (drawing.shadows != (style == EnumTextStyle.OUTLINE ? 0 : drawing.rows.size())) {
                     this.faults.add(
                             "%s of %d texts in the %s have a shadow in the style %s"
-                                    .formatted(
-                                            drawing.shadows, drawing.rows.size(), name, style));
+                                    .formatted(drawing.shadows, drawing.rows.size(), name, style));
                 }
             }
             if (texts[EnumTextStyle.OUTLINE.ordinal()]
@@ -484,11 +482,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             this.faults.add(
                     "%s: \"%s\" in %d pixels instead of \"%s\" in %d"
                             .formatted(
-                                    where,
-                                    rows.getLast().words(),
-                                    width,
-                                    expected,
-                                    expectedWidth));
+                                    where, rows.getLast().words(), width, expected, expectedWidth));
         }
         this.biomeRows.add(fits ? "label" : width == this.usualWidth ? "name" : "wide name");
     }

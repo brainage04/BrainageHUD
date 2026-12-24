@@ -30,7 +30,6 @@ public final class ConfigDefaults {
 
     /** Food, Entities and Projectiles are one stack in the bottom right corner at this place. */
 
-
     /** At this place, the Armour Info HUD is on the right of the hotbar. */
     public static final int ARMOUR_INFO_HUD_DEFAULT_X = 0;
 
@@ -45,9 +44,6 @@ public final class ConfigDefaults {
     /** Wraps a long list of enchantments into about three short lines. */
     public static final int ENCHANT_INFO_HUD_DEFAULT_MAX_WIDTH = 140;
 
-
-
-
     public static final int NETWORK_HUD_MIN_PING_TICK_INTERVAL = 1;
     public static final int NETWORK_HUD_MAX_PING_TICK_INTERVAL = 20;
     public static final int NETWORK_HUD_DEFAULT_PING_TICK_INTERVAL = 10;
@@ -58,20 +54,15 @@ public final class ConfigDefaults {
     public static final int NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED = 30;
     public static final int NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
 
-
-
-
     public static final int REACH_HUD_DEFAULT_X = 0;
     public static final int REACH_HUD_DEFAULT_Y = 23;
-
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
     /** At this place, the Enchant Info HUD is on the right of the Position HUD. */
-
-
     public static final int KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY = 0;
+
     public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
     public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 100;
 

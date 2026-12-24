@@ -13,12 +13,12 @@ public class PerformanceHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.PERFORMANCE_HUD,
-                    true,
-                    ConfigDefaults.LEFT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_LEFT,
-                    EnumNumberSpacingOverride.SPACES)
+                            ConfigDefaults.PERFORMANCE_HUD,
+                            true,
+                            ConfigDefaults.LEFT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_LEFT,
+                            EnumNumberSpacingOverride.SPACES)
                     .linkedTo(ConfigDefaults.POSITION_HUD, EnumLinkSide.BELOW);
 
     public boolean showFps = true;

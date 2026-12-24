@@ -12,11 +12,11 @@ public class FishingHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.FISHING_HUD,
-                    true,
-                    ConfigDefaults.REACH_HUD_DEFAULT_X,
-                    ConfigDefaults.REACH_HUD_DEFAULT_Y,
-                    EnumElementAnchor.CENTER)
+                            ConfigDefaults.FISHING_HUD,
+                            true,
+                            ConfigDefaults.REACH_HUD_DEFAULT_X,
+                            ConfigDefaults.REACH_HUD_DEFAULT_Y,
+                            EnumElementAnchor.CENTER)
                     .linkedTo(ConfigDefaults.REACH_HUD, EnumLinkSide.BELOW);
 
     public FishingHudConfig() {

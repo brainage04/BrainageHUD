@@ -13,12 +13,12 @@ public class ProjectileHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    ConfigDefaults.PROJECTILE_HUD,
-                    true,
-                    ConfigDefaults.RIGHT_STACK_X,
-                    ConfigDefaults.STACK_Y,
-                    EnumElementAnchor.TOP_RIGHT,
-                    EnumNumberSpacingOverride.SPACES)
+                            ConfigDefaults.PROJECTILE_HUD,
+                            true,
+                            ConfigDefaults.RIGHT_STACK_X,
+                            ConfigDefaults.STACK_Y,
+                            EnumElementAnchor.TOP_RIGHT,
+                            EnumNumberSpacingOverride.SPACES)
                     .linkedTo(ConfigDefaults.FOOD_HUD, EnumLinkSide.BELOW);
 
     public boolean showArrows = true;
