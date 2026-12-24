@@ -92,8 +92,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         }
         if (entries.size() > 1) {
             // the count of those that a low box leaves out
-            textWidth =
-                    Math.max(textWidth, renderer.width(HudSpace.leftOut(entries.size() - 1)));
+            textWidth = Math.max(textWidth, renderer.width(HudSpace.leftOut(entries.size() - 1)));
         }
         final ElementCorners box =
                 HudRenderer.place(
