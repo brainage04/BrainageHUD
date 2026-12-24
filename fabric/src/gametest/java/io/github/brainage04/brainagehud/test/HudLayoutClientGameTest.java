@@ -811,6 +811,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final List<Box> stack = new ArrayList<>();
         final List<Box> others = new ArrayList<>();
         vanilla.forEach(box -> others.add(box.with(margin)));
+        // HudRendererLib moves nothing to the crosshair with the texts below it, or to the hearts
+        final int middle = HudRenderer.getScaledWidth() / 2;
+        final int height = HudRenderer.getScaledHeight();
+        others.add(new Box("the crosshair", middle - 45, height / 2 - 20, middle + 45, height));
+        others.add(new Box("the hearts", middle - 91, height - 49, middle + 91, height));
         for (var element : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             final ElementCorners corners = corners(settings);

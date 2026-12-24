@@ -214,7 +214,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <summary>Item Log HUD</summary>
 
 - **Fade Seconds**: how long a row stays after the last time its item changed
-- **Max Entries**: the most rows shown at once, where the oldest change makes room for a new one. With a top Element Anchor the list starts below any HUD element in its way and shows only the rows that fit above the next one
+- **Max Entries**: the most rows shown at once, where the oldest change makes room for a new one. Fewer are shown when its stack has too little room
 - **Scale Percent**: scales the whole list, icons and text
 
 </details>
@@ -273,9 +273,9 @@ Dragging and nudging elements in the element editor is explained in [HudRenderer
 
 The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off.
 
-At their default places, the Entity, Food and Projectile HUDs are one stack of equally wide lists in the bottom right corner. A list that doesn't fit says how many lines it leaves out, such as "+2 more". A list that you move leaves the stack. The Armour Info HUD sits on the right of the hotbar until you move it.
+The Armour Info HUD sits on the right of the hotbar until you move it.
 
-With every element on, a GUI up to 360 units high has no room for the Motion HUD, and one up to 270 units high has none for the Entity HUD.
+With every element on, a small GUI has no room for some of them. The Entity and Network HUDs are left out first, then the Motion and Performance HUDs.
 
 Elements move to the nearest free place when the game's status effects, boss bars or scoreboard come too close, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 
