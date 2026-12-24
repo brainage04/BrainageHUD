@@ -61,11 +61,11 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Checks the default HUD layout from the smallest GUI a 16:9 window gives up. A 4:3 window can give
- * 320x240, which has no room for the Date/Time HUD between the Position and Keystrokes HUDs. Each
- * size is checked once with the default elements and once with every element on: nothing covers
- * another element or the hotbar, elements whose numbers change all the time keep still, counts end
- * at the edge of their box, and the HUD editor's own text and buttons stay clear of the elements.
- * Every fault of a run is reported together.
+ * 320x240, which has no room for the lists beside the hotbar. Each size is checked once with the
+ * default elements and once with every element on: nothing covers another element or the hotbar,
+ * elements whose numbers change all the time keep still, counts end at the edge of their box, and
+ * the HUD editor's own text and buttons stay clear of the elements. Every fault of a run is
+ * reported together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
@@ -158,12 +158,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final float LOOK_AT_FEET = 60;
     private static final int BOSSES = 4;
 
-    /** With more of them, a small screen may have no level place for the date beside the keys. */
+    /** With more of them, a small screen may have no place for the date below the keys. */
     private static final int USUAL_BOSSES = 2;
 
     private static final int SCORES = 15;
 
     private static final String ARMOUR = "Armour Info HUD";
+    private static final Set<String> LISTS =
+            Set.of("Projectile HUD", "Food HUD", "Entity HUD", "Motion HUD");
 
     // Hud.java:586 and 609-624 (26.3): the item of slot i, and what the game draws beside the
     // hotbar
@@ -194,14 +196,19 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     "wind_charge",
                     "enchanted_golden_apple");
 
-    /** From this GUI width on, there is room for the chat beside the right stack. */
+    /** From this GUI width on, there is room for the chat beside the lists. */
     private static final int ROOMY_WIDTH = 480;
 
-    /** Up to this GUI height, the right stack has no room for all of its elements. */
+    /** Up to these GUI heights, the right side has no room for all of its elements. */
     private static final int LOW_HEIGHT = 270;
+
+    private static final int LOWEST_HEIGHT = 240;
 
     /** With every element on, smaller screens have no free space for the editor's help. */
     private static final int HELP_FITS_HEIGHT = 360;
+
+    /** With every element on, screens up to this height have none for the item log. */
+    private static final int LOG_FITS_ABOVE = 360;
 
     /** Enough attack clicks within a second for a second digit. */
     private static final int CLICKS = 12;
@@ -477,7 +484,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         for (boolean right : new boolean[] {false, true}) {
             for (boolean bottom : new boolean[] {false, true}) {
                 if (right && bottom) {
-                    // the stack on the right grows down from the top
+                    this.checkLists(where);
                     continue;
                 }
                 final ToIntFunction<Box> side = box -> right ? width - box.right : box.left;
@@ -495,7 +502,21 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The history of the open chat must not cover Toggle Sprint, or the right stack beside it. */
+    /** The lists end one margin above the screen's end, or stand on the armour if they meet. */
+    private void checkLists(final String where) {
+        final Map<String, Box> shown = new LinkedHashMap<>();
+        contents(0).forEach(box -> shown.put(box.name, box));
+        final Box lists = shown.get("Projectile HUD");
+        final Box armour = shown.get(ARMOUR);
+        final int margin = ConfigUtils.getConfig().screenMargin;
+        final int bottom =
+                lists.left < armour.right ? armour.top : HudRenderer.getScaledHeight() - margin;
+        if (lists.right != HudRenderer.getScaledWidth() - margin || lists.bottom != bottom) {
+            this.faults.add("%s: %s must end at %d".formatted(where, lists, bottom));
+        }
+    }
+
+    /** The history of the open chat must not cover Toggle Sprint, or the lists beside it. */
     private void checkChat(final String where) {
         final int height = HudRenderer.getScaledHeight();
         final Box history =
@@ -507,8 +528,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         height - CHAT_BOTTOM);
         for (Box box : contents(1)) {
             final boolean besideChat =
-                    (box.name.equals("Entity HUD") || box.name.equals("Motion HUD"))
-                            && HudRenderer.getScaledWidth() > ROOMY_WIDTH;
+                    LISTS.contains(box.name) && HudRenderer.getScaledWidth() > ROOMY_WIDTH;
             if ((besideChat || box.name.equals("Toggle Sprint HUD")) && box.overlaps(history)) {
                 this.faults.add("%s: %s is under the chat".formatted(where, box));
             }
@@ -756,7 +776,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": the status effects are gone");
                     }
                     final List<Box> vanillaBoxes = vanillaBoxes(client, bosses, hasScoreboard);
-                    this.checkPlacement(where, bosses <= USUAL_BOSSES, vanillaBoxes);
+                    this.checkPlacement(where, bosses <= USUAL_BOSSES);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
@@ -773,12 +793,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /**
-     * The lists stay or are left out in their order, and the keys and the date are level unless the
-     * lower place has no room for the stack of the higher one.
-     */
-    private void checkPlacement(
-            final String where, final boolean isUsual, final List<Box> vanilla) {
+    /** The lists stay or are left out in their order, and the date is right below the keys. */
+    private void checkPlacement(final String where, final boolean isUsual) {
         final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         final CoreSettings entities = config.entityHudConfig.coreSettings;
         final CoreSettings food = config.foodHudConfig.coreSettings;
@@ -793,50 +809,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             if (isUsual && !where.startsWith(EVERY_ELEMENT)) {
                 this.faults.add(where + ": the keys or the date are gone");
             }
-            return;
+        } else if (corners(date).top != corners(keys).bottom) {
+            this.faults.add(where + ": the date does not touch the keys");
         }
-        final int lower = corners(date).top - corners(keys).top;
-        if (lower != 0 && canMoveDown(lower > 0 ? keys : date, Math.abs(lower), vanilla)) {
-            this.faults.add(
-                    "%s: the date is %d lower than the keys, with room beside each other"
-                            .formatted(where, lower));
-        }
-    }
-
-    /** Whether an element and its stack have room this much further down. */
-    private static boolean canMoveDown(
-            final CoreSettings first, final int distance, final List<Box> vanilla) {
-        final int margin = ConfigUtils.getConfig().screenMargin;
-        final List<Box> stack = new ArrayList<>();
-        final List<Box> others = new ArrayList<>();
-        vanilla.forEach(box -> others.add(box.with(margin)));
-        // HudRendererLib moves nothing to the crosshair with the texts below it, or to the hearts
-        final int middle = HudRenderer.getScaledWidth() / 2;
-        final int height = HudRenderer.getScaledHeight();
-        others.add(new Box("the crosshair", middle - 45, height / 2 - 20, middle + 45, height));
-        others.add(new Box("the hearts", middle - 91, height - 49, middle + 91, height));
-        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
-            final CoreSettings settings = element.getElementConfig().getCoreSettings();
-            final ElementCorners corners = corners(settings);
-            if (settings.enabled && isDrawn(settings) && !settings.hasNoRoom) {
-                final boolean isStacked =
-                        settings == first || HudRenderer.areStacked(first, settings);
-                final int down = isStacked ? distance : 0;
-                (isStacked ? stack : others)
-                        .add(
-                                new Box(
-                                        settings.elementName,
-                                        corners.left,
-                                        corners.top + down,
-                                        corners.right,
-                                        corners.bottom + down));
-            }
-        }
-        return stack.stream()
-                .noneMatch(
-                        box ->
-                                box.bottom > HudRenderer.getScaledHeight() - margin
-                                        || others.stream().anyMatch(box::overlaps));
     }
 
     private static boolean isDrawn(final CoreSettings settings) {
@@ -1063,11 +1038,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The right stack has no room for these on a low screen. */
-    private static boolean isLeftOutWhenLow(final String name) {
+    /** The right side has no room for these on a low screen. */
+    private static boolean isLeftOutWhenLow(final String name, final boolean isEveryOn) {
         final int height = HudRenderer.getScaledHeight();
         return switch (name) {
             case "Motion HUD", "Entity HUD" -> height <= LOW_HEIGHT;
+            case "Item Log HUD" -> height <= (isEveryOn ? LOG_FITS_ABOVE : LOW_HEIGHT);
+            case "Food HUD" -> height <= LOWEST_HEIGHT;
             default -> false;
         };
     }
@@ -1078,7 +1055,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             if (settings.enabled
                     && !SOMETIMES_EMPTY.contains(settings.elementName)
-                    && !(where.startsWith(EVERY_ELEMENT) && isLeftOutWhenLow(settings.elementName))
+                    && !isLeftOutWhenLow(settings.elementName, where.startsWith(EVERY_ELEMENT))
                     && boxes.stream().noneMatch(box -> box.name.equals(settings.elementName))) {
                 this.faults.add("%s: %s shows nothing".formatted(where, settings.elementName));
             }

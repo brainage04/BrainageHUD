@@ -50,20 +50,21 @@ public final class BrainageHUD {
         HudRendererLib.registerHudElement(new StatusEffectHud());
 
         HudRendererLib.registerHudElement(new KeystrokesHud());
-        HudRendererLib.registerHudElement(new MotionHud());
-        HudRendererLib.registerHudElement(new EntityHud());
-        HudRendererLib.registerHudElement(new FoodHud());
-        HudRendererLib.registerHudElement(new ProjectileHud());
-
         HudRendererLib.registerHudElement(new DateTimeHud());
         HudRendererLib.registerHudElement(new ItemLogHud());
         HudRendererLib.registerHudElement(new EnchantInfoHud());
+
+        // the lists stand on it where they would meet
+        HudRendererLib.registerHudElement(new ArmourInfoHud());
+        HudRendererLib.registerHudElement(new ProjectileHud());
+        HudRendererLib.registerHudElement(new FoodHud());
+        HudRendererLib.registerHudElement(new EntityHud());
+        HudRendererLib.registerHudElement(new MotionHud());
 
         HudRendererLib.registerHudElement(new ReachHud());
         HudRendererLib.registerHudElement(new FishingHud());
 
         HudRendererLib.registerHudElement(new ToggleSprintHud());
-        HudRendererLib.registerHudElement(new ArmourInfoHud());
         HudRendererLib.registerVanillaStatusEffectsHider(
                 () -> {
                     final StatusEffectHudConfig config =

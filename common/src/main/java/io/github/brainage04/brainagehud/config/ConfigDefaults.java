@@ -26,6 +26,7 @@ public final class ConfigDefaults {
 
     public static final int RIGHT_STACK_X = -5;
     public static final int STACK_Y = 5;
+    public static final int BOTTOM_STACK_Y = -5;
 
     /** At this place, the Armour Info HUD is on the right of the hotbar. */
     public static final int ARMOUR_INFO_HUD_DEFAULT_X = 0;
@@ -53,8 +54,8 @@ public final class ConfigDefaults {
 
     public static final int REACH_HUD_DEFAULT_X = 0;
 
-    /** One margin below the crosshair, for an element of three lines. */
-    public static final int REACH_HUD_DEFAULT_Y = 32;
+    /** From one margin below the crosshair. */
+    public static final int REACH_HUD_DEFAULT_Y = 0;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;

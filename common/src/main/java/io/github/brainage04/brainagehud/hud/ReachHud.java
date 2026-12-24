@@ -3,9 +3,10 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
-import io.github.brainage04.brainagehud.util.CrosshairSpace;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.EnumVanillaHudLayer;
+import io.github.brainage04.hudrendererlib.util.LayerInfo;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,6 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
 
     @Override
     public TextList getLines() {
-        CrosshairSpace.keepClear();
         final ReachHudConfig config = this.getElementConfig();
         if (!config.updateOnAttackClick) {
             this.wasClickMode = false;
@@ -110,6 +110,17 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
         final String lowest = Integer.toString(feet - range);
         final String highest = Integer.toString(feet + range);
         return lowest.length() > highest.length() ? lowest : highest;
+    }
+
+    @Override
+    public boolean startsBelowCrosshair() {
+        return true;
+    }
+
+    /** Under the crosshair, so that the bar of the attack indicator is drawn over the padding. */
+    @Override
+    public LayerInfo getLayerInfo() {
+        return new LayerInfo(EnumVanillaHudLayer.CROSSHAIR, true);
     }
 
     @Override

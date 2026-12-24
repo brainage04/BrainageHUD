@@ -35,6 +35,9 @@ import net.minecraft.world.item.Items;
  * configured time and scale together as one panel, which lists as many rows as it has room for.
  */
 public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
+    /** It comes and goes, so it makes no other element go. */
+    private static final int LEAVE_OUT_ORDER = 4;
+
     static final int ICON_SIZE = 16;
     static final int ICON_TEXT_GAP = 4;
     private static final int PERCENT = 100;
@@ -253,7 +256,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
     @Override
     public int leaveOutOrder() {
-        return 1;
+        return LEAVE_OUT_ORDER;
     }
 
     @Override
