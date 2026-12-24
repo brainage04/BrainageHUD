@@ -2,9 +2,6 @@ package io.github.brainage04.brainagehud.recording;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.BrainageHUD;
-import io.github.brainage04.brainagehud.config.ConfigDefaults;
-import io.github.brainage04.brainagehud.config.core.ModConfig;
-import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.EnumClicksPerSecondFormat;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.EntityHud;
@@ -53,6 +50,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -65,12 +63,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -134,9 +135,6 @@ public final class BrainageHudShowcase {
 
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
-    /** The height of the game's effect icons, which the caption makes room for. */
-    private static final int EFFECT_ICONS_HEIGHT = 26;
-
     /** How far the caption moves down in the scene that opens the game's debug text. */
     private static final int DEBUG_TEXT_CAPTION_TOP = 104;
 
@@ -178,7 +176,7 @@ public final class BrainageHudShowcase {
     private static final int SLOW_TICK_RATE = 12;
     private static final String TPS = "TPS: ";
     private static final double SWORD_REACH = 2.8D;
-    private static final double HUSK_START = 7.0D;
+    private static final double HUSK_START = 3.8D;
 
     private static final int INVENTORY_WIDTH = 176;
     private static final int INVENTORY_HEIGHT = 166;
@@ -186,11 +184,18 @@ public final class BrainageHudShowcase {
     private static final int FIRST_HOTBAR_MENU_SLOT = 36;
     private static final int HELMET_MENU_SLOT = 5;
     private static final int FIRST_BACKPACK_SLOT = 9;
-    private static final int DROPPED_ITEMS = 7;
+    private static final int DROPPED_ITEMS = 6;
 
     private static final int WAYPOINT_LIST_TOP = 32;
     private static final int WAYPOINT_ROW_HEIGHT = 24;
 
+    private static final String LIBRARY_EDITOR = "Numpad Enter: HudRendererLib's config editor";
+    private static final String KEYSTROKES = "Keystrokes HUD";
+    private static final String WAYPOINTS = "Waypoints";
+    private static final String ENCHANT_INFO = "Enchant Info";
+    private static final String HIGHLIGHT = "Highlight Max Level Enchants";
+    private static final String FARMING_TOOL = "Rotation Only With Farming Tool";
+    private static final String SLOT_COUNTS = "Show Slot Counts";
     private static final String ENABLED = "Enabled";
     private static final String CORE_SETTINGS = "Core Settings";
     private static final String STYLE_OVERRIDES = "Style Overrides";
@@ -315,7 +320,6 @@ public final class BrainageHudShowcase {
 
     private void position() {
         this.arrange(WALK, EAST, player -> {});
-        this.showOnly();
         captionTop = DEBUG_TEXT_CAPTION_TOP;
         this.stage(
                 "position.vanilla",
@@ -324,20 +328,39 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.click(options -> options.keyDebugModifier);
                     this.glance();
+                    this.click(options -> options.keyDebugModifier);
                 });
-        this.click(options -> options.keyDebugModifier);
         captionTop = 0;
         this.stage(
                 "config.always",
                 "Numpad Minus: config editor",
-                "Date/Time HUD and Keystrokes HUD on",
-                () -> this.switchElements("Date/Time HUD", "Keystrokes HUD"));
+                "All HUD elements start off. Date/Time and Keystrokes on, World Centre off",
+                () -> {
+                    this.openConfig();
+                    this.mouse.toggle("Show World Centre", WAYPOINTS);
+                    this.mouse.collapse(WAYPOINTS);
+                    this.show();
+                    this.mouse.choose(
+                            "Clicks Per Second Format",
+                            EnumClicksPerSecondFormat.BOTH.toString(),
+                            KEYSTROKES);
+                    this.mouse.saveConfig();
+                });
 
         this.stage(
                 "config.position",
                 "Config editor",
-                "Position, Motion and Toggle Sprint on",
-                () -> this.switchElements("Motion HUD", "Position HUD", "Toggle Sprint HUD"));
+                "Position, Motion and Toggle Sprint on, with every value they can show",
+                () -> {
+                    this.openConfig();
+                    this.show("Motion HUD", "Position HUD", "Toggle Sprint HUD");
+                    this.mouse.toggle("Show Blocks Per Tick", "Motion HUD");
+                    this.mouse.collapse("Motion HUD");
+                    this.mouse.toggle("Show True Yaw", "Position HUD");
+                    this.mouse.collapse("Position HUD");
+                    this.mouse.toggle("Show Internal Values", "Toggle Sprint HUD");
+                    this.mouse.saveConfig();
+                });
 
         this.stage(
                 "position.look",
@@ -382,16 +405,20 @@ public final class BrainageHudShowcase {
                     this.context.getInput().releaseKey(options -> options.keySprint);
                     this.waitForX(HUT_X);
                     this.context.getInput().releaseKey(forward);
+                    this.pressChunkBorders();
                 });
-        this.hideChunkBorders();
-        this.context.runOnClient(
-                client -> {
-                    client.options.toggleSprint().set(true);
-                    client.options.toggleCrouch().set(true);
-                });
-
-        this.showInternalSprintValues(true);
         this.arrange(WALK, EAST, player -> {});
+        this.stage(
+                "sprint.controls",
+                "The game's Controls screen",
+                "Sneak and Sprint set to Toggle",
+                () -> {
+                    this.openControls();
+                    this.mouse.clickWidget("Sneak: ");
+                    this.mouse.clickWidget("Sprint: ");
+                    this.rest(6);
+                    this.closeControls();
+                });
         this.stage(
                 "sprint.toggled",
                 "Toggle Sprint HUD",
@@ -405,20 +432,28 @@ public final class BrainageHudShowcase {
                     this.context.waitTicks(6);
                     this.click(options -> options.keyShift);
                     this.expect(new ToggleSprintHud(), "[Sneaking (Toggled)]");
+                    this.rest(6);
+                    this.click(options -> options.keyShift);
+                    this.click(options -> options.keySprint);
                 });
-        this.click(options -> options.keyShift);
-        this.click(options -> options.keySprint);
-        this.context.runOnClient(
-                client -> {
-                    client.options.toggleSprint().set(false);
-                    client.options.toggleCrouch().set(false);
-                });
-        this.showInternalSprintValues(false);
     }
 
-    private void showInternalSprintValues(final boolean shown) {
-        this.context.runOnClient(
-                client -> ConfigUtils.getConfig().toggleSprintHudConfig.showInternalValues = shown);
+    private void openControls() {
+        this.click(InputConstants.KEY_ESCAPE);
+        this.context.waitForScreen(PauseScreen.class);
+        this.settleCursor();
+        this.mouse.clickWidget("Options...");
+        this.mouse.clickWidget("Controls...");
+        this.context.waitForScreen(ControlsScreen.class);
+    }
+
+    private void closeControls() {
+        this.mouse.clickWidget("Done");
+        this.context.waitForScreen(OptionsScreen.class);
+        this.mouse.clickWidget("Done");
+        this.context.waitForScreen(PauseScreen.class);
+        this.mouse.clickWidget("Back to Game");
+        this.context.waitFor(client -> client.gui.screen() == null, TIMEOUT_TICKS);
     }
 
     private void mobs() {
@@ -437,19 +472,14 @@ public final class BrainageHudShowcase {
                     // Monsters leave an invulnerable player alone (Player.java:718 in 26.3).
                     player.getAbilities().invulnerable = true;
                 });
-        this.showOnly();
         this.stage(
                 "config.entity",
-                "Entity, Position and Reach on",
+                "Entity and Reach on, Motion and Toggle Sprint off",
                 "Rotation only with a farming tool",
                 () -> {
                     this.openConfig();
-                    this.mouse.toggle(ENABLED, "Entity HUD", CORE_SETTINGS);
-                    this.mouse.collapse("Entity HUD");
-                    this.mouse.toggle("Rotation Only With Farming Tool", "Position HUD");
-                    this.mouse.toggle(ENABLED, "Position HUD", CORE_SETTINGS);
-                    this.mouse.collapse("Position HUD");
-                    this.mouse.toggle(ENABLED, "Reach HUD", CORE_SETTINGS);
+                    this.show("Entity HUD", "Position HUD", "Reach HUD");
+                    this.mouse.toggle(FARMING_TOOL, "Position HUD");
                     this.mouse.saveConfig();
                 });
 
@@ -493,24 +523,28 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.click(options -> options.keyTogglePerspective);
                     this.glance();
+                    this.click(options -> options.keyTogglePerspective);
+                    this.click(options -> options.keyTogglePerspective);
                 });
     }
 
     private void performance() {
-        this.showOnly(ConfigUtils.getConfig().reachHudConfig.coreSettings);
-        this.context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
         this.arrange(MOBS, SOUTH, player -> {});
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.HIDDEN);
         this.stage(
                 "config.performance",
-                "Network and Performance on, Reach off",
-                "The time without AM or PM",
+                "Network and Performance on, the last three off",
+                "RAM, CPU and GPU values, and the time without AM or PM",
                 () -> {
                     this.openConfig();
                     this.mouse.toggle("Twelve Hour Format", "Date/Time HUD");
                     this.mouse.collapse("Date/Time HUD");
-                    this.toggleElements("Network HUD", "Performance HUD", "Reach HUD");
+                    this.show("Network HUD", "Performance HUD");
+                    this.mouse.toggle("Show RAM Usage", "Performance HUD");
+                    this.mouse.toggle("Show CPU Usage", "Performance HUD");
+                    this.mouse.toggle("Show GPU Usage", "Performance HUD");
+                    this.mouse.toggle("Show GPU Frame Time", "Performance HUD");
                     this.mouse.saveConfig();
                 });
 
@@ -534,12 +568,10 @@ public final class BrainageHudShowcase {
                                                                     Double.parseDouble(tps)
                                                                             <= SLOW_TICK_RATE),
                             TIMEOUT_TICKS);
-                    this.context.getInput().holdKey(options -> options.keyUp);
+                    this.context.getInput().holdKeyFor(options -> options.keyUp, TURN_TICKS);
+                    this.type("tick rate " + SharedConstants.TICKS_PER_SECOND);
+                    this.glance();
                 });
-        this.context.getInput().releaseKey(options -> options.keyUp);
-        this.server.runOnServer(
-                minecraftServer ->
-                        run(minecraftServer, "tick rate " + SharedConstants.TICKS_PER_SECOND));
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_RIGHT);
     }
@@ -552,14 +584,14 @@ public final class BrainageHudShowcase {
                     give(
                             player,
                             nearlyBroken(Items.IRON_SWORD),
-                            enchanted(player, Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5));
+                            enchanted(player, Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5),
+                            new ItemStack(Items.HUSK_SPAWN_EGG));
                     player.setItemSlot(EquipmentSlot.HEAD, nearlyBroken(Items.IRON_HELMET));
                     player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                     player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
                     player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                     player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                 });
-        this.showOnly();
         this.stage(
                 "armour.vanilla",
                 "Armour and held items",
@@ -569,40 +601,28 @@ public final class BrainageHudShowcase {
                     this.context.waitForScreen(InventoryScreen.class);
                     ClientGameTestMouse.glideTo(this.context, this.menuSlot(HELMET_MENU_SLOT));
                     this.rest(6);
+                    this.click(options -> options.keyInventory);
                 });
-        this.click(options -> options.keyInventory);
         this.stage(
                 "config.armour",
                 "Config editor",
-                "Armour Info HUD on",
-                () -> this.switchElements("Armour Info HUD"));
-
-        this.server.runOnServer(
-                minecraftServer ->
-                        run(
-                                minecraftServer,
-                                "summon minecraft:husk %s %s %s {Rotation:[180f,0f],PersistenceRequired:1b}"
-                                        .formatted(FIGHT.x, FIGHT.y, FIGHT.z + HUSK_START)));
-        this.context.waitFor(client -> living(client, EntityTypes.HUSK) != null, TIMEOUT_TICKS);
-        this.server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    for (final Entity entity : player.level().getAllEntities()) {
-                        if (entity.getType() == EntityTypes.HUSK) {
-                            ((Mob) entity).setTarget(player);
-                        }
-                    }
+                "Armour Info on, with both hands. Network and Performance off",
+                () -> {
+                    this.openConfig();
+                    this.show("Armour Info HUD");
+                    this.mouse.toggle("Show Main Hand", "Armour Info HUD");
+                    this.mouse.toggle("Show Off Hand", "Armour Info HUD");
+                    this.mouse.saveConfig();
                 });
-        this.context.waitFor(
-                client ->
-                        living(client, EntityTypes.HUSK).distanceTo(client.player)
-                                < HUSK_START - 2.2D,
-                TIMEOUT_TICKS);
+
         this.stage(
                 "armour.fight",
                 "Armour Info HUD",
                 "Durability of your armour and both hands. A broken item leaves the list",
                 () -> {
+                    this.click(options -> options.keyHotbarSlots[2]);
+                    this.spawn(EntityTypes.HUSK, FIGHT.add(0.0D, 0.0D, HUSK_START));
+                    this.click(options -> options.keyHotbarSlots[0]);
                     this.context.waitFor(
                             client -> client.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),
                             TIMEOUT_TICKS);
@@ -625,12 +645,17 @@ public final class BrainageHudShowcase {
                 FIGHT,
                 SOUTH,
                 player -> give(player, new ItemStack(Items.IRON_SWORD), enchantedPickaxe(player)));
-        this.showOnly();
         this.stage(
                 "config.enchant",
                 "Config editor",
-                "Enchant Info HUD on",
-                () -> this.switchElements("Enchant Info HUD"));
+                "Enchant Info HUD on, Armour Info and the tooltip highlight off",
+                () -> {
+                    this.openConfig();
+                    this.mouse.toggle(HIGHLIGHT, ENCHANT_INFO);
+                    this.mouse.collapse(ENCHANT_INFO);
+                    this.show("Enchant Info HUD");
+                    this.mouse.saveConfig();
+                });
         this.stage(
                 "enchant.held",
                 "Enchant Info HUD",
@@ -642,21 +667,25 @@ public final class BrainageHudShowcase {
                     this.rest(20);
                     this.click(options -> key("key.brainagehud.toggleEnchantInfoCompact"));
                     this.glance();
+                    this.click(options -> key("key.brainagehud.toggleEnchantInfoCompact"));
                 });
 
-        this.tooltip(false, "Vanilla behavior (every level looks the same)");
-        this.tooltip(true, "Enchantments at their maximum level are bold");
+        this.tooltip("off", "Vanilla behavior (every level looks the same)");
+        this.stage(
+                "config.tooltip",
+                "Config editor",
+                HIGHLIGHT + " on (default)",
+                () -> {
+                    this.openConfig();
+                    this.mouse.toggle(HIGHLIGHT, ENCHANT_INFO);
+                    this.mouse.saveConfig();
+                });
+        this.tooltip("on", "Enchantments at their maximum level are bold");
     }
 
-    private void tooltip(final boolean highlight, final String subtitle) {
-        this.showOnly();
-        this.context.runOnClient(
-                client -> {
-                    ConfigUtils.getConfig().enchantInfoConfig.highlightMaxLevelEnchants = highlight;
-                    ConfigUtils.saveConfig();
-                });
+    private void tooltip(final String id, final String subtitle) {
         this.stage(
-                "tooltip." + (highlight ? "on" : "off"),
+                "tooltip." + id,
                 "Item tooltips",
                 subtitle,
                 () -> {
@@ -665,13 +694,12 @@ public final class BrainageHudShowcase {
                     ClientGameTestMouse.glideTo(
                             this.context, this.menuSlot(FIRST_HOTBAR_MENU_SLOT + 1));
                     this.rest(6);
+                    this.click(options -> options.keyInventory);
                 });
-        this.click(options -> options.keyInventory);
     }
 
     private void enchantmentCommands() {
         this.arrange(FIGHT, SOUTH, player -> give(player, new ItemStack(Items.CROSSBOW)));
-        this.showOnly();
         this.command(
                 "enchants.get",
                 "getenchants",
@@ -682,7 +710,6 @@ public final class BrainageHudShowcase {
                 "An enchantment's ID, maximum level, conflicts and items");
 
         this.arrange(FIGHT, SOUTH, player -> give(player, new ItemStack(Items.IRON_SWORD)));
-        this.showOnly(ConfigUtils.getConfig().enchantInfoHudConfig.coreSettings);
         // The default blacklist fills the chat, and the scene is about one entry.
         this.context.runOnClient(
                 client ->
@@ -696,7 +723,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "enchants.blacklist",
                 "/blacklistedenchants add | remove | query",
-                "A blacklisted enchantment leaves the missing list. Query shows the blacklist",
+                "It starts with only the two curses here. A new entry leaves the missing list",
                 () -> {
                     this.type("blacklistedenchants add minecraft:unbreaking");
                     this.rest(20);
@@ -728,8 +755,6 @@ public final class BrainageHudShowcase {
                                 player,
                                 new ItemStack(Items.ENCHANTED_GOLDEN_APPLE),
                                 new ItemStack(Items.MILK_BUCKET)));
-        this.showOnly();
-        captionTop = EFFECT_ICONS_HEIGHT;
         this.stage(
                 "effects.off",
                 "Status effects",
@@ -744,8 +769,8 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.effects",
                 "Config editor",
-                "Status Effect HUD on",
-                () -> this.switchElements("Status Effect HUD"));
+                "Status Effect HUD on, Enchant Info HUD off",
+                () -> this.switchTo("Status Effect HUD"));
         this.stage(
                 "effects.on",
                 "Status Effect HUD",
@@ -759,12 +784,10 @@ public final class BrainageHudShowcase {
                             client -> client.player.getActiveEffects().isEmpty(), TIMEOUT_TICKS);
                     this.context.getInput().releaseKey(options -> options.keyUse);
                 });
-        captionTop = 0;
     }
 
     private void items() {
         this.dropItems();
-        this.showOnly();
         this.stage(
                 "items.vanilla",
                 "Picking up items",
@@ -775,8 +798,15 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.items",
                 "Config editor",
-                "Food, Projectile and Item Log on",
-                () -> this.switchElements("Food HUD", "Projectile HUD", "Item Log HUD"));
+                "Food and Projectile with slot counts, and Item Log on. Status Effect off",
+                () -> {
+                    this.openConfig();
+                    this.show("Food HUD", "Projectile HUD", "Item Log HUD");
+                    this.mouse.toggle(SLOT_COUNTS, "Food HUD");
+                    this.mouse.collapse("Food HUD");
+                    this.mouse.toggle(SLOT_COUNTS, "Projectile HUD");
+                    this.mouse.saveConfig();
+                });
         this.stage(
                 "items.pickup",
                 "Projectile HUD, Food HUD and Item Log HUD",
@@ -800,7 +830,7 @@ public final class BrainageHudShowcase {
                     for (int thrown = 0; thrown < 3; thrown++) {
                         this.click(options -> options.keyUse);
                     }
-                    this.click(options -> options.keyHotbarSlots[7]);
+                    this.click(options -> options.keyHotbarSlots[6]);
                     this.context.getInput().holdKey(options -> options.keyUse);
                     this.expect(new FoodHud(), "Steak: 5");
                     this.context.getInput().releaseKey(options -> options.keyUse);
@@ -832,7 +862,6 @@ public final class BrainageHudShowcase {
                             List.of(
                                     new ItemStack(Items.ARROW, 16),
                                     new ItemStack(Items.SNOWBALL, 8),
-                                    new ItemStack(Items.EGG, 8),
                                     new ItemStack(Items.ENDER_PEARL, 4),
                                     new ItemStack(Items.WIND_CHARGE, 8),
                                     new ItemStack(Items.BREAD, 5),
@@ -855,12 +884,11 @@ public final class BrainageHudShowcase {
 
     private void fishing() {
         this.arrange(PUDDLE, SOUTH, player -> give(player, new ItemStack(Items.FISHING_ROD)));
-        this.showOnly();
         this.stage(
                 "config.fishing",
                 "Config editor",
-                "Fishing HUD on",
-                () -> this.switchElements("Fishing HUD"));
+                "Fishing HUD on, Food, Projectile and Item Log off",
+                () -> this.switchTo("Fishing HUD"));
         this.cast(
                 "fishing.shallow",
                 "Shallow water is not open water, so there is no treasure",
@@ -886,9 +914,18 @@ public final class BrainageHudShowcase {
 
     private void waypoints() {
         this.arrange(CAMP, NORTH, player -> {});
-        this.showOnly();
-        this.context.runOnClient(
-                client -> ConfigUtils.getConfig().waypointConfig.showInWorld = true);
+        this.stage(
+                "waypoints.world_centre",
+                "Manage Waypoints",
+                "U opens the list. Show brings the built-in World Centre back",
+                () -> {
+                    this.openWaypoints();
+                    this.clickWaypoint(0);
+                    this.mouse.clickButton("Show");
+                    this.rest(6);
+                    this.mouse.clickButton("Done");
+                    this.glance();
+                });
         this.stage(
                 "waypoints.create",
                 "Waypoints",
@@ -954,7 +991,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "waypoints.delete",
                 "The Delete key",
-                "It deletes the selected waypoint. World Centre is built in and stays",
+                "It deletes the selected waypoint. World Centre stays, and can be hidden",
                 () -> {
                     this.openWaypoints();
                     this.clickWaypoint(1);
@@ -966,13 +1003,13 @@ public final class BrainageHudShowcase {
                     this.rest(6);
                     this.click(InputConstants.KEY_DELETE);
                     this.rest(16);
+                    this.mouse.clickButton("Hide");
+                    this.rest(6);
                     this.click(InputConstants.KEY_ESCAPE);
                 });
     }
 
     private void inventoryStats() {
-        this.context.runOnClient(
-                client -> ConfigUtils.getConfig().waypointConfig.showInWorld = false);
         this.arrange(
                 FIGHT,
                 SOUTH,
@@ -982,12 +1019,21 @@ public final class BrainageHudShowcase {
                                 enchantedPickaxe(player),
                                 new ItemStack(Items.TORCH, 48),
                                 new ItemStack(Items.BREAD, 12)));
-        this.showOnly();
-        this.context.runOnClient(
-                client -> {
-                    key("key.brainagehud.inventoryStats")
-                            .setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_I));
-                    KeyMapping.resetMapping();
+        this.stage(
+                "inventory.key",
+                "The game's Key Binds screen",
+                "Inventory Stats has no key by default. Here it gets I",
+                () -> {
+                    this.openControls();
+                    this.mouse.clickWidget("Key Binds...");
+                    this.context.waitForScreen(KeyBindsScreen.class);
+                    this.mouse.clickKeyBind(key("key.brainagehud.inventoryStats"));
+                    this.rest(6);
+                    this.click(InputConstants.KEY_I);
+                    this.rest(6);
+                    this.mouse.clickWidget("Done");
+                    this.context.waitForScreen(ControlsScreen.class);
+                    this.closeControls();
                 });
         this.stage(
                 "inventory.stats",
@@ -1015,13 +1061,12 @@ public final class BrainageHudShowcase {
                     this.rest(16);
                     this.type("fullbright 1");
                     this.glance();
+                    this.type("fullbright 0");
                 });
-        ClientGameTestCommands.runCommand(this.context, "fullbright 0");
     }
 
     private void editor() {
         this.arrange(WALK, EAST, player -> {});
-        this.showOnly(ConfigUtils.getConfig().positionHudConfig.coreSettings);
         this.stage(
                 "editor",
                 "HUD element editor",
@@ -1044,7 +1089,6 @@ public final class BrainageHudShowcase {
 
     private void armourStyle() {
         this.arrange(FIGHT, SOUTH, BrainageHudShowcase::wearArmour);
-        this.showOnly(ConfigUtils.getConfig().armourInfoHudConfig.coreSettings);
         this.stage(
                 "armour.size",
                 "Armour Info HUD",
@@ -1070,14 +1114,6 @@ public final class BrainageHudShowcase {
                     this.mouse.toggle("Show Item Names", "Armour Info HUD");
                     this.mouse.saveConfig();
                 });
-        this.context.runOnClient(
-                client -> {
-                    final var armour = ConfigUtils.getConfig().armourInfoHudConfig;
-                    armour.showItemNames = false;
-                    armour.coreSettings.elementOverrides.lines =
-                            new ArmourInfoHudConfig().coreSettings.elementOverrides.lines;
-                    ConfigUtils.saveConfig();
-                });
     }
 
     private static void wearArmour(final ServerPlayer player) {
@@ -1090,18 +1126,27 @@ public final class BrainageHudShowcase {
 
     private void gameHud() {
         this.arrange(FIGHT, SOUTH, player -> {});
-        this.showOnly(ConfigUtils.getConfig().positionHudConfig.coreSettings);
-        this.setAvoidVanillaHud(false);
+        this.stage(
+                "config.position_again",
+                "Config editor",
+                "Position HUD on, always with the rotation. Fishing HUD off",
+                () -> {
+                    this.openConfig();
+                    this.show("Position HUD");
+                    this.mouse.toggle(FARMING_TOOL, "Position HUD");
+                    this.mouse.saveConfig();
+                });
+        this.avoidVanillaHud("off");
         this.stage(
                 "game_hud.off",
                 "Avoid Vanilla HUD off",
-                "The scoreboard covers the elements on its side",
+                "The server shows a boss bar and a scoreboard, which covers the elements on its side",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
                     this.glance();
                 });
         this.server.runOnServer(BrainageHudShowcase::hideGameHud);
-        this.setAvoidVanillaHud(true);
+        this.avoidVanillaHud("on");
         this.stage(
                 "game_hud.on",
                 "Avoid Vanilla HUD on (default)",
@@ -1130,8 +1175,16 @@ public final class BrainageHudShowcase {
                 });
     }
 
-    private void setAvoidVanillaHud(final boolean avoids) {
-        this.context.runOnClient(client -> libraryConfig().avoidVanillaHud = avoids);
+    private void avoidVanillaHud(final String state) {
+        this.stage(
+                "config.avoid." + state,
+                LIBRARY_EDITOR,
+                "Avoid Vanilla HUD " + state,
+                () -> {
+                    this.mouse.openConfig(key("key.hudrendererlib.openConfig"));
+                    this.mouse.toggle("Avoid Vanilla HUD");
+                    this.mouse.saveConfig();
+                });
     }
 
     private static void showGameHud(final MinecraftServer server) {
@@ -1157,15 +1210,13 @@ public final class BrainageHudShowcase {
     /** The settings that every element follows, and the ones of a single line. */
     private void styles() {
         this.arrange(WALK, EAST, player -> give(player, new ItemStack(Items.ARROW, 64)));
-        this.showOnly(
-                ConfigUtils.getConfig().positionHudConfig.coreSettings,
-                ConfigUtils.getConfig().projectileHudConfig.coreSettings);
         this.stage(
                 "style.line",
                 "Settings of one line",
-                "Show Name brings back the name of the light line",
+                "Projectile HUD on. Show Name brings back the name of the light line",
                 () -> {
                     this.openConfig();
+                    this.show("Position HUD", "Projectile HUD");
                     this.mouse.toggle(
                             "Show Name",
                             "Position HUD",
@@ -1184,7 +1235,7 @@ public final class BrainageHudShowcase {
                         EnumTextAlignment.AUTOMATIC)) {
             this.stage(
                     "style.alignment." + alignment.name().toLowerCase(Locale.ROOT),
-                    "Numpad Enter: HudRendererLib's config editor",
+                    LIBRARY_EDITOR,
                     TEXT_ALIGNMENT + ": " + alignment,
                     () -> {
                         this.chooseForAll(TEXT_ALIGNMENT, alignment.toString());
@@ -1193,14 +1244,20 @@ public final class BrainageHudShowcase {
                                 TIMEOUT_TICKS);
                     });
         }
-        this.context.runOnClient(
-                client ->
-                        ConfigUtils.getConfig()
-                                        .positionHudConfig
-                                        .coreSettings
-                                        .elementOverrides
-                                        .numberSpacing =
-                                EnumNumberSpacingOverride.GLOBAL);
+        this.stage(
+                "style.spacing.own",
+                "Style Overrides",
+                "Number Spacing of the Position HUD: Global",
+                () -> {
+                    this.openConfig();
+                    this.mouse.choose(
+                            NUMBER_SPACING_SETTING,
+                            EnumNumberSpacingOverride.GLOBAL.toString(),
+                            "Position HUD",
+                            CORE_SETTINGS,
+                            STYLE_OVERRIDES);
+                    this.mouse.saveConfig();
+                });
         this.stage(
                 "style.spacing",
                 NUMBER_SPACING_SETTING + ": " + EnumNumberSpacing.FILL,
@@ -1271,27 +1328,8 @@ public final class BrainageHudShowcase {
         this.context.waitTick();
     }
 
-    private void showOnly(final CoreSettings... shown) {
-        this.context.runOnClient(
-                client -> {
-                    final ModConfig config = ConfigUtils.getConfig();
-                    final Set<CoreSettings> on = new java.util.HashSet<>(List.of(shown));
-                    if (config.dateTimeHudConfig.coreSettings.enabled) {
-                        on.add(config.dateTimeHudConfig.coreSettings);
-                        on.add(config.keystrokesHudConfig.coreSettings);
-                    }
-                    for (final ICoreHudElement<? extends ICoreSettingsContainer> element :
-                            HudRenderer.REGISTERED_ELEMENTS) {
-                        final CoreSettings settings = element.getElementConfig().getCoreSettings();
-                        settings.enabled = on.stream().anyMatch(kept -> kept == settings);
-                    }
-                    ConfigUtils.saveConfig();
-                });
-    }
-
-    /** Shows as much as each element can, at its default place under the stopwatch and captions. */
+    /** Every element starts off, at its default place under the film's own text. */
     private static void configure() {
-        final ModConfig config = ConfigUtils.getConfig();
         for (final ICoreHudElement<? extends ICoreSettingsContainer> element :
                 HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
@@ -1303,34 +1341,6 @@ public final class BrainageHudShowcase {
             }
         }
 
-        config.positionHudConfig.showPosition = true;
-        config.positionHudConfig.showChunkPosition = true;
-        config.positionHudConfig.cCounter = true;
-        config.positionHudConfig.eCounter = true;
-        config.positionHudConfig.showDirection = true;
-        config.positionHudConfig.showRotation = true;
-        config.positionHudConfig.showTrueYaw = true;
-        config.positionHudConfig.rotationOnlyWithFarmingTool = false;
-        config.positionHudConfig.showLight = true;
-        config.positionHudConfig.showBiome = true;
-        config.performanceHudConfig.showRamUsage = true;
-        config.performanceHudConfig.showCpuUsage = true;
-        config.performanceHudConfig.showGpuUsage = true;
-        config.performanceHudConfig.showGpuFrameTime = true;
-        config.reachHudConfig.showName = true;
-        config.reachHudConfig.showCoordinates = true;
-        config.armourInfoHudConfig.showMainHand = true;
-        config.armourInfoHudConfig.showOffHand = true;
-        config.keystrokesHudConfig.clicksPerSecondFormat = EnumClicksPerSecondFormat.BOTH;
-        config.enchantInfoHudConfig.compactMode = true;
-        config.projectileHudConfig.showSlotCounts = true;
-        config.itemLogHudConfig.maxEntries = ConfigDefaults.ITEM_LOG_HUD_MAX_MAX_ENTRIES;
-        config.foodHudConfig.showSlotCounts = true;
-        config.motionHudConfig.showAxes = true;
-        config.motionHudConfig.showHorizontalSpeed = true;
-        config.motionHudConfig.showBlocksPerTick = true;
-        config.dateTimeHudConfig.showTimezone = true;
-        config.waypointConfig.showInWorld = false;
         ConfigUtils.saveConfig();
     }
 
@@ -1429,18 +1439,35 @@ public final class BrainageHudShowcase {
         this.mouse.openConfig(key("key.brainagehud.openConfig"));
     }
 
-    private void switchElements(final String... elements) {
+    private void switchTo(final String... elements) {
         this.openConfig();
-        this.toggleElements(elements);
+        this.show(elements);
         this.mouse.saveConfig();
     }
 
-    private void toggleElements(final String... elements) {
-        for (int index = 0; index < elements.length; index++) {
-            this.mouse.toggle(ENABLED, elements[index], CORE_SETTINGS);
-            if (index + 1 < elements.length) {
-                this.mouse.collapse(elements[index]);
-            }
+    /**
+     * Switches elements in the open config editor until only these are on, and the two that stay.
+     */
+    private void show(final String... elements) {
+        final Set<String> wanted = new HashSet<>(List.of(elements));
+        wanted.add("Date/Time HUD");
+        wanted.add(KEYSTROKES);
+        final List<String> changed =
+                this.context.computeOnClient(
+                        client ->
+                                HudRenderer.REGISTERED_ELEMENTS.stream()
+                                        .map(element -> element.getElementConfig().getCoreSettings())
+                                        .filter(
+                                                settings ->
+                                                        settings.enabled
+                                                                != wanted.contains(
+                                                                        settings.elementName))
+                                        .map(settings -> settings.elementName)
+                                        .sorted()
+                                        .toList());
+        for (final String element : changed) {
+            this.mouse.toggle(ENABLED, element, CORE_SETTINGS);
+            this.mouse.collapse(element);
         }
     }
 

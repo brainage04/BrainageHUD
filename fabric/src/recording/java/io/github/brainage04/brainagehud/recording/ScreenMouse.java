@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.recording;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
@@ -19,6 +20,8 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import net.minecraft.world.phys.Vec2;
 
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
@@ -66,6 +69,74 @@ final class ScreenMouse {
         this.click(this.context.computeOnClient(client -> centre(button(client, label))));
     }
 
+    /** Clicks a button or option of one of the game's own screens, by the start of its text. */
+    void clickWidget(final String label) {
+        this.context.waitFor(client -> widget(client.gui.screen(), label) != null);
+        this.click(
+                this.context.computeOnClient(client -> centre(widget(client.gui.screen(), label))));
+        this.context.waitTicks(OPEN_TICKS);
+    }
+
+    private static AbstractWidget widget(final ContainerEventHandler parent, final String label) {
+        for (final GuiEventListener child : parent.children()) {
+            if (child instanceof final AbstractWidget widget
+                    && widget.getMessage().getString().startsWith(label)) {
+                return widget;
+            }
+            if (child instanceof final ContainerEventHandler container) {
+                final AbstractWidget found = widget(container, label);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Scrolls the open list of key binds to a key and clicks its button. */
+    void clickKeyBind(final KeyMapping key) {
+        final KeyBindsList list =
+                this.context.computeOnClient(
+                        client ->
+                                client.gui.screen().children().stream()
+                                        .filter(KeyBindsList.class::isInstance)
+                                        .map(KeyBindsList.class::cast)
+                                        .findFirst()
+                                        .orElseThrow());
+        final KeyBindsList.Entry row =
+                this.context.computeOnClient(client -> keyRow(client, list, key));
+        for (int turn = 0;
+                turn < MAX_WHEEL_TURNS && row.getY() + row.getHeight() > list.getBottom();
+                turn++) {
+            this.context.getInput().scroll(-WHEEL_NOTCHES);
+            this.waitForFrame();
+        }
+        this.waitForFrame();
+        this.click(
+                this.context.computeOnClient(
+                        client -> centre((AbstractWidget) row.children().getFirst())));
+    }
+
+    /** The list has the keys in their own order, with a title before each category. */
+    private static KeyBindsList.Entry keyRow(
+            final Minecraft client, final KeyBindsList list, final KeyMapping wanted) {
+        final KeyMapping[] keys = client.options.keyMappings.clone();
+        Arrays.sort(keys);
+        int row = 0;
+        KeyMapping.Category category = null;
+        for (final KeyMapping key : keys) {
+            if (key.getCategory() != category) {
+                category = key.getCategory();
+                row++;
+            }
+            if (key == wanted) {
+                return list.children().get(row);
+            }
+            row++;
+        }
+        throw new AssertionError("The game has no key " + wanted.getName());
+    }
+
     void openConfig(final KeyMapping key) {
         this.context.getInput().pressKey(key);
         this.context.waitFor(
@@ -109,10 +180,8 @@ final class ScreenMouse {
     }
 
     /** Writes the name of an option into a setting that lists its options. */
-    void choose(final String setting, final String option) {
-        final DropdownBoxEntry<?> entry =
-                this.context.computeOnClient(
-                        client -> find(rows(client, null), DropdownBoxEntry.class, setting));
+    void choose(final String setting, final String option, final String... categories) {
+        final DropdownBoxEntry<?> entry = this.entry(DropdownBoxEntry.class, setting, categories);
         final int before = entry.getValue().toString().length();
         this.clickRow(entry, ignored -> fieldCentre(entry));
         ClientGameTestStages.hold(
