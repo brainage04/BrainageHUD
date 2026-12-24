@@ -50,6 +50,10 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
     private static final int CAST_TICKS = 60;
 
     private static final int ALL_LINES = 3;
+    private static final int EDGE_SWEEPS = 6;
+
+    /** The wall there is in reach too, so that the box shows. */
+    private static final int BESIDE_MOB = 25;
 
     // Hud.java:458 (26.3), and the seven rows of the icon's texture that are not empty
     private static final int READY_ICON_END = -7 + 16 + 7;
@@ -128,7 +132,7 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
         context.runOnClient(_ -> library.screenMargin = margin);
     }
 
-    /** The bar after a change of weapon moves nothing, and the icon at a target does. */
+    /** The bar after a change of weapon moves nothing, and a target does. */
     private void checkIndicator(
             final ClientGameTestContext context, final Consumer<String> commands) {
         lookAtWall(context);
@@ -147,10 +151,9 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
                             .formatted(rest, withBar, isCharging));
         }
         commands.accept(
-                "summon minecraft:zombie 200.5 -60 202.8 {NoAI:1b,Silent:1b,Tags:[\"gap\"]}");
+                "summon minecraft:zombie 200.5 -60 202.8 {NoAI:1b,Silent:1b,Health:1000f,"
+                        + "attributes:[{id:\"minecraft:max_health\",base:1000d}],Tags:[\"gap\"]}");
         context.waitTicks(CAST_TICKS);
-        final int withIcon = context.computeOnClient(_ -> reachTop());
-        context.takeScreenshot("crosshair-gap-ready-icon");
         final int belowIcon =
                 context.computeOnClient(
                         _ ->
@@ -159,17 +162,26 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
                                         + io.github.brainage04.hudrendererlib.util.ConfigUtils
                                                 .getConfig()
                                                 .screenMargin);
-        if (withIcon != belowIcon) {
-            this.faults.add(
-                    "the icon moves the box from %d to %d, not to %d"
-                            .formatted(rest, withIcon, belowIcon));
+        this.checkTop(context, "with the icon", belowIcon);
+        context.takeScreenshot("crosshair-gap-ready-icon");
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitFor(client -> client.player.getAttackStrengthScale(0) < 1);
+        this.checkTop(context, "after a hit", belowIcon);
+        context.waitTicks(3);
+        this.checkTop(context, "while the weapon charges", belowIcon);
+        context.takeScreenshot("crosshair-gap-after-hit");
+        context.waitTicks(CAST_TICKS);
+        // off the mob and back, as at its edge
+        for (int i = 0; i < EDGE_SWEEPS; i++) {
+            final int yaw = i % 2 == 0 ? BESIDE_MOB : 0;
+            context.runOnClient(client -> client.player.setYRot(yaw));
+            context.waitTicks(3);
+            this.checkTop(context, "at the edge of the mob", belowIcon);
         }
         commands.accept("tp @e[tag=gap] 0 -60 0");
-        context.waitTicks(SETTLE_TICKS);
-        final int back = context.computeOnClient(_ -> reachTop());
-        if (back != rest) {
-            this.faults.add("the box stays at %d, not %d".formatted(back, rest));
-        }
+        context.runOnClient(client -> client.player.setYRot(0));
+        context.waitTicks(CAST_TICKS);
+        this.checkTop(context, "after the mob is gone", rest);
         commands.accept("item replace entity @a weapon.mainhand with minecraft:fishing_rod");
         context.runOnClient(
                 client -> {
@@ -177,6 +189,14 @@ public final class CrosshairGapClientGameTest implements FabricClientGameTest {
                     client.player.setXRot(20);
                 });
         context.waitTicks(SETTLE_TICKS);
+    }
+
+    private void checkTop(
+            final ClientGameTestContext context, final String when, final int expected) {
+        final int top = context.computeOnClient(_ -> reachTop());
+        if (top != expected) {
+            this.faults.add("%s the box starts at %d, not %d".formatted(when, top, expected));
+        }
     }
 
     private static int reachTop() {
