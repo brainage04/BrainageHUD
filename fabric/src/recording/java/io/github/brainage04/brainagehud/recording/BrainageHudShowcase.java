@@ -171,6 +171,9 @@ public final class BrainageHudShowcase {
 
     private static final int TURN_TICKS = 13;
     private static final float GLANCE_DEGREES = 10.0F;
+    private static final int STEP_TICKS = 8;
+    private static final int STEP_GAP_TICKS = 6;
+    private static final int READING_TICKS = 30;
 
     /** Far enough that the sound is at the side. */
     private static final float SOUND_BEHIND_DEGREES = 100.0F;
@@ -449,6 +452,10 @@ public final class BrainageHudShowcase {
                 "Position HUD",
                 "Direction and rotation follow the view. The bracket is the yaw the game stores",
                 () -> {
+                    ClientGameTestStages.allowClosingTurn(
+                            this.context,
+                            "the direction and the rotation in the Position HUD",
+                            "They only change while the player turns");
                     for (final Vec3 side :
                             List.of(
                                     new Vec3(0.0D, 4.0D, 9.0D),
@@ -581,8 +588,8 @@ public final class BrainageHudShowcase {
                                                                             .matches()),
                             TIMEOUT_TICKS);
                     this.glance();
+                    this.click(options -> options.keyHotbarSlots[0]);
                 });
-        this.click(options -> options.keyHotbarSlots[0]);
 
         this.stage(
                 "entity.count",
@@ -607,21 +614,14 @@ public final class BrainageHudShowcase {
                 });
 
         this.stage(
-                "position.entities",
-                "Position HUD: E counter",
-                "Drawn entities out of loaded ones. In third person you are drawn too",
-                () -> {
-                    this.click(options -> options.keyTogglePerspective);
-                    this.glance();
-                    this.click(options -> options.keyTogglePerspective);
-                    this.click(options -> options.keyTogglePerspective);
-                });
-
-        this.stage(
                 "subtitles",
                 "Subtitles HUD",
                 "The game's subtitles in an element. The arrow points to a sound out of view",
                 () -> {
+                    ClientGameTestStages.allowClosingTurn(
+                            this.context,
+                            "the arrow beside a subtitle",
+                            "It only shows for a sound out of view");
                     this.click(options -> options.keyHotbarSlots[3]);
                     this.aimAt(EntityTypes.COW, ClientGameTestPlayerActions.VANILLA_ENTITY_REACH);
                     this.click(options -> options.keyAttack);
@@ -633,6 +633,18 @@ public final class BrainageHudShowcase {
                     this.rest(10);
                     this.turnTo(this.ahead(view.x, view.y), TURN_TICKS);
                 });
+
+        this.stage(
+                "position.entities",
+                "Position HUD: E counter",
+                "Drawn entities out of loaded ones. In third person you are drawn too",
+                () -> {
+                    this.click(options -> options.keyTogglePerspective);
+                    this.stepAside();
+                });
+        // back to first person, through the view from the front
+        this.click(options -> options.keyTogglePerspective);
+        this.click(options -> options.keyTogglePerspective);
     }
 
     private static boolean showsSubtitles() {
@@ -683,7 +695,7 @@ public final class BrainageHudShowcase {
                             TIMEOUT_TICKS);
                     this.context.getInput().holdKeyFor(options -> options.keyUp, TURN_TICKS);
                     this.type("tick rate " + SharedConstants.TICKS_PER_SECOND);
-                    this.glance();
+                    this.stepAside();
                 });
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_LEFT);
@@ -856,7 +868,7 @@ public final class BrainageHudShowcase {
                 subtitle,
                 () -> {
                     this.type(command);
-                    this.glance();
+                    this.stepAside();
                 });
     }
 
@@ -878,7 +890,7 @@ public final class BrainageHudShowcase {
                     this.context.waitFor(
                             client -> !client.player.getActiveEffects().isEmpty(), TIMEOUT_TICKS);
                     this.context.getInput().releaseKey(options -> options.keyUse);
-                    this.glance();
+                    this.stepAside();
                 });
         this.stage(
                 "config.effects",
@@ -1007,11 +1019,9 @@ public final class BrainageHudShowcase {
                 "fishing.shallow",
                 "Shallow water is not open water, so there is no treasure",
                 "Open water: no");
-        this.click(options -> options.keyUse);
 
         this.arrange(LAKE, SOUTH, player -> give(player, new ItemStack(Items.FISHING_ROD)));
         this.cast("fishing.open", "Open water, so treasure can be caught", "Open water: yes");
-        this.click(options -> options.keyUse);
     }
 
     private void cast(final String id, final String subtitle, final String expected) {
@@ -1022,7 +1032,8 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.click(options -> options.keyUse);
                     this.expect(new FishingHud(), expected);
-                    this.glance();
+                    this.rest(READING_TICKS);
+                    this.click(options -> options.keyUse);
                 });
     }
 
@@ -1038,7 +1049,7 @@ public final class BrainageHudShowcase {
                     this.mouse.clickButton("Show");
                     this.rest(6);
                     this.mouse.clickButton("Done");
-                    this.glance();
+                    this.stepAside();
                 });
         this.stage(
                 "waypoints.create",
@@ -1058,6 +1069,10 @@ public final class BrainageHudShowcase {
                 "/waypoints add <name> [<x> <y> <z>]",
                 "Far waypoints show their distance, and their name when you look at them",
                 () -> {
+                    ClientGameTestStages.allowClosingTurn(
+                            this.context,
+                            "the name of a far waypoint",
+                            "It only shows when the player looks at the waypoint");
                     this.type("waypoints add \"Far Base\" -16 -60 125");
                     this.requireWaypoints("Waypoint 1", "Far Base");
                     this.rest(10);
@@ -1155,7 +1170,7 @@ public final class BrainageHudShowcase {
                 "Lists every filled slot in chat with its count, item and enchantments",
                 () -> {
                     this.click(options -> key("key.brainagehud.inventoryStats"));
-                    this.glance();
+                    this.stepAside();
                 });
     }
 
@@ -1165,7 +1180,7 @@ public final class BrainageHudShowcase {
                 "fullbright.off",
                 "Fullbright",
                 "Vanilla behavior (a cave without torches is dark)",
-                this::glance);
+                this::stepAside);
         this.stage(
                 "fullbright.on",
                 "/fullbright <amount>",
@@ -1278,7 +1293,7 @@ public final class BrainageHudShowcase {
                 "The server shows a boss bar and a scoreboard, which covers the elements on its side",
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
-                    this.glance();
+                    this.stepAside();
                 });
         this.server.runOnServer(BrainageHudShowcase::hideGameHud);
         this.avoidVanillaHud("on");
@@ -1289,7 +1304,7 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::showGameHud);
                     this.context.waitFor(client -> hasMadeRoom(), TIMEOUT_TICKS);
-                    this.glance();
+                    this.stepAside();
                 });
         this.stage(
                 "game_hud.gone",
@@ -1298,7 +1313,7 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.server.runOnServer(BrainageHudShowcase::hideGameHud);
                     this.context.waitFor(client -> !hasMadeRoom(), TIMEOUT_TICKS);
-                    this.glance();
+                    this.stepAside();
                 });
     }
 
@@ -1531,7 +1546,14 @@ public final class BrainageHudShowcase {
         ClientGameTestStages.hold(this.context, ticks);
     }
 
-    /** Reading time in which the picture does not stand still. */
+    /** Reading time at the end of a scene, where the camera must not turn or stand still. */
+    private void stepAside() {
+        this.context.getInput().holdKeyFor(options -> options.keyLeft, STEP_TICKS);
+        this.context.waitTicks(STEP_GAP_TICKS);
+        this.context.getInput().holdKeyFor(options -> options.keyRight, STEP_TICKS);
+    }
+
+    /** Reading time in the middle of a scene, in which the picture does not stand still. */
     private void glance() {
         final Vec2 view = this.context.computeOnClient(client -> client.player.getRotationVector());
         this.turnTo(this.ahead(view.x, view.y + GLANCE_DEGREES), TURN_TICKS);
