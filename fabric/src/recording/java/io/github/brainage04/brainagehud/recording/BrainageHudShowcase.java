@@ -60,6 +60,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -125,6 +126,9 @@ public final class BrainageHudShowcase {
 
     private static final ChunkPos GROUND_CENTRE = new ChunkPos(0, 4);
     private static final int RENDER_DISTANCE = 22;
+
+    /** The yaw and the pitch, at the two edges of one line. */
+    private static final Pattern ROTATION = Pattern.compile("-?\\d+\\.\\d+\\s*-?\\d+\\.\\d+");
 
     /** What the server sends, so that moving between two scenes brings nothing new into view. */
     private static final int LOADED_DISTANCE = 32;
@@ -271,6 +275,20 @@ public final class BrainageHudShowcase {
     /** The recorder's keyboard leaves the corner that the scene's own HUD elements or chat need. */
     private void keyboardOnLeft(final boolean isOnLeft) {
         this.context.runOnClient(client -> InputOverlay.setOnLeft(isOnLeft));
+    }
+
+    /**
+     * The options screens of the game tell the server the shorter distance, which unloads chunks.
+     */
+    private void loadWholeArea() {
+        this.context.runOnClient(
+                client -> {
+                    client.options.renderDistance().set(LOADED_DISTANCE);
+                    client.options.broadcastOptions();
+                    client.options.renderDistance().set(RENDER_DISTANCE);
+                });
+        ClientGameTestWaits.waitForRegionLoaded(
+                this.context, 0, 0, 0, LOADED_DISTANCE - 1, LOAD_TIMEOUT_TICKS);
     }
 
     private void film() {
@@ -514,7 +532,15 @@ public final class BrainageHudShowcase {
                 "A hoe or an axe in the hand brings the rotation back",
                 () -> {
                     this.click(options -> options.keyHotbarSlots[5]);
-                    this.expect(new PositionHud(), " / ");
+                    this.context.waitFor(
+                            client ->
+                                    new PositionHud()
+                                            .getLines().stream()
+                                                    .anyMatch(
+                                                            line ->
+                                                                    ROTATION.matcher(words(line))
+                                                                            .matches()),
+                            TIMEOUT_TICKS);
                     this.glance();
                 });
         this.click(options -> options.keyHotbarSlots[0]);
@@ -559,7 +585,7 @@ public final class BrainageHudShowcase {
                 this.context, PerformanceOverlayPlacement.HIDDEN);
         this.stage(
                 "config.performance",
-                "Network and Performance on, the last three off",
+                "Network and Performance on, the others off",
                 "RAM, CPU and GPU values, and the time without AM or PM",
                 () -> {
                     this.openConfig();
@@ -748,7 +774,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "enchants.blacklist",
                 "/blacklistedenchants add | remove | query",
-                "It starts with only the two curses here. A new entry leaves the missing list",
+                "It starts with only the curses here. A new entry leaves the missing list",
                 () -> {
                     this.type("blacklistedenchants add minecraft:unbreaking");
                     this.rest(20);
@@ -1332,6 +1358,7 @@ public final class BrainageHudShowcase {
     }
 
     private void arrange(final Vec3 stand, final float yaw, final Consumer<ServerPlayer> equip) {
+        this.loadWholeArea();
         this.server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -1497,7 +1524,10 @@ public final class BrainageHudShowcase {
                 this.context.computeOnClient(
                         client ->
                                 HudRenderer.REGISTERED_ELEMENTS.stream()
-                                        .map(element -> element.getElementConfig().getCoreSettings())
+                                        .map(
+                                                element ->
+                                                        element.getElementConfig()
+                                                                .getCoreSettings())
                                         .filter(
                                                 settings ->
                                                         settings.enabled
@@ -1673,8 +1703,7 @@ public final class BrainageHudShowcase {
         if (side != EnumLinkSide.NONE != isLinked) {
             throw new AssertionError(
                     "%s must be %s, but its link is %s"
-                            .formatted(
-                                    settings.elementName, isLinked ? "linked" : "apart", side));
+                            .formatted(settings.elementName, isLinked ? "linked" : "apart", side));
         }
     }
 
