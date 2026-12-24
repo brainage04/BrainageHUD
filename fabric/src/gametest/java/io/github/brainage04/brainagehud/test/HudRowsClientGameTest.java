@@ -142,6 +142,9 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                     context.runOnClient(this::checkTextStyles);
                     this.checkHiddenIcons(context, commands);
                     this.checkItemLog(context, commands);
+                    context.runOnClient(client -> this.checkRows(client, "every element"));
+                    // alone in its stack, the Position HUD is as wide as its own rows need
+                    context.runOnClient(_ -> setOthersInStack(config, false));
                     try {
                         for (int scale : GUI_SCALES) {
                             resize(context, 1920, 1080, scale);
@@ -164,6 +167,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                                 _ -> {
                                     position.elementAnchor = EnumElementAnchor.TOP_LEFT;
                                     position.x = x;
+                                    setOthersInStack(config, true);
                                     hidden.forEach(settings -> settings.enabled = false);
                                     config.toggleSprintHudConfig.showInternalValues = false;
                                     config.armourInfoHudConfig.showItemNames = false;
@@ -213,6 +217,12 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
             }
         }
         config.textStyle = original;
+    }
+
+    private static void setOthersInStack(final ModConfig config, final boolean enabled) {
+        config.performanceHudConfig.coreSettings.enabled = enabled;
+        config.networkHudConfig.coreSettings.enabled = enabled;
+        config.statusEffectHudConfig.coreSettings.enabled = enabled;
     }
 
     private void checkMovement(final ClientGameTestContext context) {
@@ -275,6 +285,8 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
         commands.accept("clear @a");
         context.waitTicks(ITEM_LOG_TICKS);
         context.runOnClient(_ -> ModItemLogEvents.log().reset());
+        // the log first has to see the inventory without the items
+        context.waitTicks(SETTLE_TICKS);
         commands.accept("give @a minecraft:coal_block");
         commands.accept("give @a minecraft:enchanted_golden_apple");
         context.waitTicks(ITEM_LOG_TICKS);
@@ -435,6 +447,10 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 this.checked.add(name);
             }
             if (element.getElementConfig() instanceof PositionHudConfig) {
+                if (drawing.rows.size() == POSITION_ROWS.size()
+                        && where.startsWith("every element")) {
+                    continue;
+                }
                 if (drawing.rows.size() == POSITION_ROWS.size()) {
                     this.checkBiome(client, where, drawing.rows, right - left);
                 } else {

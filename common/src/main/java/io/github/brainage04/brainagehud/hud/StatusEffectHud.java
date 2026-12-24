@@ -9,6 +9,7 @@ import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.util.ArrayList;
@@ -22,12 +23,13 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
 
-public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfig> {
+public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
     /**
      * The vanilla effect sprite's size: exactly two text lines, so the name and time left span the
      * icon.
@@ -48,12 +50,18 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
      */
     private static final int ICON_RAISE = 1;
 
+    /** Without icons: an effect, and the count of the others. */
+    private static final int LEAST_LINES = 2;
+
+    /** The heights of the entries that are drawn now, or empty without icons. */
+    private final List<Integer> entryHeights = new ArrayList<>();
+
     public TextList getLines() {
         final LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return new TextList();
         }
-        return this.getLines(player, getSortedEffects(player));
+        return this.allLines(player, getSortedEffects(player)).build();
     }
 
     @Override
@@ -68,58 +76,35 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         final StatusEffectHudConfig config = this.getElementConfig();
         final List<MobEffectInstance> effects = getSortedEffects(player);
         if (!config.showIcons || effects.isEmpty()) {
-            HudRenderer.renderElement(
-                    renderer, drawContext, this.getLines(player, effects), config.coreSettings);
+            this.entryHeights.clear();
+            this.renderLines(drawContext, renderer, this.allLines(player, effects));
             return;
         }
 
         final CoreSettings coreSettings = config.coreSettings;
         final int elementPadding = HudRendererLib.getPadding(coreSettings);
         final List<Entry> entries = entries(renderer, player, config, effects);
+        this.entryHeights.clear();
         int textWidth = 0;
-        int elementHeight = elementPadding;
         for (Entry entry : entries) {
+            this.entryHeights.add(entry.height(renderer));
             textWidth = Math.max(textWidth, entry.textWidth());
-            elementHeight += entry.height(renderer) + elementPadding;
         }
+        final ElementCorners box =
+                HudRenderer.place(
+                        coreSettings,
+                        ICON_TEXT_OFFSET + textWidth + elementPadding * 4,
+                        this.boxHeight(entries.size(), 0));
+        HudRenderer.renderBackdrop(drawContext, box, coreSettings);
+        shorten(
+                entries,
+                this.entriesWithin(box.bottom - box.top),
+                this.hasRoomForCount(box.bottom - box.top),
+                renderer);
 
-        int elementWidth = ICON_TEXT_OFFSET + textWidth;
-        final int room = HudSpace.heightAboveNext(coreSettings, elementWidth);
-        if (elementHeight > room && entries.size() > 1) {
-            final int countHeight = renderer.lineHeight + elementPadding;
-            while (entries.size() > 1 && elementHeight + countHeight > room) {
-                elementHeight -= entries.removeLast().height(renderer) + elementPadding;
-            }
-            final Component leftOut = HudSpace.leftOut(effects.size() - entries.size());
-            if (elementHeight + countHeight <= room) {
-                final FormattedCharSequence row = leftOut.getVisualOrderText();
-                entries.add(new Entry(null, List.of(row), renderer.width(row)));
-                elementHeight += countHeight;
-            } else {
-                // there is only room for the first effect, so its name line also holds the count
-                final Entry first = entries.removeFirst();
-                final FormattedCharSequence name =
-                        FormattedCharSequence.composite(
-                                first.rows().getFirst(),
-                                Component.literal(" ").append(leftOut).getVisualOrderText());
-                first.rows().set(0, name);
-                final int width = Math.max(first.textWidth(), renderer.width(name));
-                entries.add(new Entry(first.effect(), first.rows(), width));
-                elementWidth = Math.max(elementWidth, ICON_TEXT_OFFSET + width);
-            }
-        }
-        final int posX = HudRenderer.getPosX(coreSettings, elementWidth);
-        final int posY = HudRenderer.getPosY(coreSettings, elementHeight);
-
-        final ElementCorners paddedCorners =
-                HudRenderer.getCornersWithPadding(
-                        posX, posY, posX + elementWidth, posY + elementHeight, coreSettings);
-        // with too little padding the raised first icon would stick out above the backdrop, so the
-        // top then covers it
-        paddedCorners.top = Math.min(paddedCorners.top, posY - ICON_RAISE);
-        final ElementCorners corners = HudRenderer.setElementBounds(coreSettings, paddedCorners);
-        HudRenderer.renderBackdrop(drawContext, corners, coreSettings);
-
+        final int posX = box.left + elementPadding * 2;
+        final int posY = box.top + this.topPadding();
+        final int elementWidth = box.right - box.left - elementPadding * 4;
         final int textColour = HudRendererLib.getTextColour(coreSettings);
         int entryPosY = posY;
         for (Entry entry : entries) {
@@ -156,6 +141,115 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         }
     }
 
+    private void renderLines(
+            final GuiGraphicsExtractor drawContext, final Font renderer, final NumberLines lines) {
+        final CoreSettings settings = this.getElementConfig().coreSettings;
+        if (lines.size() == 0) {
+            HudRenderer.hide(settings);
+            return;
+        }
+        final int padding = HudRendererLib.getPadding(settings) * 4;
+        final ElementCorners box =
+                HudRenderer.place(
+                        settings,
+                        lines.width() + padding,
+                        HudSpace.boxHeight(settings, lines.size()));
+        HudSpace.shorten(lines, HudSpace.linesWithin(settings, box.bottom - box.top));
+        HudRenderer.drawLines(
+                renderer,
+                drawContext,
+                lines.build(box.right - box.left - padding),
+                box,
+                settings);
+    }
+
+    /** Enough for the first icon, which is raised above its text. */
+    private int topPadding() {
+        return Math.max(
+                HudRendererLib.getPadding(this.getElementConfig().coreSettings) * 2, ICON_RAISE);
+    }
+
+    /** The height of the box around the first {@code count} effects and what is below them. */
+    private int boxHeight(final int count, final int rest) {
+        final int padding = HudRendererLib.getPadding(this.getElementConfig().coreSettings);
+        int height = this.topPadding() + padding + rest;
+        for (int i = 0; i < count; i++) {
+            height += this.entryHeights.get(i) + padding;
+        }
+        return height;
+    }
+
+    /** The count of the effects that are left out, below the others. */
+    private int countHeight() {
+        return Minecraft.getInstance().font.lineHeight
+                + HudRendererLib.getPadding(this.getElementConfig().coreSettings);
+    }
+
+    /** How many effects fit, with the count of the others below them if that fits too. */
+    private int entriesWithin(final int maxHeight) {
+        if (this.boxHeight(this.entryHeights.size(), 0) <= maxHeight) {
+            return this.entryHeights.size();
+        }
+        int count = this.entryHeights.size() - 1;
+        while (count > 1 && this.boxHeight(count, this.countHeight()) > maxHeight) {
+            count--;
+        }
+        return count;
+    }
+
+    private boolean hasRoomForCount(final int height) {
+        return this.boxHeight(this.entriesWithin(height), this.countHeight()) <= height;
+    }
+
+    @Override
+    public int leastHeight(final int fullHeight) {
+        return Math.min(
+                fullHeight,
+                this.entryHeights.isEmpty()
+                        ? HudSpace.boxHeight(this.getElementConfig().coreSettings, LEAST_LINES)
+                        : this.boxHeight(1, 0));
+    }
+
+    @Override
+    public int heightWithin(final int fullHeight, final int maxHeight) {
+        if (this.entryHeights.isEmpty()) {
+            final CoreSettings settings = this.getElementConfig().coreSettings;
+            return HudSpace.boxHeight(settings, HudSpace.linesWithin(settings, maxHeight));
+        }
+        return this.boxHeight(
+                this.entriesWithin(maxHeight),
+                this.hasRoomForCount(maxHeight) ? this.countHeight() : 0);
+    }
+
+    @Override
+    public int leaveOutOrder() {
+        return 1;
+    }
+
+    /** Keeps {@code count} entries, and says how many others there are. */
+    private static void shorten(
+            final List<Entry> entries,
+            final int count,
+            final boolean hasRoomForCount,
+            final Font renderer) {
+        final int leftOut = entries.size() - count;
+        if (leftOut <= 0) {
+            return;
+        }
+        entries.subList(count, entries.size()).clear();
+        final FormattedCharSequence text = HudSpace.leftOut(leftOut).getVisualOrderText();
+        if (hasRoomForCount) {
+            entries.add(new Entry(null, List.of(text), renderer.width(text)));
+        } else {
+            // there is only room for the first effect, so its last line also holds the count
+            final List<FormattedCharSequence> rows = entries.getFirst().rows();
+            rows.set(
+                    rows.size() - 1,
+                    FormattedCharSequence.composite(
+                            rows.getLast(), FormattedCharSequence.forward(" ", Style.EMPTY), text));
+        }
+    }
+
     /** An effect, or the count of the ones left out, which has no effect and no icon. */
     private record Entry(
             @Nullable MobEffectInstance effect, List<FormattedCharSequence> rows, int textWidth) {
@@ -171,29 +265,18 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             final StatusEffectHudConfig config,
             final List<MobEffectInstance> effects) {
         final int configuredWidth = HudRendererLib.getMaxWidth(config.coreSettings);
-        // the Fishing HUD comes and goes, so long names wrap beside it instead of making way
-        final int besideFishing =
-                HudSpace.widthBeside(
-                        config.coreSettings,
-                        getConfig().fishingHudConfig.coreSettings,
-                        ICON_TEXT_OFFSET + HudSpace.MIN_TEXT_WIDTH);
         final int maxWidth =
-                configuredWidth > 0 && besideFishing > 0
-                        ? Math.min(configuredWidth, besideFishing)
-                        : Math.max(configuredWidth, besideFishing);
+                configuredWidth > 0 ? configuredWidth : HudSpace.sideWidth(config.coreSettings);
         final int wrapWidth = Math.max(1, maxWidth - ICON_TEXT_OFFSET);
         final float tickRate = player.level().tickRateManager().tickrate();
         final List<Entry> entries = new ArrayList<>(effects.size());
         for (MobEffectInstance effect : effects) {
             final List<FormattedCharSequence> rows = new ArrayList<>();
-            addRows(renderer, rows, getEffectName(effect), maxWidth, wrapWidth);
+            rows.addAll(renderer.split(getEffectName(effect), wrapWidth));
             if (config.showDurations) {
-                addRows(
-                        renderer,
-                        rows,
-                        Component.literal(formatDuration(effect, tickRate)),
-                        maxWidth,
-                        wrapWidth);
+                rows.addAll(
+                        renderer.split(
+                                Component.literal(formatDuration(effect, tickRate)), wrapWidth));
             }
             int textWidth = 0;
             for (FormattedCharSequence row : rows) {
@@ -204,24 +287,11 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
         return entries;
     }
 
-    private static void addRows(
-            final Font renderer,
-            final List<FormattedCharSequence> rows,
-            final Component text,
-            final int maxWidth,
-            final int wrapWidth) {
-        if (maxWidth > 0) {
-            rows.addAll(renderer.split(text, wrapWidth));
-        } else {
-            rows.add(text.getVisualOrderText());
-        }
-    }
-
     private static List<MobEffectInstance> getSortedEffects(final LocalPlayer player) {
         return Ordering.natural().sortedCopy(player.getActiveEffects());
     }
 
-    private TextList getLines(final LocalPlayer player, final List<MobEffectInstance> effects) {
+    private NumberLines allLines(final LocalPlayer player, final List<MobEffectInstance> effects) {
         final StatusEffectHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
         final float tickRate = player.level().tickRateManager().tickrate();
@@ -235,7 +305,7 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
                 lines.line("effects").text(name);
             }
         }
-        return HudSpace.linesAboveNext(config.coreSettings, lines);
+        return lines;
     }
 
     /** The name the inventory gives the effect: its level is shown from II to X. */
@@ -263,26 +333,6 @@ public class StatusEffectHud implements IYieldingHudElement<StatusEffectHudConfi
             return "%d:%02d:%02d".formatted(hours, minutes, seconds);
         }
         return "%d:%02d".formatted(minutes, seconds);
-    }
-
-    @Override
-    public Size size() {
-        final StatusEffectHudConfig config = this.getElementConfig();
-        final LocalPlayer player = Minecraft.getInstance().player;
-        final List<MobEffectInstance> effects =
-                player == null ? List.of() : getSortedEffects(player);
-        if (!config.showIcons || effects.isEmpty()) {
-            return HudSpace.textSize(config.coreSettings, this.getLines(), 2);
-        }
-        final Font renderer = Minecraft.getInstance().font;
-        final List<Entry> entries = entries(renderer, player, config, effects);
-        int textWidth = 0;
-        for (Entry entry : entries) {
-            textWidth = Math.max(textWidth, entry.textWidth());
-        }
-        final int padding = HudRendererLib.getPadding(config.coreSettings);
-        return new Size(
-                ICON_TEXT_OFFSET + textWidth, entries.getFirst().height(renderer) + padding * 2);
     }
 
     @Override

@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FoodHudConfig;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import net.minecraft.client.Minecraft;
@@ -10,10 +11,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
-public class FoodHud implements IStackedHudElement<FoodHudConfig> {
+public class FoodHud implements IListHudElement<FoodHudConfig> {
     @Override
-    public HudStack.EnumMember member() {
-        return HudStack.EnumMember.FOOD;
+    public int leaveOutOrder() {
+        return 1;
     }
 
     @Override
@@ -35,8 +36,8 @@ public class FoodHud implements IStackedHudElement<FoodHudConfig> {
                 (item, count) ->
                         InventoryCounter.addLine(
                                 lines,
-                                HudStack.fit(
-                                        this.member(),
+                                HudSpace.shortName(
+                                        config.coreSettings,
                                         new ItemStack(item).getHoverName().getString()),
                                 count,
                                 config.showSlotCounts));

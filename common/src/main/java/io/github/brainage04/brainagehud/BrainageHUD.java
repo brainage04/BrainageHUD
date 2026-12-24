@@ -3,12 +3,14 @@ package io.github.brainage04.brainagehud;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
 import io.github.brainage04.brainagehud.hud.DateTimeHud;
+import io.github.brainage04.brainagehud.hud.EntityHud;
 import io.github.brainage04.brainagehud.hud.FishingHud;
-import io.github.brainage04.brainagehud.hud.HudStack;
+import io.github.brainage04.brainagehud.hud.FoodHud;
 import io.github.brainage04.brainagehud.hud.MotionHud;
 import io.github.brainage04.brainagehud.hud.NetworkHud;
 import io.github.brainage04.brainagehud.hud.PerformanceHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
+import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.ReachHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
@@ -41,22 +43,27 @@ public final class BrainageHUD {
                 ModConfig.class, SDLScancode.SDL_SCANCODE_KP_MINUS, MOD_ID, MOD_NAME);
         ModKeys.initialize();
 
-        HudRendererLib.registerHudElement(new ArmourInfoHud());
-        HudRendererLib.registerHudElement(new EnchantInfoHud());
-        HudRendererLib.registerHudElement(new ItemLogHud());
+        // an element comes after the one that it hangs on
+        HudRendererLib.registerHudElement(new PositionHud());
+        HudRendererLib.registerHudElement(new PerformanceHud());
+        HudRendererLib.registerHudElement(new NetworkHud());
+        HudRendererLib.registerHudElement(new StatusEffectHud());
+
         HudRendererLib.registerHudElement(new KeystrokesHud());
+        HudRendererLib.registerHudElement(new MotionHud());
+        HudRendererLib.registerHudElement(new EntityHud());
+        HudRendererLib.registerHudElement(new FoodHud());
+        HudRendererLib.registerHudElement(new ProjectileHud());
 
         HudRendererLib.registerHudElement(new DateTimeHud());
-        HudRendererLib.registerHudElement(new FishingHud());
-        HudStack.registerElements();
+        HudRendererLib.registerHudElement(new ItemLogHud());
+        HudRendererLib.registerHudElement(new EnchantInfoHud());
 
-        HudRendererLib.registerHudElement(new MotionHud());
-        HudRendererLib.registerHudElement(new NetworkHud());
-        HudRendererLib.registerHudElement(new PerformanceHud());
-        HudRendererLib.registerHudElement(new PositionHud());
         HudRendererLib.registerHudElement(new ReachHud());
-        HudRendererLib.registerHudElement(new StatusEffectHud());
+        HudRendererLib.registerHudElement(new FishingHud());
+
         HudRendererLib.registerHudElement(new ToggleSprintHud());
+        HudRendererLib.registerHudElement(new ArmourInfoHud());
         HudRendererLib.registerVanillaStatusEffectsHider(
                 () -> {
                     final StatusEffectHudConfig config =

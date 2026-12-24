@@ -4,7 +4,9 @@ import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 @SuppressWarnings("CanBeFinal")
@@ -12,11 +14,13 @@ public class NetworkHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Network HUD",
+                    ConfigDefaults.NETWORK_HUD,
                     true,
-                    ConfigDefaults.NETWORK_HUD_DEFAULT_X,
-                    ConfigDefaults.NETWORK_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_LEFT);
+                    ConfigDefaults.LEFT_STACK_X,
+                    ConfigDefaults.STACK_Y,
+                    EnumElementAnchor.TOP_LEFT,
+                    EnumNumberSpacingOverride.SPACES)
+                    .linkedTo(ConfigDefaults.PERFORMANCE_HUD, EnumLinkSide.BELOW);
 
     public boolean showPing = true;
 

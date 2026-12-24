@@ -14,10 +14,10 @@ public class KeystrokesHudConfig implements ICoreSettingsContainer {
     private static CoreSettings defaultCoreSettings() {
         final CoreSettings settings =
                 new CoreSettings(
-                        "Keystrokes HUD",
+                        ConfigDefaults.KEYSTROKES_HUD,
                         true,
-                        ConfigDefaults.KEYSTROKES_HUD_DEFAULT_X,
-                        ConfigDefaults.KEYSTROKES_HUD_DEFAULT_Y,
+                        ConfigDefaults.RIGHT_STACK_X,
+                        ConfigDefaults.STACK_Y,
                         EnumElementAnchor.TOP_RIGHT);
         settings.elementOverrides.padding =
                 new IntegerOverride(true, ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_PADDING);

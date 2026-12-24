@@ -4,14 +4,11 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
-import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 
@@ -19,8 +16,7 @@ import net.minecraft.world.entity.Entity;
  * How fast the camera entity is moving, from how far it moved over the last tick. Unlike its delta
  * movement, this is what actually happened after collisions, friction and vehicles.
  */
-public class MotionHud
-        implements IBasicCoreHudElement<MotionHudConfig>, IYieldingHudElement<MotionHudConfig> {
+public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
     private static final int WIDEST_METRES_PER_SECOND = -999;
     private static final int WIDEST_METRES_PER_TICK = -99;
 
@@ -83,20 +79,13 @@ public class MotionHud
     }
 
     @Override
-    public Size size() {
-        final TextList lines = this.getLines();
-        return HudSpace.textSize(this.getElementConfig().coreSettings, lines, lines.size());
-    }
-
-    @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        IYieldingHudElement.super.extractRenderState(graphics, deltaTracker);
-    }
-
-    @Override
     public boolean listsNamesAndValues() {
         return true;
+    }
+
+    @Override
+    public int leaveOutOrder() {
+        return 2;
     }
 
     @Override

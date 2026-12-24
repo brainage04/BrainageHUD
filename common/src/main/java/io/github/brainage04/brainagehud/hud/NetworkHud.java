@@ -5,19 +5,15 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
-import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Style;
 
-public class NetworkHud
-        implements IBasicCoreHudElement<NetworkHudConfig>, IYieldingHudElement<NetworkHudConfig> {
+public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     private static final long EXCELLENT_PING_LIMIT_MILLIS = 50L;
     private static final long GOOD_PING_LIMIT_MILLIS = 100L;
     private static final long MODERATE_PING_LIMIT_MILLIS = 200L;
@@ -105,15 +101,13 @@ public class NetworkHud
     }
 
     @Override
-    public Size size() {
-        final TextList lines = this.getLines();
-        return HudSpace.textSize(this.getElementConfig().coreSettings, lines, lines.size());
+    public boolean listsNamesAndValues() {
+        return true;
     }
 
     @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        IYieldingHudElement.super.extractRenderState(graphics, deltaTracker);
+    public int leaveOutOrder() {
+        return 3;
     }
 
     @Override

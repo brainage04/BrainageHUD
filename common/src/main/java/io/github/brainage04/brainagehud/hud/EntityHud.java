@@ -12,7 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 
-public class EntityHud implements IStackedHudElement<EntityHudConfig> {
+public class EntityHud implements IListHudElement<EntityHudConfig> {
     enum EnumGroup {
         CREATURES("Creatures"),
         WATER_CREATURES("Water Creatures"),
@@ -39,8 +39,8 @@ public class EntityHud implements IStackedHudElement<EntityHudConfig> {
     }
 
     @Override
-    public HudStack.EnumMember member() {
-        return HudStack.EnumMember.ENTITIES;
+    public int leaveOutOrder() {
+        return 3;
     }
 
     @Override

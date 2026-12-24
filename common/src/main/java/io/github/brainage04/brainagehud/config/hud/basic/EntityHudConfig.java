@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.basic;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -12,12 +13,13 @@ public class EntityHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Entity HUD",
+                    ConfigDefaults.ENTITY_HUD,
                     false,
-                    ConfigDefaults.LIST_STACK_DEFAULT_X,
-                    ConfigDefaults.LIST_STACK_DEFAULT_Y,
-                    EnumElementAnchor.BOTTOM_RIGHT,
-                    EnumNumberSpacingOverride.SPACES);
+                    ConfigDefaults.RIGHT_STACK_X,
+                    ConfigDefaults.STACK_Y,
+                    EnumElementAnchor.TOP_RIGHT,
+                    EnumNumberSpacingOverride.SPACES)
+                    .linkedTo(ConfigDefaults.MOTION_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip public boolean showCreatures = true;
     @ConfigEntry.Gui.Tooltip public boolean showWaterCreatures = true;

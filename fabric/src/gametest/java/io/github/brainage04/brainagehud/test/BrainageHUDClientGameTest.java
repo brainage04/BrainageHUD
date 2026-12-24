@@ -1177,18 +1177,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             config.waypointConfig.showWorldCentre = true;
             config.qualityOfLifeConfig.fullbright = 0;
             config.foodHudConfig.showSlotCounts = false;
-            // Leave the recorder's top-right title card clear without hiding any showcased element.
-            config.dateTimeHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
-            config.dateTimeHudConfig.coreSettings.x = 150;
-            config.dateTimeHudConfig.coreSettings.y = 85;
-            config.entityHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
-            config.entityHudConfig.coreSettings.x = 5;
-            config.entityHudConfig.coreSettings.y = 195;
-            config.motionHudConfig.coreSettings.elementAnchor = EnumElementAnchor.TOP_LEFT;
-            config.motionHudConfig.coreSettings.x = 5;
-            config.motionHudConfig.coreSettings.y = 265;
-            config.keystrokesHudConfig.coreSettings.y = 130;
-
             assertPositionHudShowsFixture();
             return snapshot;
         } catch (RuntimeException | Error exception) {
@@ -1197,21 +1185,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private record HudPlacement(CoreSettings settings, int x, int y, EnumElementAnchor anchor) {
-        private HudPlacement(final CoreSettings settings) {
-            this(settings, settings.x, settings.y, settings.elementAnchor);
-        }
-
-        private void restore() {
-            this.settings.x = this.x;
-            this.settings.y = this.y;
-            this.settings.elementAnchor = this.anchor;
-        }
-    }
-
     private static final class ShowcaseConfigSnapshot {
         private final ModConfig config;
-        private final List<HudPlacement> placements;
         private final boolean positionEnabled;
         private final boolean showPosition;
         private final boolean showChunkPosition;
@@ -1248,12 +1223,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
 
         private ShowcaseConfigSnapshot(final ModConfig config) {
             this.config = config;
-            this.placements =
-                    List.of(
-                            new HudPlacement(config.dateTimeHudConfig.coreSettings),
-                            new HudPlacement(config.entityHudConfig.coreSettings),
-                            new HudPlacement(config.motionHudConfig.coreSettings),
-                            new HudPlacement(config.keystrokesHudConfig.coreSettings));
             this.positionEnabled = config.positionHudConfig.coreSettings.enabled;
             this.showPosition = config.positionHudConfig.showPosition;
             this.showChunkPosition = config.positionHudConfig.showChunkPosition;
@@ -1323,7 +1292,6 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             this.config.waypointConfig.showWorldCentre = this.worldCentre;
             this.config.qualityOfLifeConfig.fullbright = this.fullbright;
             this.config.foodHudConfig.showSlotCounts = this.foodSlotCounts;
-            this.placements.forEach(HudPlacement::restore);
             ConfigUtils.saveConfig();
         }
     }
@@ -1605,29 +1573,21 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.parse(enchantmentId));
     }
 
-    /** The upper corner of each shown element on its side of the screen, but the effects' own. */
+    /** The upper right corners of the elements that the game's effect icons would move. */
     private static List<String> elementPlaces() {
-        final CoreSettings effects = ConfigUtils.getConfig().statusEffectHudConfig.coreSettings;
         return HudElementEditor.CORE_SETTINGS_ELEMENTS.values().stream()
-                .filter(element -> element.coreSettings != effects)
+                .filter(
+                        element ->
+                                element.coreSettings.drawnAnchor() == EnumElementAnchor.TOP_RIGHT)
                 .filter(element -> element.corners.right > element.corners.left)
                 .map(
                         element ->
                                 "%s %d,%d"
                                         .formatted(
                                                 element.coreSettings.elementName,
-                                                side(element.coreSettings, element.corners),
+                                                element.corners.right,
                                                 element.corners.top))
                 .toList();
-    }
-
-    /** The edge that stays when an element gets wider. */
-    private static int side(final CoreSettings settings, final ElementCorners corners) {
-        return switch (settings.elementAnchor) {
-            case TOP_LEFT, LEFT, BOTTOM_LEFT -> corners.left;
-            case TOP, CENTER, BOTTOM -> (corners.left + corners.right) / 2;
-            case TOP_RIGHT, RIGHT, BOTTOM_RIGHT -> corners.right;
-        };
     }
 
     private static void assertStatusEffectHudHasNoBounds() {

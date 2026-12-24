@@ -278,15 +278,17 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         final Minecraft minecraft = Minecraft.getInstance();
         final List<KeyStrokesItem> keystrokesList = getKeyStrokesItems(settings);
         if (keystrokesList.isEmpty()) {
+            HudRenderer.hide(settings.coreSettings);
             return;
         }
         final int elementWidth = keystrokesList.getLast().x + keystrokesList.getLast().width;
         final int elementHeight = keystrokesList.getLast().y + keystrokesList.getLast().height;
-        final CustomHudLayout.Origin origin =
+        final CustomHudLayout.Content content =
                 placeWithSharedPadding(
                         drawContext, settings.coreSettings, elementWidth, elementHeight);
-        final int posX = origin.x();
-        final int posY = origin.y();
+        // the keys keep their size in a wider stack
+        final int posX = content.x() + (content.width() - elementWidth) / 2;
+        final int posY = content.y();
 
         final long frame = ++this.renderFrame;
         final long nowNanos = System.nanoTime();
@@ -360,7 +362,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
     }
 
     /** The element's own padding is the space between the keys, not the one around them. */
-    private static CustomHudLayout.Origin placeWithSharedPadding(
+    private static CustomHudLayout.Content placeWithSharedPadding(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,
@@ -374,6 +376,7 @@ public class KeystrokesHud implements ICoreHudElement<KeystrokesHudConfig> {
         }
     }
 
+    /** The keys and the date stay level when the game's own HUD moves them. */
     @Override
     public boolean movesAsRow() {
         return true;

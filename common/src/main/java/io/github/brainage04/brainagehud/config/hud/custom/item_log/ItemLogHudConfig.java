@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.config.hud.custom.item_log;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
@@ -11,11 +12,12 @@ public class ItemLogHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Item Log HUD",
+                    ConfigDefaults.ITEM_LOG_HUD,
                     true,
-                    ConfigDefaults.ITEM_LOG_HUD_DEFAULT_X,
-                    ConfigDefaults.ITEM_LOG_HUD_DEFAULT_Y,
-                    EnumElementAnchor.TOP_RIGHT);
+                    ConfigDefaults.RIGHT_STACK_X,
+                    ConfigDefaults.STACK_Y,
+                    EnumElementAnchor.TOP_RIGHT)
+                    .linkedTo(ConfigDefaults.DATE_TIME_HUD, EnumLinkSide.BELOW);
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(

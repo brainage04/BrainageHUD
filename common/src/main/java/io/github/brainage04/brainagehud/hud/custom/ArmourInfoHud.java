@@ -9,6 +9,7 @@ import io.github.brainage04.brainagehud.util.MathUtils;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
@@ -113,7 +114,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         final CoreSettings settings = config.coreSettings;
         final List<ItemStack> stacks = stacks(player, config);
         if (stacks.isEmpty()) {
-            HudRenderer.renderElement(renderer, drawContext, new TextList(), settings);
+            HudRenderer.hide(settings);
             return;
         }
 
@@ -133,12 +134,12 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 config.durabilityFormat == EnumDurabilityFormat.NONE
                         ? 0
                         : Mth.ceil(renderer.lineHeight * scale) + ICON_TEXT_GAP;
-        final CustomHudLayout.Origin origin =
+        final CustomHudLayout.Content content =
                 place(drawContext, settings, rowWidth, iconY + ITEM_ICON_SIZE, 0);
         // the icons of the hotbar are one pixel closer to the bottom of the screen than a text box
-        final int originY = origin.y() + (isBesideHotbar ? 1 : 0);
+        final int originY = content.y() + (isBesideHotbar ? 1 : 0);
         for (int i = 0; i < stacks.size(); i++) {
-            final int iconX = origin.x() + i * slotWidth;
+            final int iconX = content.x() + i * slotWidth;
             drawItem(drawContext, stacks.get(i), iconX, originY + iconY, config);
             final String text = String.join("", shownDurability(stacks.get(i), config));
             // the last pixel of a character is the space behind it
@@ -195,7 +196,7 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             texts = texts(stacks, config, false);
             textWidth = widestText(texts, renderer);
         }
-        final CustomHudLayout.Origin origin =
+        final CustomHudLayout.Content content =
                 place(
                         drawContext,
                         config.coreSettings,
@@ -203,15 +204,15 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                         (ITEM_ICON_SIZE + padding) * stacks.size() - padding,
                         screenMargin() + iconGap);
         for (int i = 0; i < stacks.size(); i++) {
-            final int itemY = origin.y() + i * (ITEM_ICON_SIZE + padding);
-            drawItem(drawContext, stacks.get(i), origin.x(), itemY, config);
+            final int itemY = content.y() + i * (ITEM_ICON_SIZE + padding);
+            drawItem(drawContext, stacks.get(i), content.x(), itemY, config);
             drawText(
                     drawContext,
                     texts.get(i),
                     HudRenderer.alignContentX(
                             config.coreSettings,
-                            origin.x() + textOffset,
-                            textWidth,
+                            content.x() + textOffset,
+                            content.width() - textOffset,
                             renderer.width(texts.get(i))),
                     itemY + TEXT_OFFSET_Y,
                     config.coreSettings);
@@ -226,25 +227,22 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return width;
     }
 
-    private static CustomHudLayout.Origin place(
+    private static CustomHudLayout.Content place(
             final GuiGraphicsExtractor drawContext,
             final CoreSettings settings,
             final int width,
             final int height,
             final int gap) {
-        final int shift =
+        final int boxWidth = width + HudRendererLib.getPadding(settings) * 4;
+        settings.offsetX =
                 isBesideHotbar(settings)
                         ? afterHotbar()
                                 + gap
-                                - HudRenderer.getPosX(settings, width)
-                                + settings.shiftX
+                                - HudRendererLib.getPadding(settings) * 2
+                                - settings.elementAnchor.offsetX(
+                                        HudRenderer.getScaledWidth() - boxWidth)
                         : 0;
-        settings.x += shift;
-        try {
-            return CustomHudLayout.place(drawContext, settings, width, height);
-        } finally {
-            settings.x -= shift;
-        }
+        return CustomHudLayout.place(drawContext, settings, width, height);
     }
 
     private static void drawItem(
@@ -291,7 +289,8 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
     }
 
     private static boolean isBesideHotbar(final CoreSettings settings) {
-        return settings.x == ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X
+        return settings.link.side == EnumLinkSide.NONE
+                && settings.x == ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X
                 && settings.y == ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y
                 && settings.elementAnchor == EnumElementAnchor.BOTTOM;
     }
