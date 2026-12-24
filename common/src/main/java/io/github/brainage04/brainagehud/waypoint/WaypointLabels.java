@@ -7,6 +7,7 @@ import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import io.github.brainage04.brainagehud.util.MathUtils;
 import java.util.ArrayList;
 import java.util.List;
+import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -55,7 +56,10 @@ public final class WaypointLabels {
         final WaypointConfig config = getConfig().waypointConfig;
         final GameRenderer renderer = minecraft.gameRenderer;
         final GameRenderState state = renderer.gameRenderState();
-        if (level == null || !state.shouldRenderLevel || !config.showLabels) {
+        if (level == null
+                || !state.shouldRenderLevel
+                || !config.showLabels
+                || minecraft.gui.screen() instanceof AbstractConfigScreen) {
             return;
         }
         WaypointRenderer.collectShown(level, config, WAYPOINTS);
