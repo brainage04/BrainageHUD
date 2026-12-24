@@ -172,12 +172,15 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         return filled;
     }
 
+    /** Never less than one pixel of the screen for each pixel of the font. */
     private static float numberScale(final ArmourInfoHudConfig config) {
-        return config.coreSettings
-                        .elementOverrides
-                        .lines()
-                        .size(ConfigDefaults.ARMOUR_INFO_HUD_NUMBERS_LINE)
-                / (float) LineSettings.FULL_SIZE;
+        final float size =
+                config.coreSettings
+                                .elementOverrides
+                                .lines()
+                                .size(ConfigDefaults.ARMOUR_INFO_HUD_NUMBERS_LINE)
+                        / (float) LineSettings.FULL_SIZE;
+        return Math.max(size, 1F / Minecraft.getInstance().getWindow().getGuiScale());
     }
 
     private static float onScreenPixel(final float position) {
