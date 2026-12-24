@@ -112,6 +112,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         this.context.runOnClient(
                 client -> {
                     client.options.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
+                    // the mod did this at its first start, and the test client set the options back
+                    client.options.showSubtitles().set(true);
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
                     client.resizeGui();
                 });
