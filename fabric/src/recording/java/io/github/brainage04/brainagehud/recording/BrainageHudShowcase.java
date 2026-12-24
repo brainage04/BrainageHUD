@@ -316,6 +316,8 @@ public final class BrainageHudShowcase {
         // The server sends chunks only as far as the client last asked for.
         this.context.runOnClient(
                 client -> {
+                    // the mod did this at its first start, and the recorder set the options back
+                    client.options.showSubtitles().set(true);
                     client.options.renderDistance().set(LOADED_DISTANCE);
                     client.options.broadcastOptions();
                 });
