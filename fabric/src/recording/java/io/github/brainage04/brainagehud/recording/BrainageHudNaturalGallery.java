@@ -29,9 +29,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffect;
@@ -66,6 +69,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
     private static final GalleryView PLAINS =
             new GalleryView(-1903.5D, 94.0D, 1704.5D, 96.35834F, 17.458467F);
     private static final int GALLERY_GUI_SCALE = 2;
+
+    /** Until the client hears a sound of the server. */
+    private static final int SOUND_TICKS = 3;
+
     private static final int MIN_FPS = 20;
     private static final double MIN_TPS = 19.9D;
     private static final int TPS_TIMEOUT_TICKS = 120 * SharedConstants.TICKS_PER_SECOND;
@@ -228,6 +235,8 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                         ClientGameTestScenes.require(
                                 ModItemLogEvents.log().size() == LOGGED_ITEMS,
                                 "The item log must show its four rows"));
+        this.hear("entity.sheep.ambient", CHERRY_GROVE.at(-2.0D, -5.0D, 0.0D));
+        this.hear("entity.item.pickup", CHERRY_GROVE.at(1.0D, 0.0D, 0.0D));
         this.save("01-hud-overview");
         this.setItemLog(false);
     }
@@ -422,7 +431,10 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                     viewer.setHealth(17.0F);
                 });
         this.context.waitFor(_ -> new ReachHud().getLines().toString().contains("Sheep"));
-        this.capture("05-pink-sheep-plains", PLAINS);
+        this.gallery.turnClient(PLAINS);
+        this.context.waitFor(_ -> runsSmoothly(), TPS_TIMEOUT_TICKS);
+        this.hear("entity.sheep.ambient", PLAINS.at(2.8D, 0.0D, 0.0D));
+        this.save("05-pink-sheep-plains");
     }
 
     private void stage(
@@ -451,11 +463,30 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         this.save(name);
     }
 
+    /** Plays a sound at a place, so that the picture has its subtitle. */
+    private void hear(final String sound, final Vec3 place) {
+        this.gallery.onServer(
+                viewer ->
+                        viewer.level()
+                                .playSound(
+                                        null,
+                                        place.x,
+                                        place.y,
+                                        place.z,
+                                        BuiltInRegistries.SOUND_EVENT.getValue(
+                                                Identifier.withDefaultNamespace(sound)),
+                                        SoundSource.NEUTRAL,
+                                        1.0F,
+                                        1.0F));
+        this.context.waitTicks(SOUND_TICKS);
+    }
+
     private void save(final String name) {
         this.gallery.clearHud();
         this.context.runOnClient(
                 _ -> {
-                    ClientGameTestScenes.require(runsSmoothly(), name + ": the server or the client lags");
+                    ClientGameTestScenes.require(
+                            runsSmoothly(), name + ": the server or the client lags");
                     assertNoHudOverlaps(name);
                 });
         this.gallery.capture(name);
