@@ -1,15 +1,19 @@
 package io.github.brainage04.brainagehud.test;
 
 import io.github.brainage04.brainagehud.BrainageHUD;
+import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.config.hud.custom.item_log.ItemLogHudConfig;
 import io.github.brainage04.brainagehud.hud.FishingHud;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
+import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.UiChecks;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import me.shedaniel.autoconfig.AutoConfigClient;
@@ -17,14 +21,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.DeltaTracker;
 
-/** Gives every screen and every HUD element to UiChecks, with something to show in each of them. */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class UiChecksClientGameTest implements FabricClientGameTest {
     private static final int SETTLE_TICKS = 60;
     private static final float LOOK_AT_FEET = 60;
-
-    /** Longer than the checks take, so the Item Log HUD keeps its entries. */
-    private static final int FADE_SECONDS = 3600;
 
     private static final List<String> SETUP =
             List.of(
@@ -54,18 +54,34 @@ public final class UiChecksClientGameTest implements FabricClientGameTest {
                 ClientGameTestServers.flatServerProperties(),
                 "BrainageHUD UI checks",
                 server -> {
-                    context.runOnClient(_ -> showEveryElement());
-                    SETUP.forEach(server::runCommand);
-                    context.waitTicks(SETTLE_TICKS);
-                    checkEverything(context, server::runCommand);
-                    checkFishing(context, server::runCommand);
+                    final List<CoreSettings> hidden = new ArrayList<>();
+                    for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+                        final CoreSettings settings = element.getElementConfig().getCoreSettings();
+                        if (!settings.enabled) {
+                            hidden.add(settings);
+                        }
+                    }
+                    final ItemLogHudConfig itemLog = ConfigUtils.getConfig().itemLogHudConfig;
+                    final int fadeSeconds = itemLog.fadeSeconds;
+                    try {
+                        context.runOnClient(
+                                _ -> {
+                                    hidden.forEach(settings -> settings.enabled = true);
+                                    itemLog.fadeSeconds =
+                                            ConfigDefaults.ITEM_LOG_HUD_MAX_FADE_SECONDS;
+                                });
+                        SETUP.forEach(server::runCommand);
+                        context.waitTicks(SETTLE_TICKS);
+                        checkEverything(context, server::runCommand);
+                        checkFishing(context, server::runCommand);
+                    } finally {
+                        context.runOnClient(
+                                _ -> {
+                                    hidden.forEach(settings -> settings.enabled = false);
+                                    itemLog.fadeSeconds = fadeSeconds;
+                                });
+                    }
                 });
-    }
-
-    private static void showEveryElement() {
-        HudRenderer.REGISTERED_ELEMENTS.forEach(
-                element -> element.getElementConfig().getCoreSettings().enabled = true);
-        ConfigUtils.getConfig().itemLogHudConfig.fadeSeconds = FADE_SECONDS;
     }
 
     private static void checkEverything(
@@ -77,8 +93,17 @@ public final class UiChecksClientGameTest implements FabricClientGameTest {
                         .screen(
                                 "Settings",
                                 () -> AutoConfigClient.getConfigScreen(ModConfig.class, null).get())
-                        .changeNumbers(_ -> commands.accept("tp @a 1234.5 -60 -1234.5 100 60"))
-                        .changeNumbers(_ -> commands.accept("tp @a 128.5 -60 -1208.5 135 60"));
+                        // The arrows also give the Item Log HUD new entries in each window size.
+                        .changeNumbers(
+                                _ -> {
+                                    commands.accept("tp @a 1234.5 -60 -1234.5 135 60");
+                                    commands.accept("give @a arrow 9");
+                                })
+                        .changeNumbers(
+                                _ -> {
+                                    commands.accept("tp @a 128.5 -60 -1208.5 135 60");
+                                    commands.accept("clear @a arrow 9");
+                                });
         addElements(checks).run(context);
     }
 
