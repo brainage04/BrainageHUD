@@ -26,6 +26,7 @@ public final class ConfigDefaults {
 
     public static final int RIGHT_STACK_X = -5;
     public static final int STACK_Y = 5;
+    public static final int BOTTOM_STACK_Y = -5;
 
     /** At this place, the Armour Info HUD is on the right of the hotbar. */
     public static final int ARMOUR_INFO_HUD_DEFAULT_X = 0;
@@ -52,15 +53,17 @@ public final class ConfigDefaults {
     public static final int NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED = 3;
 
     public static final int REACH_HUD_DEFAULT_X = 0;
-    public static final int REACH_HUD_DEFAULT_Y = 23;
+
+    /** From one margin below the crosshair. */
+    public static final int REACH_HUD_DEFAULT_Y = 0;
 
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_X = 5;
     public static final int TOGGLE_SPRINT_HUD_DEFAULT_Y = -5;
 
     public static final int KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY = 0;
 
-    public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 255;
-    public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 100;
+    public static final int KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY = 100;
+    public static final int KEYSTROKES_HUD_DEFAULT_KEY_BACKDROP_OPACITY = 40;
 
     /**
      * The Keystrokes HUD's own padding override, on by default. With 21-pixel keys it makes the

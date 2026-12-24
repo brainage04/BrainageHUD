@@ -16,10 +16,10 @@ public class EntityHudConfig implements ICoreSettingsContainer {
                             ConfigDefaults.ENTITY_HUD,
                             false,
                             ConfigDefaults.RIGHT_STACK_X,
-                            ConfigDefaults.STACK_Y,
-                            EnumElementAnchor.TOP_RIGHT,
+                            ConfigDefaults.BOTTOM_STACK_Y,
+                            EnumElementAnchor.BOTTOM_RIGHT,
                             EnumNumberSpacingOverride.SPACES)
-                    .linkedTo(ConfigDefaults.MOTION_HUD, EnumLinkSide.BELOW);
+                    .linkedTo(ConfigDefaults.FOOD_HUD, EnumLinkSide.ABOVE);
 
     @ConfigEntry.Gui.Tooltip public boolean showCreatures = true;
     @ConfigEntry.Gui.Tooltip public boolean showWaterCreatures = true;

@@ -62,7 +62,7 @@ Every HUD element has the same Core Settings:
 - **Element Anchor**
 - **Element Name**
 
-Elements can be linked in the HUD element editor. By default, Performance, Network and Status Effect hang below Position, and Motion, Entity, Food and Projectile below Keystrokes. Enchant Info is beside Position, Date/Time beside Keystrokes with the Item Log below it, and Fishing is below Reach. A linked element follows the one it hangs on, so its X Coordinate, Y Coordinate and Element Anchor only count once it is unlinked. A list that has too little room gets shorter and says how many lines are left out.
+Elements can be linked in the HUD element editor. By default, Performance, Network and Status Effect hang below Position, and Date/Time and Item Log below Keystrokes. Food, Entity and Motion stand on Projectile at the bottom right. Enchant Info is beside Position, and Fishing is below Reach. A linked element follows the one it hangs on, so its X Coordinate, Y Coordinate and Element Anchor only count once it is unlinked. A list that has too little room gets shorter and says how many lines are left out.
 
 Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
@@ -273,9 +273,11 @@ Dragging and nudging elements in the element editor is explained in [HudRenderer
 
 The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off.
 
-The Armour Info HUD sits on the right of the hotbar until you move it.
+The Armour Info HUD sits on the right of the hotbar until you move it. The lists at the bottom right go above it where they would meet.
 
-With every element on, a small GUI has no room for some of them. The Entity and Network HUDs are left out first, then the Motion and Performance HUDs.
+The Reach and Fishing HUDs start one Screen Margin below the crosshair, and their Y Coordinate moves them from there. While you aim at a mob with a weapon that has a cooldown, they start below the attack indicator.
+
+A small GUI has no room for every element. On the left, the Network HUD is left out first, then the Performance HUD. On the right it is the Item Log HUD, then the Entity, Motion and Food HUDs.
 
 Elements move to the nearest free place when the game's status effects, boss bars or scoreboard come too close, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 

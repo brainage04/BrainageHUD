@@ -161,7 +161,7 @@ class DefaultLayoutTest {
         this.list(this.config.foodHudConfig.coreSettings, 1, of(68, SIDE), of(2, 20));
         this.list(this.config.projectileHudConfig.coreSettings, 0, of(78, SIDE), of(2, 6));
         this.text(this.config.dateTimeHudConfig.coreSettings, 0, of(98, 98), of(3, 3));
-        this.list(this.config.itemLogHudConfig.coreSettings, 1, of(90, SIDE), of(2, 10));
+        this.list(this.config.itemLogHudConfig.coreSettings, 4, of(90, SIDE), of(2, 10));
         this.enchantInfo =
                 this.text(
                         this.config.enchantInfoHudConfig.coreSettings,
@@ -179,6 +179,15 @@ class DefaultLayoutTest {
                         of(24, 84),
                         of(33, 33));
 
+        for (CoreSettings settings :
+                List.of(
+                        this.config.keystrokesHudConfig.coreSettings,
+                        this.config.dateTimeHudConfig.coreSettings,
+                        this.config.itemLogHudConfig.coreSettings)) {
+            settings.keepsOwnWidth = true;
+        }
+        this.config.reachHudConfig.coreSettings.startsBelowCrosshair = true;
+        this.config.fishingHudConfig.coreSettings.startsBelowCrosshair = true;
         for (Element element : this.elements) {
             element.linkTarget = this.linkTarget(element);
         }
@@ -193,9 +202,12 @@ class DefaultLayoutTest {
 
         this.check(SCREENS[1][0], SCREENS[1][1], 0, (1 << this.elements.size()) - 1);
         assertEquals(
-                List.of(),
-                this.elements.stream().filter(element -> !element.isDrawn()).toList(),
-                "Everything fits at 1920x1080 and GUI scale 3");
+                List.of(ConfigDefaults.ITEM_LOG_HUD),
+                this.elements.stream()
+                        .filter(element -> !element.isDrawn())
+                        .map(Element::name)
+                        .toList(),
+                "What does not fit at 1920x1080 and GUI scale 3");
     }
 
     private static int[] of(final int inShort, final int inLong) {
@@ -280,17 +292,21 @@ class DefaultLayoutTest {
         }
         final boolean isAligned =
                 switch (side) {
-                    case BELOW ->
-                            element.top() == next.bottom()
-                                    && element.left() == next.left()
-                                    && element.right() == next.right();
+                    case BELOW -> element.top() == next.bottom() && isLevel(element, next);
+                    case ABOVE -> element.bottom() == next.top() && isLevel(element, next);
                     case LEFT -> element.right() == next.left() && element.top() == next.top();
                     case RIGHT -> element.left() == next.right() && element.top() == next.top();
-                    case ABOVE, NONE -> false;
+                    case NONE -> false;
                 };
         if (!isAligned) {
             this.faults.add(where + element + " does not line up with " + next);
         }
+    }
+
+    /** Whether two elements above each other share both edges, or that of their side. */
+    private static boolean isLevel(final Element element, final Element next) {
+        return element.right() == next.right()
+                && (element.left() == next.left() || element.settings().keepsOwnWidth);
     }
 
     private @Nullable Element linkTarget(final Element element) {

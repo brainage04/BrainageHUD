@@ -8,6 +8,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"io.github.brainage04.brainagehud.test.WaypointTextClientGameTest",
+			"io.github.brainage04.brainagehud.test.CrosshairGapClientGameTest",
 			"io.github.brainage04.brainagehud.test.HudRowsClientGameTest",
 			"io.github.brainage04.brainagehud.test.HudLayoutClientGameTest",
 			"io.github.brainage04.brainagehud.test.BrainageHUDClientGameTest",
