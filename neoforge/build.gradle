@@ -16,3 +16,8 @@ dependencies {
 	implementation "me.shedaniel.cloth:cloth-config-neoforge:${rootProject.cloth_config_version}"
 	implementation "io.github.brainage04:hudrendererlib-neoforge:${rootProject.hudrendererlib_version}"
 }
+
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	// without a sound device the game switches sound off, and then it draws no subtitles
+	environment 'ALSOFT_DRIVERS', 'null'
+}
