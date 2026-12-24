@@ -70,7 +70,7 @@ Every HUD element also has Style Overrides, which override the global settings i
 - **Padding**
 - **Max Width**
 - **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs, and Global for the others
-- **Lines**: for each kind of line, whether its name is shown and how many spaces are behind the name. By default X, Y and Z have one space, and direction, rotation, light and biome show no name
+- **Lines**: for each kind of line, whether its name is shown and how many spaces are behind the name. By default X, Y and Z have one space, and direction, rotation and light show no name
 - **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Food, Entity, Projectile, Motion, Toggle Sprint, Armour Info and Item Log HUDs), and for the others the side of the screen that the element is on
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.

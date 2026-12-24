@@ -5,27 +5,22 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.SectionPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3fc;
 
 public final class WaypointRenderer {
     /**
@@ -40,13 +35,6 @@ public final class WaypointRenderer {
 
     private static final double MARKER_GROWTH_START = 24.0D;
 
-    private static final double LABEL_GROWTH_START = 12.0D;
-
-    private static final double NAME_DISTANCE = 16.0D;
-
-    private static final float FOCUS_ANGLE = 5.0F;
-
-    private static final float TEXT_SCALE = 0.025F;
     private static final int PULSE_SEGMENTS = 48;
     private static final double PULSE_DISTANCE = 48.0D;
 
@@ -58,9 +46,8 @@ public final class WaypointRenderer {
     private static final float BEAM_SOLID_RADIUS = 0.09F;
     private static final float BEAM_GLOW_RADIUS = 0.15F;
 
-    private static final int RGB_MASK = 0xFFFFFF;
+    static final int RGB_MASK = 0xFFFFFF;
     private static final int WHITE_RGB = 0xFFFFFF;
-    private static final int DISTANCE_TEXT_RGB = 0xE0E0E0;
 
     private static final double STANDING_MIN_OFFSET_Y = -2.5D;
     private static final double STANDING_MAX_OFFSET_Y = 0.5D;
@@ -70,7 +57,6 @@ public final class WaypointRenderer {
     private static final float GEM_HALF_HEIGHT_RATIO = 0.36F;
     private static final float GEM_BASE_HEIGHT = 0.1F;
     private static final float GEM_HOVER_HEIGHT = 1.3F;
-    private static final double LABEL_GAP = 0.3D;
 
     private static final int GEM_CORNERS = 4;
     private static final float GEM_RADIUS_RATIO = 0.7F;
@@ -91,42 +77,29 @@ public final class WaypointRenderer {
     private static final int PULSE_MAX_ALPHA = 200;
     private static final float PULSE_WHITE_BLEND = 0.3F;
 
-    private static final int NAME_ROW_OFFSET = -2;
-    private static final int SEE_THROUGH_TEXT_ALPHA = 110;
-    private static final int SEE_THROUGH_BACKGROUND_ALPHA = 96;
-
     private static final long METRES_PER_KILOMETRE = 1000L;
 
-    // Reused across beams on the render thread to avoid per-beam allocations every frame.
+    // Reused on the render thread to avoid allocations every frame.
     private static final BeamGeometry BEAM_GEOMETRY = new BeamGeometry();
+    private static final List<Waypoint> WAYPOINTS = new ArrayList<>();
 
     private WaypointRenderer() {}
 
     public static void submit(
             final PoseStack poseStack, final SubmitNodeCollector collector, final Camera camera) {
         final WaypointConfig config = getConfig().waypointConfig;
-        if (!config.showInWorld) {
-            return;
-        }
-
         final Minecraft minecraft = Minecraft.getInstance();
         final ClientLevel level = minecraft.level;
         if (level == null) {
             return;
         }
 
-        final String dimension = level.dimension().identifier().toString();
-        final Optional<List<Waypoint>> waypoints = WaypointStore.current();
-        final boolean anyWaypoints = waypoints.isPresent() && !waypoints.get().isEmpty();
-        if (!anyWaypoints && !config.showWorldCentre) {
+        collectShown(level, config, WAYPOINTS);
+        if (WAYPOINTS.isEmpty()) {
             return;
         }
 
-        final float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         final float fogPartialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        final float time =
-                Math.floorMod(level.getGameTime(), (long) SharedConstants.TICKS_PER_GAME_DAY)
-                        + partialTick;
         final float environmentalFogEnd =
                 camera.attributeProbe()
                         .getValue(EnvironmentAttributes.FOG_END_DISTANCE, fogPartialTick);
@@ -136,28 +109,66 @@ public final class WaypointRenderer {
         final Frame frame =
                 new Frame(
                         camera,
-                        minecraft.font,
                         config,
-                        time,
+                        time(minecraft, level),
                         projectionDistance,
                         level.getMinY(),
                         level.getMaxY() + 1);
 
-        if (config.showWorldCentre) {
-            submitWaypoint(poseStack, collector, frame, WorldCentre.in(dimension));
+        for (int i = 0; i < WAYPOINTS.size(); i++) {
+            submitWaypoint(poseStack, collector, frame, WAYPOINTS.get(i));
         }
-        if (anyWaypoints) {
-            for (Waypoint waypoint : waypoints.get()) {
-                if (waypoint.visible && waypoint.dimension.equals(dimension)) {
-                    submitWaypoint(poseStack, collector, frame, waypoint);
-                }
+    }
+
+    /** Puts the waypoints that the player sees in this dimension into {@code shown}. */
+    static void collectShown(
+            final ClientLevel level, final WaypointConfig config, final List<Waypoint> shown) {
+        shown.clear();
+        if (!config.showInWorld) {
+            return;
+        }
+        final String dimension = level.dimension().identifier().toString();
+        if (config.showWorldCentre) {
+            shown.add(WorldCentre.in(dimension));
+        }
+        final List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
+        for (int i = 0; i < waypoints.size(); i++) {
+            final Waypoint waypoint = waypoints.get(i);
+            if (waypoint.visible && waypoint.dimension.equals(dimension)) {
+                shown.add(waypoint);
             }
         }
     }
 
+    /** The game time that the markers move with. */
+    static float time(final Minecraft minecraft, final ClientLevel level) {
+        return Math.floorMod(level.getGameTime(), (long) SharedConstants.TICKS_PER_GAME_DAY)
+                + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+    }
+
+    /** Standing on a waypoint, its gem and label would sit in the player's face. */
+    static boolean isStandingOn(final Vec3 offset) {
+        return offset.horizontalDistance() < 1.0D
+                && offset.y > STANDING_MIN_OFFSET_Y
+                && offset.y < STANDING_MAX_OFFSET_Y;
+    }
+
+    static float markerSize(final double distance) {
+        return (float) Math.max(1.0D, distance / MARKER_GROWTH_START);
+    }
+
+    static float gemHalfHeight(final float markerSize) {
+        return GEM_HALF_HEIGHT_RATIO * markerSize;
+    }
+
+    /** How far the centre of the gem is above the ground. */
+    static float gemCentre(final float time, final float markerSize) {
+        final float bob = BOB_AMPLITUDE * Mth.sin(time * BOB_SPEED);
+        return GEM_BASE_HEIGHT + (GEM_HOVER_HEIGHT + bob) * markerSize;
+    }
+
     private record Frame(
             Camera camera,
-            Font font,
             WaypointConfig config,
             float time,
             double projectionDistance,
@@ -174,17 +185,6 @@ public final class WaypointRenderer {
         final double distance = offset.length();
         final double horizontalDistance = offset.horizontalDistance();
         final int rgb = waypoint.colour & RGB_MASK;
-        // standing on the waypoint: its gem and label would sit in the player's face
-        final boolean standingOnIt =
-                horizontalDistance < 1.0D
-                        && offset.y > STANDING_MIN_OFFSET_Y
-                        && offset.y < STANDING_MAX_OFFSET_Y;
-
-        final float markerSize = (float) Math.max(1.0D, distance / MARKER_GROWTH_START);
-        final float bob = BOB_AMPLITUDE * Mth.sin(frame.time * BOB_SPEED);
-        final float gemHalfHeight = GEM_HALF_HEIGHT_RATIO * markerSize;
-        final float gemCentre = GEM_BASE_HEIGHT + (GEM_HOVER_HEIGHT + bob) * markerSize;
-
         if (frame.config.showBeams && horizontalDistance > BEAM_MIN_HORIZONTAL_DISTANCE) {
             submitBeam(poseStack, collector, frame, offset, waypoint.y, rgb);
         }
@@ -198,22 +198,16 @@ public final class WaypointRenderer {
             if (distance < PULSE_DISTANCE) {
                 submitPulse(poseStack, collector, frame.time, rgb);
             }
-            if (!standingOnIt) {
-                submitGem(poseStack, collector, frame.time, rgb, gemCentre, gemHalfHeight);
+            if (!isStandingOn(offset)) {
+                final float markerSize = markerSize(distance);
+                submitGem(
+                        poseStack,
+                        collector,
+                        frame.time,
+                        rgb,
+                        gemCentre(frame.time, markerSize),
+                        gemHalfHeight(markerSize));
             }
-        }
-        if (frame.config.showLabels && !standingOnIt) {
-            final Vec3 labelPosition =
-                    base.add(0.0D, gemCentre + gemHalfHeight + LABEL_GAP * markerSize, 0.0D);
-            submitLabel(
-                    poseStack,
-                    collector,
-                    frame,
-                    waypoint,
-                    rgb,
-                    distance,
-                    labelPosition,
-                    (float) (labelPosition.y - base.y));
         }
 
         poseStack.popPose();
@@ -424,93 +418,6 @@ public final class WaypointRenderer {
                         }
                     }
                 });
-    }
-
-    private static void submitLabel(
-            final PoseStack poseStack,
-            final SubmitNodeCollector collector,
-            final Frame frame,
-            final Waypoint waypoint,
-            final int rgb,
-            final double distance,
-            final Vec3 labelPosition,
-            final float height) {
-        final boolean showName =
-                frame.config.alwaysShowNames
-                        || distance < NAME_DISTANCE
-                        || isFocused(frame.camera, labelPosition);
-        final float scale =
-                TEXT_SCALE
-                        * (float) Math.max(1.0D, distance / LABEL_GROWTH_START)
-                        * frame.config.labelScalePercent
-                        / MathUtils.PERCENT_SCALE;
-
-        poseStack.pushPose();
-        poseStack.translate(0.0F, height, 0.0F);
-        poseStack.rotate(frame.camera.rotation());
-        poseStack.scale(scale, -scale, scale);
-
-        final Component distanceText = Component.literal(formatDistance(distance));
-        if (showName) {
-            text(
-                    poseStack,
-                    collector,
-                    frame.font,
-                    Component.literal(waypoint.name),
-                    NAME_ROW_OFFSET * frame.font.lineHeight - 1,
-                    rgb);
-            text(
-                    poseStack,
-                    collector,
-                    frame.font,
-                    distanceText,
-                    -frame.font.lineHeight,
-                    DISTANCE_TEXT_RGB);
-        } else {
-            text(poseStack, collector, frame.font, distanceText, -frame.font.lineHeight, rgb);
-        }
-
-        poseStack.popPose();
-    }
-
-    private static void text(
-            final PoseStack poseStack,
-            final SubmitNodeCollector collector,
-            final Font font,
-            final Component text,
-            final int y,
-            final int rgb) {
-        final float x = -font.width(text) / 2.0F;
-        collector.submitText(
-                poseStack,
-                x,
-                y,
-                text.getVisualOrderText(),
-                false,
-                Font.DisplayMode.SEE_THROUGH,
-                LightCoordsUtil.FULL_BRIGHT,
-                ARGB.color(SEE_THROUGH_TEXT_ALPHA, rgb),
-                ARGB.color(SEE_THROUGH_BACKGROUND_ALPHA, 0),
-                0);
-        collector.submitText(
-                poseStack,
-                x,
-                y,
-                text.getVisualOrderText(),
-                false,
-                Font.DisplayMode.NORMAL,
-                LightCoordsUtil.FULL_BRIGHT,
-                ARGB.opaque(rgb),
-                0,
-                0);
-    }
-
-    private static boolean isFocused(final Camera camera, final Vec3 target) {
-        final Vec3 direction = target.subtract(camera.position()).normalize();
-        final Vector3fc forward = camera.forwardVector();
-        final double cosine =
-                direction.x * forward.x() + direction.y * forward.y() + direction.z * forward.z();
-        return cosine > Math.cos(FOCUS_ANGLE * Mth.DEG_TO_RAD);
     }
 
     static String formatDistance(final double distance) {

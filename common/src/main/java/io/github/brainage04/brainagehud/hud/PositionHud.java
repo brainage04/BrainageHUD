@@ -5,7 +5,9 @@ import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
+import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
 import io.github.brainage04.hudrendererlib.config.core.EnumTextAlignment;
+import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -23,6 +25,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.lighting.LightEngine;
 import org.jetbrains.annotations.Nullable;
 
 public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
@@ -33,6 +36,9 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final int WIDEST_COORDINATE = -99_999;
     private static final int WIDEST_TRUE_YAW = -9999;
     private static final String WIDEST_SECTIONS = "9999";
+    private static final String WIDEST_LIGHT = Integer.toString(LightEngine.MAX_LEVEL);
+    private static final String WIDEST_DIRECTION = "NW ";
+    private static final String WIDEST_AXES = "(-X, -Z)";
 
     // LevelExtractor.java:619-632 and 635-639 (26.3)
     static final Pattern SECTION_STATISTICS =
@@ -110,16 +116,14 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         if (config.eCounter) {
             final Matcher counts = ENTITY_STATISTICS.matcher(levelExtractor.entityStatistics());
             if (counts.matches()) {
-                final boolean apart =
-                        HudRendererLib.getTextAlignment(config.coreSettings)
-                                == EnumTextAlignment.EDGES;
                 lines.line("entities")
                         .label(
                                 "E: %s/%s%s "
                                         .formatted(
                                                 counts.group("rendered"),
                                                 counts.group("total"),
-                                                apart ? "" : ","))
+                                                this.isAtEdges() ? "" : ","))
+                        .leastGap(1)
                         .text("SD: " + counts.group("simulation"));
             }
         }
@@ -138,11 +142,16 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         }
 
         if (config.showLight) {
-            lines.line("light")
-                    .label("Light: ")
-                    .value(brightness(level, LightLayer.SKY, player))
-                    .text(" sky, ")
-                    .value(brightness(level, LightLayer.BLOCK, player))
+            final String end = this.isAtEdges() ? " sky " : " sky, ";
+            this.pair(
+                            lines,
+                            "light",
+                            "Light:",
+                            this.filled(brightness(level, LightLayer.SKY, player), WIDEST_LIGHT)
+                                    + end,
+                            WIDEST_LIGHT + end)
+                    .leastGap(1)
+                    .value(brightness(level, LightLayer.BLOCK, player), WIDEST_LIGHT)
                     .text(" block");
         }
 
@@ -153,13 +162,46 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                     .ifPresent(
                             biome ->
                                     lines.line("biome")
-                                            .label("Biome: ")
+                                            .label(
+                                                    Component.translatable(
+                                                                    "hud.brainagehud.position.biome")
+                                                            .append(" "))
                                             .text(
                                                     Component.translatable(
                                                             biome.toLanguageKey("biome"))));
         }
 
         return lines.build();
+    }
+
+    private boolean isAtEdges() {
+        return HudRendererLib.getTextAlignment(this.getElementConfig().coreSettings)
+                == EnumTextAlignment.EDGES;
+    }
+
+    /**
+     * Starts a line with {@code left} at its left edge, behind the name if the player shows that.
+     * What the caller adds goes to the right edge. The line has a name of its own in NumberLines,
+     * where hiding the name of a line hides everything at the left edge.
+     */
+    private NumberLines.Line pair(
+            final NumberLines lines,
+            final String line,
+            final String name,
+            final String left,
+            final String widestLeft) {
+        final LineSettings settings = this.getElementConfig().coreSettings.elementOverrides.lines();
+        final String start =
+                settings.showsName(line) ? name + " ".repeat(Math.max(1, settings.gap(line))) : "";
+        return lines.line(line + "Pair").label(start + left, start + widestLeft);
+    }
+
+    /** NumberLines gives leading zeros only to the values behind a label. */
+    private String filled(final String number, final String widest) {
+        return HudRendererLib.getNumberSpacing(this.getElementConfig().coreSettings)
+                        == EnumNumberSpacing.FILL
+                ? NumberLines.fill(number, widest.length())
+                : number;
     }
 
     private void addAxis(
@@ -203,26 +245,34 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         final PositionHudConfig config = this.getElementConfig();
         final int places = config.rotationDecimalPlaces;
         final float yaw = Mth.wrapDegrees(entity.getYRot());
-        lines.line("facing").label("Facing: ").text(getYawString(yaw));
+        final String direction = getYawString(yaw);
+        final int axes = direction.indexOf('(');
+        this.pair(lines, "facing", "Facing:", direction.substring(0, axes), WIDEST_DIRECTION)
+                .value(direction.substring(axes), WIDEST_AXES);
         if (!config.showRotation
                 || config.rotationOnlyWithFarmingTool && !isFarmingTool(heldItem)) {
             return;
         }
-        final NumberLines.Line line = lines.line("rotation").label("Rotation: ");
-        line.value(roundDecimalPlaces(yaw, places), roundDecimalPlaces(-HALF_TURN_DEGREES, places))
-                .text(" / ")
+        final String end = this.isAtEdges() ? " " : " / ";
+        final String widestYaw = roundDecimalPlaces(-HALF_TURN_DEGREES, places);
+        String left = this.filled(roundDecimalPlaces(yaw, places), widestYaw);
+        String widestLeft = widestYaw;
+        if (config.showTrueYaw) {
+            final String widestTrueYaw = roundDecimalPlaces(WIDEST_TRUE_YAW, places);
+            widestLeft += " [" + widestTrueYaw + "]";
+            // the stored yaw keeps winding past ±180 as the player turns
+            final float trueYaw = entity.getYRot();
+            if (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES) {
+                left +=
+                        " ["
+                                + this.filled(roundDecimalPlaces(trueYaw, places), widestTrueYaw)
+                                + "]";
+            }
+        }
+        this.pair(lines, "rotation", "Rotation:", left + end, widestLeft + end)
                 .value(
                         roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
                         roundDecimalPlaces(-QUARTER_TURN_DEGREES, places));
-        // the stored yaw keeps winding past ±180 as the player turns
-        final float trueYaw = entity.getYRot();
-        if (config.showTrueYaw && (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES)) {
-            line.text(" [")
-                    .value(
-                            roundDecimalPlaces(trueYaw, places),
-                            roundDecimalPlaces(WIDEST_TRUE_YAW, places))
-                    .text("]");
-        }
     }
 
     private static String brightness(
