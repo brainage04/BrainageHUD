@@ -193,7 +193,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final float LOOK_AT_FEET = 60;
     private static final int BOSSES = 4;
 
-    /** With more of them, a small screen may have no place for the date below the keys. */
+    /** With more of them, a small screen may have no place for the date beside the keys. */
     private static final int USUAL_BOSSES = 2;
 
     private static final int SCORES = 15;
@@ -1094,7 +1094,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The lists stay or are left out in their order, and the date is right below the keys. */
+    /** The lists stay or are left out in their order, and the date is right beside the keys. */
     private void checkPlacement(final String where, final boolean isUsual) {
         final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         final CoreSettings entities = config.entityHudConfig.coreSettings;
@@ -1112,8 +1112,20 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     && HudRenderer.getScaledHeight() > LOWEST_HEIGHT) {
                 this.faults.add(where + ": the keys or the date are gone");
             }
-        } else if (corners(date).top != corners(keys).bottom) {
-            this.faults.add(where + ": the date does not touch the keys");
+        } else if (corners(date).right != corners(keys).left
+                || corners(date).top != corners(keys).top) {
+            this.faults.add(
+                    "%s: the date is not beside the keys, but at %d,%d to %d,%d beside %d,%d to %d,%d"
+                            .formatted(
+                                    where,
+                                    corners(date).left,
+                                    corners(date).top,
+                                    corners(date).right,
+                                    corners(date).bottom,
+                                    corners(keys).left,
+                                    corners(keys).top,
+                                    corners(keys).right,
+                                    corners(keys).bottom));
         }
     }
 
