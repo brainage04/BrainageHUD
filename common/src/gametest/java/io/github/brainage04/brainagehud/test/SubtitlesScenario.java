@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.test;
 
 import io.github.brainage04.brainagehud.hud.SubtitlesHud;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
+import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
@@ -52,13 +53,21 @@ public final class SubtitlesScenario {
         return faults;
     }
 
-    /** Behind the player, to the left and to the right in turn. */
+    public static void playOne(final Minecraft client) {
+        play(client, LONG_SOUNDS.subList(LONG_SOUNDS.size() - 1, LONG_SOUNDS.size()));
+    }
+
     public static void play(final Minecraft client) {
+        play(client, LONG_SOUNDS);
+    }
+
+    /** Behind the player, to the left and to the right in turn. */
+    private static void play(final Minecraft client, final List<String> sounds) {
         final SubtitlesHud element = element();
         final var listener = client.getSoundManager().getListenerTransform();
         final Vec3 behind = listener.position().subtract(listener.forward());
-        for (int i = 0; i < LONG_SOUNDS.size(); i++) {
-            final Identifier id = Identifier.withDefaultNamespace(LONG_SOUNDS.get(i));
+        for (int i = 0; i < sounds.size(); i++) {
+            final Identifier id = Identifier.withDefaultNamespace(sounds.get(i));
             final WeighedSoundEvents event = client.getSoundManager().getSoundEvent(id);
             if (event == null || event.getSubtitle() == null) {
                 throw new AssertionError(id + " has no subtitle");
@@ -112,13 +121,21 @@ public final class SubtitlesScenario {
                         crosshairTop + CROSSHAIR_SIZE))) {
             faults.add("the subtitles cover the crosshair: " + where);
         }
+        final int margin = HudSpace.screenMargin();
+        final ElementCorners around =
+                new ElementCorners(
+                        box.left - margin,
+                        box.top - margin,
+                        box.right + margin,
+                        box.bottom + margin);
         for (var other : HudRenderer.REGISTERED_ELEMENTS) {
             final CoreSettings others = other.getElementConfig().getCoreSettings();
             if (others != settings
                     && others.enabled
                     && !others.hasNoRoom
-                    && overlap(box, corners(others))) {
-                faults.add("the subtitles " + where + " overlap the " + others.elementName);
+                    && corners(others).right > corners(others).left
+                    && overlap(around, corners(others))) {
+                faults.add("the subtitles " + where + " are too close to " + others.elementName);
             }
         }
         return faults;

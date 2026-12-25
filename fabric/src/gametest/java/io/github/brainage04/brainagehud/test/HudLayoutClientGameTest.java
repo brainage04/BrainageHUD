@@ -473,6 +473,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private void checkSubtitles(
             final ClientGameTestContext context, final String shown, final int scale) {
+        context.runOnClient(SubtitlesScenario::playOne);
+        context.waitTicks(3);
+        context.takeScreenshot("hud-layout-" + shown.replace(' ', '-') + "-with-one-subtitle");
+        context.runOnClient(
+                client ->
+                        SubtitlesScenario.check(client, 1)
+                                .forEach(fault -> this.faults.add(shown + ": " + fault)));
         context.runOnClient(SubtitlesScenario::play);
         context.waitTicks(3);
         final String where = shown + " with eight long subtitles";
