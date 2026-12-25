@@ -148,6 +148,12 @@ public final class BrainageHudShowcase {
     /** How far the Keystrokes HUD moves down to reach the scoreboard. */
     private static final int BELOW_CAPTIONS = 21;
 
+    /** The Keystrokes and Date/Time HUDs reach this far down below an effect icon. */
+    private static final int BELOW_KEYSTROKES = 190;
+
+    private static final int HELD_TICKS = 6;
+    private static final int SHOWN_CLICKS = 6;
+
     private static final String NUMBER_SPACING = "[\u2000-\u2008]";
 
     /** How far the caption moves down in the scene that opens the game's debug text. */
@@ -457,6 +463,37 @@ public final class BrainageHudShowcase {
                 });
 
         this.stage(
+                "keystrokes",
+                KEYSTROKES,
+                "Movement keys, Space and both mouse buttons, with your clicks per second",
+                () -> {
+                    ClientGameTestStages.allowWalk(
+                            this.context, "The movement keys light up while they are held");
+                    this.press(options -> options.keyUp);
+                    this.press(options -> options.keyLeft);
+                    this.press(options -> options.keyDown);
+                    this.press(options -> options.keyRight);
+                    this.press(options -> options.keyJump);
+                    for (int click = 0; click < SHOWN_CLICKS; click++) {
+                        this.click(options -> options.keyAttack);
+                    }
+                    for (int click = 0; click < SHOWN_CLICKS; click++) {
+                        this.click(options -> options.keyUse);
+                    }
+                });
+        this.arrange(WALK, EAST, player -> {});
+        this.stage(
+                "date_time",
+                "Date/Time HUD",
+                "Date, time and time zone, with 12 or 24 hours",
+                () -> {
+                    this.openConfig();
+                    this.mouse.toggle("Twelve Hour Format", "Date/Time HUD");
+                    this.mouse.collapse("Date/Time HUD");
+                    this.mouse.saveConfig();
+                });
+
+        this.stage(
                 "config.position",
                 "Config editor",
                 "Position, Motion and Toggle Sprint on, also with the true yaw and blocks per tick",
@@ -678,7 +715,6 @@ public final class BrainageHudShowcase {
                     ClientGameTestStages.allowNewStart(
                             this.context, "It goes on with the animals of the scene before");
                     this.click(options -> options.keyTogglePerspective);
-                    this.rest(READING_TICKS);
                 });
         // back to first person, through the view from the front, which turns the camera at once
         this.click(options -> options.keyTogglePerspective);
@@ -698,11 +734,9 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.performance",
                 "Network and Performance on, the others off",
-                "RAM, CPU and GPU values, and the time without AM or PM",
+                "RAM, CPU and GPU values",
                 () -> {
                     this.openConfig();
-                    this.mouse.toggle("Twelve Hour Format", "Date/Time HUD");
-                    this.mouse.collapse("Date/Time HUD");
                     this.show("Network HUD", "Performance HUD");
                     this.mouse.toggle("Show RAM Usage", "Performance HUD");
                     this.mouse.toggle("Show CPU Usage", "Performance HUD");
@@ -1357,6 +1391,23 @@ public final class BrainageHudShowcase {
                     this.context.waitFor(client -> !hasMadeRoom(), TIMEOUT_TICKS);
                 });
         ClientGameTestCommands.clearChat(this.context);
+        // the elements go up to the corner, and the captions below them
+        this.lowerKeystrokes(-CAPTIONS_HEIGHT - BELOW_CAPTIONS);
+        ClientGameTestRecorder.keepCaptionBelow(this.context, BELOW_KEYSTROKES);
+        this.stage(
+                "game_hud.effects",
+                "Avoid Vanilla HUD on (default)",
+                "Elements also move below the game's effect icons when the Status Effect HUD is off",
+                () -> {
+                    this.type("effect give @s haste infinite");
+                    this.context.waitFor(client -> hasMadeRoom(), TIMEOUT_TICKS);
+                    this.rest(16);
+                    this.type("effect clear @s");
+                    this.context.waitFor(client -> !hasMadeRoom(), TIMEOUT_TICKS);
+                });
+        ClientGameTestRecorder.keepCaptionBelow(this.context, 0);
+        this.lowerKeystrokes(CAPTIONS_HEIGHT + BELOW_CAPTIONS);
+        ClientGameTestCommands.clearChat(this.context);
     }
 
     private void avoidVanillaHud(final String state) {
@@ -1671,6 +1722,11 @@ public final class BrainageHudShowcase {
 
     private void click(final Function<Options, KeyMapping> key) {
         ClientGameTestPlayerActions.click(this.context, key);
+    }
+
+    private void press(final Function<Options, KeyMapping> key) {
+        this.context.getInput().holdKeyFor(key, HELD_TICKS);
+        this.context.waitTicks(ClientGameTestPlayerActions.RELEASED_GAP_TICKS);
     }
 
     private void click(final int key) {
