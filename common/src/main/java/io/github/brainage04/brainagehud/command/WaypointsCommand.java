@@ -160,7 +160,7 @@ public final class WaypointsCommand {
                     Component.empty()
                             .append(WaypointActions.name(waypoint))
                             .append(
-                                    " %s (%s)%s"
+                                    ": %s (%s)%s"
                                             .formatted(
                                                     waypoint.pos().toShortString(),
                                                     WaypointActions.dimensionName(
