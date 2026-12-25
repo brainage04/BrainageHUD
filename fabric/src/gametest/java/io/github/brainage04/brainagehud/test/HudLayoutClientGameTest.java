@@ -332,8 +332,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                 });
         if (!this.faults.isEmpty()) {
-            throw new AssertionError(
-                    this.faults.size() + " layout faults:\n" + String.join("\n", this.faults));
+            this.faults.forEach(fault -> System.out.println("LAYOUT FAULT " + fault));
+            throw new AssertionError(this.faults.size() + " layout faults, listed above");
         }
     }
 
