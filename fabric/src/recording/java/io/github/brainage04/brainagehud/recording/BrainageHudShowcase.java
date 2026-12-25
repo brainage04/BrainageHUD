@@ -1300,11 +1300,13 @@ public final class BrainageHudShowcase {
                     final CoreSettings network =
                             ConfigUtils.getConfig().networkHudConfig.coreSettings;
                     final Vec2 linked = this.centre(network);
-                    final Vec2 apart = new Vec2(linked.x + 200.0F, linked.y + 40.0F);
-                    this.mouse.drag(linked, apart);
+                    final Vec2 away = new Vec2(200.0F, 40.0F);
+                    this.mouse.drag(linked, linked.add(away));
                     this.requireLink(network, false);
                     this.rest(16);
-                    this.mouse.drag(apart, linked);
+                    // Out of its stack the element is only as wide as its own text.
+                    final Vec2 apart = this.centre(network);
+                    this.mouse.drag(apart, apart.add(away.negated()));
                     this.requireLink(network, true);
                     this.rest(16);
                     this.mouse.clickButton("Save & Close");
