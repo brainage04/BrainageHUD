@@ -72,6 +72,10 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
     private final List<Subtitle> subtitles = new ArrayList<>();
     private final List<Subtitle> shown = new ArrayList<>();
     private final List<ElementCorners> neighbours = new ArrayList<>();
+
+    /** The first of the neighbours are boxes like this one, and would seem to be one with it. */
+    private int boxCount;
+
     private boolean isListening;
 
     /** Whether this element shows the subtitles instead of the game. */
@@ -214,6 +218,7 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
 
     private void collectNeighbours(final CoreSettings settings) {
         HudSpace.collectNeighbours(settings, this.neighbours);
+        this.boxCount = this.neighbours.size();
         final int width = HudRenderer.getScaledWidth();
         final int height = HudRenderer.getScaledHeight();
         this.neighbours.add(
@@ -255,12 +260,31 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
             final int width,
             final int height) {
         final EnumElementAnchor anchor = settings.drawnAnchor();
-        final int left = place.left + anchor.offsetX(place.right - place.left - width);
+        final int left =
+                place.left
+                        + anchor.offsetX(place.right - place.left - width)
+                        + this.gapBeside(place);
         final int bottom =
                 anchor.isBottom()
                         ? this.lowestBottom(place, left, left + width)
                         : place.top + anchor.offsetY(place.bottom - place.top - height) + height;
         return new ElementCorners(left, bottom - height, left + width, bottom);
+    }
+
+    /** How far the box moves away from the one that the layout puts it against. */
+    private int gapBeside(final ElementCorners place) {
+        for (int i = 0; i < this.boxCount; i++) {
+            final ElementCorners other = this.neighbours.get(i);
+            if (other.top <= place.top && place.top < other.bottom) {
+                if (other.left == place.right) {
+                    return -HudSpace.screenMargin();
+                }
+                if (other.right == place.left) {
+                    return HudSpace.screenMargin();
+                }
+            }
+        }
+        return 0;
     }
 
     private int lowestBottom(final ElementCorners place, final int left, final int right) {
@@ -275,9 +299,9 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
         boolean hasMoved = true;
         while (hasMoved) {
             hasMoved = false;
-            for (ElementCorners other : this.neighbours) {
-                if (overlap(other, left, bottom - rowHeight, right, bottom)) {
-                    bottom = other.top;
+            for (int i = 0; i < this.neighbours.size(); i++) {
+                if (this.isNear(i, left, bottom - rowHeight, right, bottom)) {
+                    bottom = this.neighbours.get(i).top - this.gapTo(i);
                     hasMoved = true;
                 }
             }
@@ -293,26 +317,28 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
                 || box.bottom > HudRenderer.getScaledHeight()) {
             return false;
         }
-        for (ElementCorners other : this.neighbours) {
-            if (overlap(other, box.left, box.top, box.right, box.bottom)) {
+        for (int i = 0; i < this.neighbours.size(); i++) {
+            if (this.isNear(i, box.left, box.top, box.right, box.bottom)) {
                 return false;
             }
         }
         return true;
     }
 
-    private static boolean overlap(
-            final ElementCorners other,
-            final int left,
-            final int top,
-            final int right,
-            final int bottom) {
+    private int gapTo(final int neighbour) {
+        return neighbour < this.boxCount ? HudSpace.screenMargin() : 0;
+    }
+
+    private boolean isNear(
+            final int neighbour, final int left, final int top, final int right, final int bottom) {
+        final ElementCorners other = this.neighbours.get(neighbour);
+        final int gap = this.gapTo(neighbour);
         return other.right > other.left
                 && other.bottom > other.top
-                && other.left < right
-                && left < other.right
-                && other.top < bottom
-                && top < other.bottom;
+                && other.left - gap < right
+                && left < other.right + gap
+                && other.top - gap < bottom
+                && top < other.bottom + gap;
     }
 
     private void draw(
