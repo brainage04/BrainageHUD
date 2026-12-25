@@ -838,7 +838,8 @@ public final class BrainageHudShowcase {
                     ClientGameTestStages.allowTurn(this.context, "The husk moves while it fights");
                     this.click(options -> options.keyHotbarSlots[2]);
                     this.spawn(EntityTypes.HUSK, FIGHT.add(0.0D, 0.0D, HUSK_START));
-                    // By itself it looks for a player only on some ticks (NearestAttackableTargetGoal.java:50
+                    // By itself it looks for a player only on some ticks
+                    // (NearestAttackableTargetGoal.java:50
                     // in 26.3), and stands still until then.
                     this.server.runOnServer(
                             minecraftServer -> {

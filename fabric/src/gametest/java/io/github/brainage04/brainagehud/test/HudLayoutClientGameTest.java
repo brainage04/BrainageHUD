@@ -1077,8 +1077,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": the status effects are gone");
                     }
                     final List<Box> vanillaBoxes = vanillaBoxes(client, bosses, hasScoreboard);
-                    this.checkPlacement(
-                            where, bosses <= USUAL_BOSSES, bosses > 0 && hasScoreboard);
+                    this.checkPlacement(where, bosses <= USUAL_BOSSES, bosses > 0 && hasScoreboard);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
