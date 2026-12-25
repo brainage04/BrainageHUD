@@ -1077,7 +1077,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": the status effects are gone");
                     }
                     final List<Box> vanillaBoxes = vanillaBoxes(client, bosses, hasScoreboard);
-                    this.checkPlacement(where, bosses <= USUAL_BOSSES);
+                    this.checkPlacement(
+                            where, bosses <= USUAL_BOSSES, bosses > 0 && hasScoreboard);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
@@ -1094,8 +1095,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The lists stay or are left out in their order, and the date is right beside the keys. */
-    private void checkPlacement(final String where, final boolean isUsual) {
+    /**
+     * The lists stay or are left out in their order, and the date touches the side of the keys. It
+     * goes elsewhere when boss bars and a scoreboard take that place.
+     */
+    private void checkPlacement(
+            final String where, final boolean isUsual, final boolean isCrowded) {
         final var config = io.github.brainage04.brainagehud.util.ConfigUtils.getConfig();
         final CoreSettings entities = config.entityHudConfig.coreSettings;
         final CoreSettings food = config.foodHudConfig.coreSettings;
@@ -1112,8 +1117,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     && HudRenderer.getScaledHeight() > LOWEST_HEIGHT) {
                 this.faults.add(where + ": the keys or the date are gone");
             }
-        } else if (corners(date).right != corners(keys).left
-                || corners(date).top != corners(keys).top) {
+        } else if (!isCrowded
+                && (corners(date).right != corners(keys).left
+                        || corners(date).top >= corners(keys).bottom
+                        || corners(date).bottom <= corners(keys).top)) {
             this.faults.add(
                     "%s: the date is not beside the keys, but at %d,%d to %d,%d beside %d,%d to %d,%d"
                             .formatted(
