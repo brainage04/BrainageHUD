@@ -263,7 +263,7 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
         final int left =
                 place.left
                         + anchor.offsetX(place.right - place.left - width)
-                        + this.gapBeside(place);
+                        + this.gapBeside(place, anchor);
         final int bottom =
                 anchor.isBottom()
                         ? this.lowestBottom(place, left, left + width)
@@ -272,14 +272,14 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
     }
 
     /** How far the box moves away from the one that the layout puts it against. */
-    private int gapBeside(final ElementCorners place) {
+    private int gapBeside(final ElementCorners place, final EnumElementAnchor anchor) {
         for (int i = 0; i < this.boxCount; i++) {
             final ElementCorners other = this.neighbours.get(i);
             if (other.top <= place.top && place.top < other.bottom) {
-                if (other.left == place.right) {
+                if (anchor.isRight() && other.left == place.right) {
                     return -HudSpace.screenMargin();
                 }
-                if (other.right == place.left) {
+                if (anchor.isLeft() && other.right == place.left) {
                     return HudSpace.screenMargin();
                 }
             }
