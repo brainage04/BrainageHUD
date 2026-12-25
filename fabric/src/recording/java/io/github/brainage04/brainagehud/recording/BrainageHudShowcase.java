@@ -99,6 +99,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -225,7 +226,6 @@ public final class BrainageHudShowcase {
     private static final int LOOKED_AROUND_TICKS = 5;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int TIMEOUT_TICKS = 200;
-    private static final int TYPED_TICKS = 8;
 
     private static final int SLOW_TICK_RATE = 12;
     private static final String TPS = "TPS: ";
@@ -235,9 +235,6 @@ public final class BrainageHudShowcase {
     private static final int INVENTORY_WIDTH = 176;
     private static final int INVENTORY_HEIGHT = 166;
     private static final int SLOT_CENTRE = 8;
-    private static final int FIRST_HOTBAR_MENU_SLOT = 36;
-    private static final int HELMET_MENU_SLOT = 5;
-    private static final int FIRST_BACKPACK_SLOT = 9;
     private static final int DROPPED_ITEMS = 6;
 
     private static final int WAYPOINT_LIST_TOP = 32;
@@ -812,7 +809,7 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.click(options -> options.keyInventory);
                     this.context.waitForScreen(InventoryScreen.class);
-                    ClientGameTestMouse.glideTo(this.context, this.menuSlot(HELMET_MENU_SLOT));
+                    ClientGameTestMouse.glideTo(this.context, this.menuSlot(InventoryMenu.ARMOR_SLOT_START));
                     this.rest(6);
                     this.click(options -> options.keyInventory);
                 });
@@ -907,7 +904,7 @@ public final class BrainageHudShowcase {
                     this.click(options -> options.keyInventory);
                     this.context.waitForScreen(InventoryScreen.class);
                     ClientGameTestMouse.glideTo(
-                            this.context, this.menuSlot(FIRST_HOTBAR_MENU_SLOT + 1));
+                            this.context, this.menuSlot(InventoryMenu.USE_ROW_SLOT_START + 1));
                     this.rest(6);
                     this.click(options -> options.keyInventory);
                 });
@@ -1064,9 +1061,9 @@ public final class BrainageHudShowcase {
                     give(player, new ItemStack(Items.BOW));
                     // What is picked up starts a second slot, so the elements list each slot.
                     player.getInventory()
-                            .setItem(FIRST_BACKPACK_SLOT, new ItemStack(Items.ARROW, 64));
+                            .setItem(InventoryMenu.INV_SLOT_START, new ItemStack(Items.ARROW, 64));
                     player.getInventory()
-                            .setItem(FIRST_BACKPACK_SLOT + 1, new ItemStack(Items.BREAD, 64));
+                            .setItem(InventoryMenu.INV_SLOT_START + 1, new ItemStack(Items.BREAD, 64));
                     player.getFoodData().setFoodLevel(12);
                     final List<ItemStack> dropped =
                             List.of(
@@ -1766,7 +1763,7 @@ public final class BrainageHudShowcase {
 
     private void type(final String command) {
         ClientGameTestStages.hold(
-                () -> ClientGameTestCommands.typeCommand(this.context, command, TYPED_TICKS));
+                () -> ClientGameTestCommands.typeCommand(this.context, command));
         this.context.waitTicks(2);
     }
 

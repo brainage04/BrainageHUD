@@ -16,6 +16,7 @@ import me.shedaniel.clothconfig2.gui.entries.SubCategoryListEntry;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.InputQuirks;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -211,7 +212,7 @@ final class ScreenMouse {
                 client ->
                         client.gui
                                 .screen()
-                                .keyPressed(new KeyEvent(key, letter, InputConstants.MOD_CONTROL)));
+                                .keyPressed(new KeyEvent(key, letter, InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER)));
     }
 
     /** Drags the slider of a setting to a share of its width. */
