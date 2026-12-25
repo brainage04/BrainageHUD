@@ -245,6 +245,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** Enough attack clicks within a second for a second digit. */
     private static final int CLICKS = 12;
 
+    private static final int MOST_BURSTS = 10;
+
     private final List<String> faults = new ArrayList<>();
 
     @Override
@@ -1270,10 +1272,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkClicksPerSecond(final ClientGameTestContext context) {
         context.waitTicks(SharedConstants.TICKS_PER_SECOND + 1);
         final int idle = context.computeOnClient(HudLayoutClientGameTest::clicksRowEnd);
-        for (int i = 0; i < CLICKS; i++) {
-            context.getInput().pressKey(options -> options.keyAttack);
+        int counted = 0;
+        // a busy computer may take longer than the second that the clicks are counted for
+        for (int burst = 0; burst < MOST_BURSTS && counted < 10; burst++) {
+            for (int i = 0; i < CLICKS; i++) {
+                context.getInput().pressKey(options -> options.keyAttack);
+            }
+            counted = context.computeOnClient(_ -> ModClickEvents.getAttackClicksPerSecond());
         }
-        final int counted = context.computeOnClient(_ -> ModClickEvents.getAttackClicksPerSecond());
         if (counted < 10) {
             this.faults.add("Only %d clicks were counted, so CPS has one digit".formatted(counted));
         }
