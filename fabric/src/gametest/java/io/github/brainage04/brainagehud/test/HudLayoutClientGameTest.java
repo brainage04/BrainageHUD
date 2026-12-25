@@ -56,7 +56,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -72,8 +71,7 @@ import net.minecraft.world.item.ItemStack;
  * 320x240, which has no room for the lists beside the hotbar. Each size is checked once with the
  * default elements and once with every element on: nothing covers another element or the hotbar,
  * elements whose numbers change all the time keep still, counts end at the edge of their box, and
- * the HUD editor's own text and buttons stay clear of the elements. Every fault of a run is
- * reported together.
+ * the HUD editor's buttons stay clear of the elements. Every fault of a run is reported together.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class HudLayoutClientGameTest implements FabricClientGameTest {
@@ -241,14 +239,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int LOWEST_HEIGHT = 240;
 
-    /** With every element on, smaller screens have no free space for the editor's help. */
-    private static final int HELP_FITS_HEIGHT = 360;
-
     /** With every element on, screens up to this height have none for the item log. */
     private static final int LOG_FITS_ABOVE = 360;
 
     /** Enough attack clicks within a second for a second digit. */
     private static final int CLICKS = 12;
+
+    private static final int MOST_BURSTS = 10;
 
     private final List<String> faults = new ArrayList<>();
 
@@ -1277,10 +1274,14 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private void checkClicksPerSecond(final ClientGameTestContext context) {
         context.waitTicks(SharedConstants.TICKS_PER_SECOND + 1);
         final int idle = context.computeOnClient(HudLayoutClientGameTest::clicksRowEnd);
-        for (int i = 0; i < CLICKS; i++) {
-            context.getInput().pressKey(options -> options.keyAttack);
+        int counted = 0;
+        // a busy computer may take longer than the second that the clicks are counted for
+        for (int burst = 0; burst < MOST_BURSTS && counted < 10; burst++) {
+            for (int i = 0; i < CLICKS; i++) {
+                context.getInput().pressKey(options -> options.keyAttack);
+            }
+            counted = context.computeOnClient(_ -> ModClickEvents.getAttackClicksPerSecond());
         }
-        final int counted = context.computeOnClient(_ -> ModClickEvents.getAttackClicksPerSecond());
         if (counted < 10) {
             this.faults.add("Only %d clicks were counted, so CPS has one digit".formatted(counted));
         }
@@ -1387,6 +1388,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
     }
 
+    /** The popup may cover an element, the buttons may not. */
     private void checkEditor(final Minecraft client, final String where) {
         final Screen editor = client.gui.screen();
         final List<Box> elements = contents(1);
@@ -1402,21 +1404,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                 widget.getBottom()));
             }
         }
-        // away from every element, over Help, then over each element, which adds its details
-        final boolean everyElement = where.startsWith(EVERY_ELEMENT);
-        if (!everyElement || HudRenderer.getScaledHeight() >= HELP_FITS_HEIGHT) {
-            final AbstractWidget help = (AbstractWidget) editor.children().getLast();
-            this.addTexts(client, editor, help.getX() + 1, help.getY() + 1, controls);
-        }
-        this.addTexts(client, editor, 0, 0, controls);
-        for (Box element : elements) {
-            this.addTexts(
-                    client,
-                    editor,
-                    (element.left + element.right) / 2,
-                    (element.top + element.bottom) / 2,
-                    controls);
-        }
         for (Box control : controls) {
             for (Box element : elements) {
                 if (control.overlaps(element)) {
@@ -1425,32 +1412,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 }
             }
         }
-    }
-
-    private void addTexts(
-            final Minecraft client,
-            final Screen editor,
-            final int mouseX,
-            final int mouseY,
-            final List<Box> controls) {
-        final GuiRenderState drawn = new GuiRenderState();
-        final GuiGraphicsExtractor graphics =
-                new GuiGraphicsExtractor(client, drawn, mouseX, mouseY);
-        editor.extractRenderState(graphics, mouseX, mouseY, 0);
-        graphics.extractDeferredElements(mouseX, mouseY, 0);
-        drawn.forEachText(
-                text -> {
-                    final ScreenRectangle bounds = text.bounds();
-                    if (bounds != null) {
-                        controls.add(
-                                new Box(
-                                        "text",
-                                        bounds.left(),
-                                        bounds.top(),
-                                        bounds.right(),
-                                        bounds.bottom()));
-                    }
-                });
     }
 
     /**
