@@ -56,8 +56,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
@@ -127,6 +127,7 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class BrainageHudShowcase {
     private static final String SCENERY = "/brainagehud-scenery.mcfunction";
+
     /**
      * Above the grass of the flat world (FlatLevelGeneratorSettings.java:215-217 in 26.3). The
      * scenery has its places in numbers, so buildScenery checks this one.
@@ -533,7 +534,9 @@ public final class BrainageHudShowcase {
                                     new Vec3(-9.0D, -4.0D, 0.25D),
                                     new Vec3(-0.2D, 2.0D, -9.0D),
                                     new Vec3(90.0D, -3.0D, 0.35D))) {
-                        this.turnTo(WALK.add(side).add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D), TURN_TICKS);
+                        this.turnTo(
+                                WALK.add(side).add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D),
+                                TURN_TICKS);
                         this.rest(2);
                     }
                     this.expect(new PositionHud(), "[270");
@@ -631,8 +634,7 @@ public final class BrainageHudShowcase {
                     still.putBoolean(Mob.TAG_NO_AI, true);
                     final ItemStack cowEgg = new ItemStack(Items.COW_SPAWN_EGG);
                     cowEgg.set(
-                            DataComponents.ENTITY_DATA,
-                            TypedEntityData.of(EntityTypes.COW, still));
+                            DataComponents.ENTITY_DATA, TypedEntityData.of(EntityTypes.COW, still));
                     give(
                             player,
                             new ItemStack(Items.COD_SPAWN_EGG),
@@ -809,7 +811,8 @@ public final class BrainageHudShowcase {
                 () -> {
                     this.click(options -> options.keyInventory);
                     this.context.waitForScreen(InventoryScreen.class);
-                    ClientGameTestMouse.glideTo(this.context, this.menuSlot(InventoryMenu.ARMOR_SLOT_START));
+                    ClientGameTestMouse.glideTo(
+                            this.context, this.menuSlot(InventoryMenu.ARMOR_SLOT_START));
                     this.rest(6);
                     this.click(options -> options.keyInventory);
                 });
@@ -1063,7 +1066,9 @@ public final class BrainageHudShowcase {
                     player.getInventory()
                             .setItem(InventoryMenu.INV_SLOT_START, new ItemStack(Items.ARROW, 64));
                     player.getInventory()
-                            .setItem(InventoryMenu.INV_SLOT_START + 1, new ItemStack(Items.BREAD, 64));
+                            .setItem(
+                                    InventoryMenu.INV_SLOT_START + 1,
+                                    new ItemStack(Items.BREAD, 64));
                     player.getFoodData().setFoodLevel(12);
                     final List<ItemStack> dropped =
                             List.of(
@@ -1762,8 +1767,7 @@ public final class BrainageHudShowcase {
     }
 
     private void type(final String command) {
-        ClientGameTestStages.hold(
-                () -> ClientGameTestCommands.typeCommand(this.context, command));
+        ClientGameTestStages.hold(() -> ClientGameTestCommands.typeCommand(this.context, command));
         this.context.waitTicks(2);
     }
 
