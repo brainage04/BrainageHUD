@@ -679,10 +679,10 @@ public final class BrainageHudShowcase {
                             this.context, "It goes on with the animals of the scene before");
                     this.click(options -> options.keyTogglePerspective);
                     this.rest(READING_TICKS);
-                    // back to first person, through the view from the front
-                    this.click(options -> options.keyTogglePerspective);
-                    this.click(options -> options.keyTogglePerspective);
                 });
+        // back to first person, through the view from the front, which turns the camera at once
+        this.click(options -> options.keyTogglePerspective);
+        this.click(options -> options.keyTogglePerspective);
     }
 
     private static boolean showsSubtitles() {
