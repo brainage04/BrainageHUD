@@ -828,6 +828,8 @@ public final class BrainageHudShowcase {
                     this.mouse.saveConfig();
                 });
 
+        // The husk's hits show the icon of Hunger, which moves the caption down.
+        ClientGameTestRecorder.keepCaptionBelow(this.context, BELOW_KEYSTROKES);
         this.stage(
                 "armour.fight",
                 "Armor Info HUD",
@@ -861,6 +863,7 @@ public final class BrainageHudShowcase {
                     }
                     this.click(options -> options.keySwapOffhand);
                 });
+        ClientGameTestRecorder.keepCaptionBelow(this.context, 0);
 
         this.armourStyle();
 
