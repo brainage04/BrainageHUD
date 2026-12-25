@@ -450,10 +450,10 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.always",
                 "Numpad Minus: config editor",
-                "All HUD elements start off. Date/Time, Keystrokes and Subtitles on, World Centre off",
+                "All HUD elements start off. Date/Time, Keystrokes and Subtitles on, World Center off",
                 () -> {
                     this.openConfig();
-                    this.mouse.toggle("Show World Centre", WAYPOINTS);
+                    this.mouse.toggle("Show World Center", WAYPOINTS);
                     this.mouse.collapse(WAYPOINTS);
                     this.show();
                     this.mouse.choose(
@@ -789,7 +789,7 @@ public final class BrainageHudShowcase {
                 });
         this.stage(
                 "armour.vanilla",
-                "Armour and held items",
+                "Armor and held items",
                 "Vanilla behavior (the inventory shows a bar, without the uses left)",
                 () -> {
                     this.click(options -> options.keyInventory);
@@ -801,19 +801,19 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.armour",
                 "Config editor",
-                "Armour Info on, with both hands. Network and Performance off",
+                "Armor Info on, with both hands. Network and Performance off",
                 () -> {
                     this.openConfig();
-                    this.show("Armour Info HUD");
-                    this.mouse.toggle("Show Main Hand", "Armour Info HUD");
-                    this.mouse.toggle("Show Off Hand", "Armour Info HUD");
+                    this.show("Armor Info HUD");
+                    this.mouse.toggle("Show Main Hand", "Armor Info HUD");
+                    this.mouse.toggle("Show Off Hand", "Armor Info HUD");
                     this.mouse.saveConfig();
                 });
 
         this.stage(
                 "armour.fight",
-                "Armour Info HUD",
-                "Durability of your armour and both hands. A broken item leaves the list",
+                "Armor Info HUD",
+                "Durability of your armor and both hands. A broken item leaves the list",
                 () -> {
                     ClientGameTestStages.allowTurn(this.context, "The husk moves while it fights");
                     this.click(options -> options.keyHotbarSlots[2]);
@@ -844,7 +844,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "config.enchant",
                 "Config editor",
-                "Enchant Info HUD on, Armour Info and the tooltip highlight off",
+                "Enchant Info HUD on, Armor Info and the tooltip highlight off",
                 () -> {
                     this.openConfig();
                     this.mouse.toggle(HIGHLIGHT, ENCHANT_INFO);
@@ -1108,7 +1108,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "waypoints.world_centre",
                 "Manage Waypoints",
-                "U opens the list. Show brings the built-in World Centre back",
+                "U opens the list. Show brings the built-in World Center back",
                 () -> {
                     this.openWaypoints();
                     this.clickWaypoint(0);
@@ -1119,7 +1119,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "waypoints.create",
                 "Waypoints",
-                "B creates one where you stand. World Centre is always there",
+                "B creates one where you stand. World Center is always there",
                 () -> {
                     ClientGameTestStages.allowWalk(
                             this.context, "The waypoint is made where the player stands");
@@ -1193,7 +1193,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "waypoints.delete",
                 "The Delete key",
-                "It deletes the selected waypoint. World Centre stays, and can be hidden",
+                "It deletes the selected waypoint. World Center stays, and can be hidden",
                 () -> {
                     this.openWaypoints();
                     this.clickWaypoint(1);
@@ -1315,14 +1315,14 @@ public final class BrainageHudShowcase {
         this.arrange(FIGHT, SOUTH, BrainageHudShowcase::wearArmour);
         this.stage(
                 "armour.size",
-                "Armour Info HUD",
+                "Armor Info HUD",
                 "Style Overrides sets the size of the numbers",
                 () -> {
                     this.openConfig();
                     this.mouse.slide(
                             "Size",
                             1.0F,
-                            "Armour Info HUD",
+                            "Armor Info HUD",
                             CORE_SETTINGS,
                             STYLE_OVERRIDES,
                             LINES,
@@ -1331,11 +1331,11 @@ public final class BrainageHudShowcase {
                 });
         this.stage(
                 "armour.names",
-                "Armour Info HUD",
+                "Armor Info HUD",
                 "Show Item Names lists each item with its name",
                 () -> {
                     this.openConfig();
-                    this.mouse.toggle("Show Item Names", "Armour Info HUD");
+                    this.mouse.toggle("Show Item Names", "Armor Info HUD");
                     this.mouse.saveConfig();
                 });
     }

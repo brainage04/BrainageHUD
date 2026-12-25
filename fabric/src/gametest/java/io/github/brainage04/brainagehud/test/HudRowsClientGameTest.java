@@ -278,7 +278,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
                 client ->
                         this.checkTextStyles(
                                 client,
-                                Set.of("Status Effect HUD", "Armour Info HUD", "Keystrokes HUD")));
+                                Set.of("Status Effect HUD", "Armor Info HUD", "Keystrokes HUD")));
         commands.accept("effect clear @a");
         context.waitTicks(SETTLE_TICKS);
     }

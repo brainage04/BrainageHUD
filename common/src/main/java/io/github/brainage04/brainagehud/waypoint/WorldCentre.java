@@ -6,7 +6,7 @@ import io.github.brainage04.brainagehud.util.ConfigUtils;
 import net.minecraft.core.BlockPos;
 
 public final class WorldCentre {
-    public static final String NAME = "World Centre";
+    public static final String NAME = "World Center";
     public static final BlockPos POS = new BlockPos(0, 63, 0);
 
     private WorldCentre() {}

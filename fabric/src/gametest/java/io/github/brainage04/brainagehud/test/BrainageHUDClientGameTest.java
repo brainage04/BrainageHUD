@@ -353,7 +353,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 client -> {
                                     if (ConfigUtils.getConfig().waypointConfig.showWorldCentre) {
                                         throw new AssertionError(
-                                                "Expected Hide on the World Centre to turn Show World Centre off.");
+                                                "Expected Hide on the World Center to turn Show World Center off.");
                                     }
                                     assertButtons(client, Map.of("Show", true));
                                 });
@@ -362,7 +362,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 client -> {
                                     if (!ConfigUtils.getConfig().waypointConfig.showWorldCentre) {
                                         throw new AssertionError(
-                                                "Expected Show on the World Centre to turn Show World Centre back on.");
+                                                "Expected Show on the World Center to turn Show World Center back on.");
                                     }
                                 });
                         context.runOnClient(client -> client.gui.setScreen(null));
@@ -372,7 +372,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "chat-feedback",
                                 "Chat feedback",
-                                "Every message starts with a grey [BrainageHUD] prefix: the Create Waypoint key's confirmation is green, wrong /waypoints input gets a red usage error, and /waypoints list sends one grey header followed by unprefixed lines.");
+                                "Every message starts with a gray [BrainageHUD] prefix: the Create Waypoint key's confirmation is green, wrong /waypoints input gets a red usage error, and /waypoints list sends one gray header followed by unprefixed lines.");
                         final Set<Component> chat = new LinkedHashSet<>();
                         // the filter sees every chat message, including those already shown,
                         // whenever the chat is laid out again
@@ -432,7 +432,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "waypoints-in-world",
                                 "Waypoints in the world",
-                                "From twelve blocks away the new waypoint shows its beam, gem, ground pulse and name label; a waypoint 300 blocks away shows a beam and its distance, and the white World Centre beacon stands at 0, 63, 0. Close beams span the full height of the world at true depth, while distant beams project inside the fog and reach vanilla sky height.");
+                                "From twelve blocks away the new waypoint shows its beam, gem, ground pulse and name label; a waypoint 300 blocks away shows a beam and its distance, and the white World Center beacon stands at 0, 63, 0. Close beams span the full height of the world at true depth, while distant beams project inside the fog and reach vanilla sky height.");
                         context.runOnClient(
                                 client ->
                                         WaypointActions.create(
@@ -687,7 +687,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 },
                 Style.EMPTY);
         if (colours.size() < 3) {
-            throw new AssertionError("Inventory Stats needs colours, but has only " + colours);
+            throw new AssertionError("Inventory Stats needs colors, but has only " + colours);
         }
         if (client.font.split(tool, ChatComponent.getWidth(1)).size() > 2) {
             throw new AssertionError("Inventory Stats needs more than two lines for " + text);
@@ -698,8 +698,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         ClientGameTestRecorder.showStep(
                 context,
                 "inventory-stats",
-                "Inventory Stats includes armour",
-                "The Inventory Stats key lists every occupied slot, including all four armour slots and the off hand.");
+                "Inventory Stats includes armor",
+                "The Inventory Stats key lists every occupied slot, including all four armor slots and the off hand.");
         final Set<Component> chat = new LinkedHashSet<>();
         final KeyMapping key = KeyMapping.get("key.brainagehud.inventoryStats");
         final String previousKey = context.computeOnClient(client -> key.saveString());
@@ -862,7 +862,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     || aboveGreen < WORLD_CENTRE_BEAM_MIN_CHANNEL
                     || aboveBlue < WORLD_CENTRE_BEAM_MIN_CHANNEL) {
                 throw new AssertionError(
-                        "Expected the World Centre beam above ground at ("
+                        "Expected the World Center beam above ground at ("
                                 + beamX
                                 + ", "
                                 + aboveGroundY
@@ -882,7 +882,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             if (belowRed > WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE
                     || belowBlue > WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE) {
                 throw new AssertionError(
-                        "World Centre beam poked through foreground grass at ("
+                        "World Center beam poked through foreground grass at ("
                                 + beamX
                                 + ", "
                                 + belowGroundY
@@ -1446,7 +1446,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                             + expected
                             + "\" in "
                             + colour
-                            + ", but its colour is "
+                            + ", but its color is "
                             + bodyColour[0]
                             + ".");
         }
@@ -1603,7 +1603,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 context,
                 "waypoint-delete-key",
                 "Delete a waypoint",
-                "The Delete key leaves the built-in World Centre alone and removes the selected waypoint.");
+                "The Delete key leaves the built-in World Center alone and removes the selected waypoint.");
         context.getInput().pressKey(KeyMapping.get("key.brainagehud.manageWaypoints"));
         context.waitForScreen(WaypointsScreen.class);
         context.waitTicks(5);

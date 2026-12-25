@@ -13,7 +13,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.CollapsibleObject
     public CoreSettings coreSettings =
             new CoreSettings(
-                    "Armour Info HUD",
+                    "Armor Info HUD",
                     true,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_X,
                     ConfigDefaults.ARMOUR_INFO_HUD_DEFAULT_Y,

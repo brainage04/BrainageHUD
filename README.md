@@ -14,14 +14,14 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - **Food HUD**: counters for all food items (inventory and per slot)
 - **Reach HUD**: name, distance and coordinates of the block/entity you are looking at
 - **Toggle Sprint HUD**: movement state (walking/sneaking/sprinting, vanilla/toggled)
-- **Armour Info HUD**: durability, names, icons of armour, main hand and off hand items
+- **Armor Info HUD**: durability, names, icons of armor, main hand and off hand items
 - **Keystrokes HUD**: WASD, Space, left and right mouse buttons (LMB/RMB), clicks per second (CPS)
 - **Enchant Info HUD**: held item's current + missing enchants in a compact or full format, with enchantments that cannot be combined grouped together in the missing list (e.g. `Fortune / Silk Touch`), blacklisted enchantments never listed as missing, and enchantments at their maximum level shown in bold in item tooltips
 - **Item Log HUD**: the items you gain or lose as `[icon] +3x Item Name` or `[icon] -3x Item Name`, one row per item type with its net change, fading out after a few seconds
 - **Status Effect HUD**: active status effects with icons, levels and remaining duration
 - **Subtitles HUD**: the game's subtitles with their direction arrows, in place of the game's own box (switches Show Subtitles on once)
 - **Fishing HUD**: open water status (decides whether treasure can be caught) + chance of catching a fish, treasure or junk while a bobber is thrown
-- **Waypoints**: saved per world, drawn in your current dimension in their own colours with a beacon beam, a spinning gem and a name and distance label, plus a built-in World Centre waypoint in every dimension
+- **Waypoints**: saved per world, drawn in your current dimension in their own colors with a beacon beam, a spinning gem and a name and distance label, plus a built-in World Center waypoint in every dimension
 
 ## Requirements
 
@@ -67,14 +67,14 @@ Elements can be linked in the HUD element editor. By default, Performance, Netwo
 
 Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
-- **Text Colour**
+- **Text Color**
 - **Text Style**: what keeps text readable on a bright background: the game's shadow (Shadow), the outline of a glowing sign (Outline), or a box behind the element (Backdrop). The global default is Backdrop.
 - **Backdrop Opacity**: how dark the box of the Backdrop style is
 - **Padding**
 - **Max Width**
-- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs, and Global for the others
+- **Number Spacing**: keeps an element as wide as its longest numbers need (Spaces), also with leading zeros (Fill), or not at all (Off). The default is Spaces for the Position, Food, Entity, Projectile, Motion, Toggle Sprint and Armor Info HUDs, and Global for the others
 - **Lines**: for each kind of line, whether its name is shown and how many spaces are behind the name. By default X, Y and Z have one space, and direction, rotation and light show no name
-- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Performance, Network, Food, Entity, Projectile, Motion, Toggle Sprint and Armour Info HUDs), and for the others the side of the screen that the element is on
+- **Text Alignment**: where the name and the value of each line go. Edges puts them at both edges of the element. Center, Left and Right keep them together. The default is Automatic: Edges for the lists (Position, Performance, Network, Food, Entity, Projectile, Motion, Toggle Sprint and Armor Info HUDs), and for the others the side of the screen that the element is on
 
 Waypoints are saved per world (singleplayer save or server address) in `config/brainagehud/waypoints.json`.
 
@@ -99,7 +99,7 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 <details>
 <summary>Network HUD</summary>
 
-- **Colour Values**
+- **Color Values**
 - **Ping Intervals Tracked**
 - **Show Ping**
 - **Show TPS**
@@ -188,11 +188,11 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 </details>
 
 <details>
-<summary>Armour Info HUD</summary>
+<summary>Armor Info HUD</summary>
 
 - **Durability Decimal Places**
 - **Durability Format**: switch between displaying the durability as a percentage, fraction or number (fraction without the denominator), or not at all
-- **Show Armour**
+- **Show Armor**
 - **Show Durability Bar**
 - **Show Item Names**
 - **Show Main Hand**
@@ -258,8 +258,8 @@ Waypoints are saved per world (singleplayer save or server address) in `config/b
 - **Show In World**
 - **Show Labels**
 - **Show Markers**
-- **Show World Centre**: the built-in waypoint at 0, 63, 0 in every dimension, listed first on the Manage Waypoints screen where it can be hidden or shown but not edited or deleted
-- **World Centre Colour**
+- **Show World Center**: the built-in waypoint at 0, 63, 0 in every dimension, listed first on the Manage Waypoints screen where it can be hidden or shown but not edited or deleted
+- **World Center Color**
 
 </details>
 
@@ -274,7 +274,7 @@ Dragging and nudging elements in the element editor is explained in [HudRenderer
 
 The default layout fits a GUI of 427x240 units or more, which every 16:9 window has at every GUI scale. In a narrower window, such as 640x480, elements can overlap, so move them in the element editor or turn some off.
 
-The Armour Info HUD sits on the right of the hotbar until you move it. The lists at the bottom right go above it where they would meet.
+The Armor Info HUD sits on the right of the hotbar until you move it. The lists at the bottom right go above it where they would meet.
 
 The Reach and Fishing HUDs start one Screen Margin below the crosshair, and their Y Coordinate moves them from there. While you aim at a mob with a weapon that has a cooldown, they start below the attack indicator.
 
@@ -288,7 +288,7 @@ Sister mod for Minecraft 1.8.9 Forge: [Toggle Sprint](https://github.com/brainag
 
 ## Credits
 
-The ping measurement is based on [Better Ping Display](https://github.com/vladmarica/better-ping-display-fabric) by vladmarica (MIT licence).
+The ping measurement is based on [Better Ping Display](https://github.com/vladmarica/better-ping-display-fabric) by vladmarica (MIT license).
 
 ## Documentation
 

@@ -229,7 +229,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     final int doneCentre = done.getX() + done.getWidth() / 2;
                     if (Math.abs(rowCentre - doneCentre) > 1) {
                         throw new AssertionError(
-                                "The action row is centred at "
+                                "The action row is centered at "
                                         + rowCentre
                                         + " px and Done at "
                                         + doneCentre);

@@ -198,7 +198,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int SCORES = 15;
 
-    private static final String ARMOUR = "Armour Info HUD";
+    private static final String ARMOUR = "Armor Info HUD";
     private static final Set<String> LISTS =
             Set.of("Projectile HUD", "Food HUD", "Entity HUD", "Motion HUD");
 
@@ -753,7 +753,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 client -> {
                     final int middle = HudRenderer.getScaledWidth() / 2;
                     if (content(ARMOUR).left < middle + ATTACK_INDICATOR_RIGHT) {
-                        this.faults.add(where + ": the armour covers the attack indicator");
+                        this.faults.add(where + ": the armor covers the attack indicator");
                     }
                     // film-setting: back to the default, outside recordings
                     client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR);
