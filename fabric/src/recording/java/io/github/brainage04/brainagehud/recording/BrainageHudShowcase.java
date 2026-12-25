@@ -136,6 +136,9 @@ public final class BrainageHudShowcase {
     /** What the server sends, so that moving between two scenes brings nothing new into view. */
     private static final int LOADED_DISTANCE = 32;
 
+    /** The server still sends this one to the southernmost place, the camp in chunk 0, 9. */
+    private static final int NORTHERNMOST_CHUNK = 9 - LOADED_DISTANCE + 1;
+
     /** Room for the captions, also where the game's effect icons push them down. */
     private static final int CAPTIONS_HEIGHT = 69;
 
@@ -334,7 +337,7 @@ public final class BrainageHudShowcase {
                     client.options.renderDistance().set(RENDER_DISTANCE);
                 });
         ClientGameTestWaits.waitForRegionLoaded(
-                this.context, 0, 0, 0, LOADED_DISTANCE - 1, LOAD_TIMEOUT_TICKS);
+                this.context, 0, NORTHERNMOST_CHUNK, 0, LOADED_DISTANCE - 1, LOAD_TIMEOUT_TICKS);
     }
 
     private void film() {
@@ -928,7 +931,7 @@ public final class BrainageHudShowcase {
                 "Icons, names, levels and time left",
                 () -> {
                     this.expect(new StatusEffectHud()::getLines, "Resistance");
-                    this.rest(READING_TICKS);
+                    this.rest(8);
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.context.getInput().holdKey(options -> options.keyUse);
                     this.context.waitFor(
