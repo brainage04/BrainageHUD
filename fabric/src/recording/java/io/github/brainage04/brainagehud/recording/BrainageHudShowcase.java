@@ -43,6 +43,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestTyping;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import io.github.brainage04.minecraftmodconventions.InputOverlay;
 import io.github.brainage04.minecraftmodconventions.PerformanceOverlayPlacement;
@@ -1163,7 +1164,7 @@ public final class BrainageHudShowcase {
                     this.context.waitForScreen(WaypointEditScreen.class);
                     this.rest(8);
                     ClientGameTestStages.hold(() -> this.erase("Waypoint 1".length()));
-                    this.context.getInput().typeChars("Camp");
+                    ClientGameTestTyping.type(this.context, "Camp");
                     this.rest(10);
                     this.mouse.clickButton("Save");
                     this.context.waitForScreen(WaypointsScreen.class);
