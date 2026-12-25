@@ -5,7 +5,6 @@ import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -51,33 +50,26 @@ public class GetEnchantsCommand {
             }
         }
 
-        ChatFeedback.info(
+        ChatFeedback.heading(
                 Component.literal("Acceptable enchants for ")
                         .append(itemStack.getHoverName())
-                        .append(":")
-                        .withStyle(ChatFormatting.BOLD));
+                        .append(":"));
 
         if (!conflictGroups.isEmpty()) {
             // groups are linked by conflicts, not necessarily all mutually exclusive: riptide
             // excludes both loyalty and channeling, which can still be combined with each other
-            ChatFeedback.detail("Enchantments that conflict within each group:");
+            ChatFeedback.subheading("Enchantments that conflict within each group:");
 
             for (List<Holder.Reference<Enchantment>> group : conflictGroups) {
-                ChatFeedback.detail(
-                        Component.literal(" - ")
-                                .append(EnchantmentUtils.joinEnchantmentNames(group, itemStack)));
+                ChatFeedback.entry(EnchantmentUtils.joinEnchantmentNames(group, itemStack));
             }
         }
 
         if (!unconflictedEnchantments.isEmpty()) {
-            ChatFeedback.detail("Enchantments with no conflicts:");
+            ChatFeedback.subheading("Enchantments with no conflicts:");
 
             for (Holder<Enchantment> enchantment : unconflictedEnchantments) {
-                ChatFeedback.detail(
-                        Component.literal(" - ")
-                                .append(
-                                        EnchantmentUtils.getEnchantmentName(
-                                                enchantment, itemStack)));
+                ChatFeedback.entry(EnchantmentUtils.getEnchantmentName(enchantment, itemStack));
             }
         }
 
