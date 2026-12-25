@@ -81,7 +81,9 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -99,6 +101,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
@@ -618,10 +621,17 @@ public final class BrainageHudShowcase {
                 MOBS,
                 SOUTH,
                 player -> {
+                    // A cow that wanders off makes the camera turn after it.
+                    final CompoundTag still = new CompoundTag();
+                    still.putBoolean(Mob.TAG_NO_AI, true);
+                    final ItemStack cowEgg = new ItemStack(Items.COW_SPAWN_EGG);
+                    cowEgg.set(
+                            DataComponents.ENTITY_DATA,
+                            TypedEntityData.of(EntityTypes.COW, still));
                     give(
                             player,
                             new ItemStack(Items.COD_SPAWN_EGG),
-                            new ItemStack(Items.COW_SPAWN_EGG),
+                            cowEgg,
                             new ItemStack(Items.SHULKER_SPAWN_EGG),
                             new ItemStack(Items.STICK),
                             new ItemStack(Items.BAT_SPAWN_EGG),
