@@ -1182,7 +1182,11 @@ public final class BrainageHudShowcase {
                 "fullbright.off",
                 "Fullbright",
                 "Vanilla behavior (a cave without torches is dark)",
-                this::stepAside);
+                () -> {
+                    this.click(options -> options.keyAttack);
+                    this.rest(16);
+                    this.click(options -> options.keyAttack);
+                });
         this.stage(
                 "fullbright.on",
                 "/fullbright <amount>",

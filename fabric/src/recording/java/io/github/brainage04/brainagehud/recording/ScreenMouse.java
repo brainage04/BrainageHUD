@@ -31,6 +31,9 @@ final class ScreenMouse {
     private static final int MAX_WHEEL_TURNS = 40;
     private static final double WHEEL_NOTCHES = 3.0D;
 
+    /** Between two turns of the wheel in a list that jumps instead of gliding. */
+    private static final int WHEEL_TICKS = 3;
+
     /** The height of a Cloth Config category header, which its rows start below. */
     private static final int HEADER_HEIGHT = 24;
 
@@ -109,7 +112,7 @@ final class ScreenMouse {
                 turn < MAX_WHEEL_TURNS && row.getY() + row.getHeight() > list.getBottom();
                 turn++) {
             this.context.getInput().scroll(-WHEEL_NOTCHES);
-            this.waitForFrame();
+            this.context.waitTicks(WHEEL_TICKS);
         }
         this.waitForFrame();
         this.click(
