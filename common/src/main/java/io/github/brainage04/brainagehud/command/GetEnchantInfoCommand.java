@@ -5,7 +5,6 @@ import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -20,34 +19,27 @@ public class GetEnchantInfoCommand {
             final Holder<Enchantment> enchantmentHolder) {
         final Enchantment enchantment = enchantmentHolder.value();
 
-        ChatFeedback.info(
+        ChatFeedback.heading(
                 Component.literal("Enchant info for ")
                         .append(EnchantmentUtils.getEnchantmentName(enchantmentHolder))
-                        .append(":")
-                        .withStyle(ChatFormatting.BOLD));
+                        .append(":"));
 
-        ChatFeedback.detail(
-                Component.literal(
-                        "ID: %s".formatted(EnchantmentUtils.getEnchantmentId(enchantmentHolder))));
-        ChatFeedback.detail(
-                Component.literal("Max level: %d".formatted(enchantment.getMaxLevel())));
-        ChatFeedback.detail(
-                Component.literal("Incompatible with: ")
-                        .append(
-                                joinIncompatibleEnchantmentNames(
-                                        enchantmentRegistry, enchantmentHolder)));
-        ChatFeedback.detail(
-                Component.literal("Applied to: ")
-                        .append(
-                                joinNames(
-                                        enchantment.getSupportedItems().stream()
-                                                .map(
-                                                        item ->
-                                                                item.value()
-                                                                        .getName(
-                                                                                item.value()
-                                                                                        .getDefaultInstance()))
-                                                .toList())));
+        ChatFeedback.row(
+                "ID", Component.literal(EnchantmentUtils.getEnchantmentId(enchantmentHolder)));
+        ChatFeedback.row(
+                "Max Level", Component.literal(Integer.toString(enchantment.getMaxLevel())));
+        ChatFeedback.row(
+                "Incompatible With",
+                joinIncompatibleEnchantmentNames(enchantmentRegistry, enchantmentHolder));
+        ChatFeedback.row(
+                "Applied To",
+                joinNames(
+                        enchantment.getSupportedItems().stream()
+                                .map(
+                                        item ->
+                                                item.value()
+                                                        .getName(item.value().getDefaultInstance()))
+                                .toList()));
     }
 
     public static List<Holder.Reference<Enchantment>> findMatches(
@@ -93,14 +85,17 @@ public class GetEnchantInfoCommand {
             return 0;
         }
 
-        ChatFeedback.info("No exact match found. Potential matches:");
+        ChatFeedback.heading("No exact match found. Potential matches:");
 
         for (Holder.Reference<Enchantment> enchantment : matches) {
-            ChatFeedback.detail(
+            ChatFeedback.entry(
                     Component.empty()
                             .append(EnchantmentUtils.getEnchantmentName(enchantment))
-                            .append(" - ")
-                            .append(EnchantmentUtils.getEnchantmentId(enchantment)));
+                            .append(
+                                    " (%s)"
+                                            .formatted(
+                                                    EnchantmentUtils.getEnchantmentId(
+                                                            enchantment))));
         }
 
         return 1;

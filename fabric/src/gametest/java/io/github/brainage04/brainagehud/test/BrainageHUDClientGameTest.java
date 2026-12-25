@@ -372,7 +372,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "chat-feedback",
                                 "Chat feedback",
-                                "Every message starts with a grey [BrainageHUD] prefix: the Create Waypoint key's confirmation is green, wrong /waypoints input gets a red usage error, and /waypoints list sends one white header followed by unprefixed lines.");
+                                "Every message starts with a grey [BrainageHUD] prefix: the Create Waypoint key's confirmation is green, wrong /waypoints input gets a red usage error, and /waypoints list sends one grey header followed by unprefixed lines.");
                         final Set<Component> chat = new LinkedHashSet<>();
                         // the filter sees every chat message, including those already shown,
                         // whenever the chat is laid out again
@@ -415,12 +415,12 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             chat,
                                             "[BrainageHUD] Waypoints:",
                                             "Waypoints:",
-                                            ChatFormatting.WHITE);
+                                            ChatFormatting.GRAY);
                                     assertChatMessage(
                                             chat,
-                                            " - Waypoint 1 12, -60, -9 (Overworld)",
-                                            " - ",
-                                            ChatFormatting.WHITE);
+                                            "- Waypoint 1 12, -60, -9 (Overworld)",
+                                            "- ",
+                                            ChatFormatting.GRAY);
                                 });
                         System.out.println(
                                 "[STDOUT]: Chat feedback screenshot: "
@@ -605,7 +605,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     chat,
                     "blacklistedenchants add minecraft:unbreaking",
                     "[BrainageHUD] Unbreaking is already blacklisted!");
-            commandAndCheck(context, chat, "blacklistedenchants query", " - Unbreaking");
+            commandAndCheck(context, chat, "blacklistedenchants query", "- Unbreaking");
             commandAndCheck(
                     context,
                     chat,

@@ -18,7 +18,7 @@ public class BlacklistedEnchantsCommand {
         final String enchantmentId = EnchantmentUtils.getEnchantmentId(enchantmentHolder);
 
         if (blacklist.contains(enchantmentId)) {
-            ChatFeedback.warning(
+            ChatFeedback.info(
                     Component.empty()
                             .append(EnchantmentUtils.getEnchantmentName(enchantmentHolder))
                             .append(" is already blacklisted!"));
@@ -39,7 +39,7 @@ public class BlacklistedEnchantsCommand {
 
     public static int executeRemove(final Holder<Enchantment> enchantmentHolder) {
         if (!getBlacklist().remove(EnchantmentUtils.getEnchantmentId(enchantmentHolder))) {
-            ChatFeedback.warning(
+            ChatFeedback.info(
                     Component.empty()
                             .append(EnchantmentUtils.getEnchantmentName(enchantmentHolder))
                             .append(" is not blacklisted!"));
@@ -71,7 +71,7 @@ public class BlacklistedEnchantsCommand {
                         .registryAccess()
                         .lookupOrThrow(Registries.ENCHANTMENT);
 
-        ChatFeedback.info("Enchantment blacklist:");
+        ChatFeedback.heading("Enchantment blacklist:");
 
         for (String enchantmentId : blacklist) {
             final Identifier identifier = Identifier.tryParse(enchantmentId);
@@ -83,7 +83,7 @@ public class BlacklistedEnchantsCommand {
                                     .<Component>map(EnchantmentUtils::getEnchantmentName)
                                     .orElseGet(() -> Component.literal(enchantmentId));
 
-            ChatFeedback.detail(Component.literal(" - ").append(name));
+            ChatFeedback.entry(name);
         }
 
         return 1;

@@ -20,7 +20,7 @@ public class EnchantmentUtils {
     public static Component getEnchantmentName(
             final Holder<Enchantment> enchantmentHolder, final ItemStack itemStack) {
         final int maxLevel = enchantmentHolder.value().getMaxLevel();
-        final Component enchantmentName = Enchantment.getFullname(enchantmentHolder, maxLevel);
+        final Component enchantmentName = withLevel(enchantmentHolder, maxLevel);
         final int currentLevel = itemStack.getEnchantments().getLevel(enchantmentHolder);
 
         if (currentLevel <= 0) {
@@ -34,16 +34,25 @@ public class EnchantmentUtils {
         return Component.empty()
                 .append(enchantmentName)
                 .append(" - you have ")
-                .append(Enchantment.getFullname(enchantmentHolder, currentLevel));
+                .append(withLevel(enchantmentHolder, currentLevel));
+    }
+
+    private static Component withLevel(final Holder<Enchantment> enchantment, final int level) {
+        return colouredForChat(enchantment, Enchantment.getFullname(enchantment, level));
     }
 
     public static MutableComponent getEnchantmentName(final Holder<Enchantment> enchantmentHolder) {
-        final ChatFormatting formatting =
-                enchantmentHolder.is(EnchantmentTags.CURSE)
-                        ? ChatFormatting.RED
-                        : ChatFormatting.GRAY;
+        return colouredForChat(enchantmentHolder, enchantmentHolder.value().description());
+    }
 
-        return enchantmentHolder.value().description().copy().withStyle(formatting);
+    /** White, since the game's grey is the colour of the names beside it. Curses stay red. */
+    private static MutableComponent colouredForChat(
+            final Holder<Enchantment> enchantment, final Component name) {
+        return name.copy()
+                .withStyle(
+                        enchantment.is(EnchantmentTags.CURSE)
+                                ? ChatFormatting.RED
+                                : ChatFormatting.WHITE);
     }
 
     public static Component joinEnchantmentNames(
