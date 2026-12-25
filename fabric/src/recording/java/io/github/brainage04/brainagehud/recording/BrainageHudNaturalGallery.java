@@ -96,7 +96,6 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
                 Difficulty.EASY,
                 level -> {
                     final MinecraftServer server = level.getServer();
-                    server.getGameRules().set(GameRules.ADVANCE_TIME, true, server);
                     server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, true, server);
                     return CHERRY_GROVE;
                 },
@@ -112,8 +111,9 @@ public final class BrainageHudNaturalGallery implements FabricClientGameTest {
         this.context.runOnClient(
                 client -> {
                     client.options.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
-                    // the mod did this at its first start, and the test client set the options back
+                    // film-setting: the test client turned off what the mod turns on at its start
                     client.options.showSubtitles().set(true);
+                    // film-setting: Thomas approved these pictures at this scale (A-5472)
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
                     client.resizeGui();
                 });
