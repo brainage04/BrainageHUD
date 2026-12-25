@@ -226,7 +226,7 @@ class DefaultLayoutTest {
 
         this.check(SCREENS[1][0], SCREENS[1][1], 0, (1 << this.elements.size()) - 1);
         assertEquals(
-                List.of(ConfigDefaults.ITEM_LOG_HUD),
+                List.of(),
                 this.elements.stream()
                         .filter(element -> element != this.subtitles && !element.isDrawn())
                         .map(Element::name)

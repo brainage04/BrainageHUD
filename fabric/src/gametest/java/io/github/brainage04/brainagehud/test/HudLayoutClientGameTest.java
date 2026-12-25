@@ -239,9 +239,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static final int LOWEST_HEIGHT = 240;
 
-    /** With every element on, screens up to this height have none for the item log. */
-    private static final int LOG_FITS_ABOVE = 360;
-
     /** Up to this one, boss bars and a scoreboard take the place beside the keys. */
     private static final int CROWDED_HEIGHT = 360;
 
@@ -1372,11 +1369,10 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     /** The right side has no room for these on a low screen. */
-    private static boolean isLeftOutWhenLow(final String name, final boolean isEveryOn) {
+    private static boolean isLeftOutWhenLow(final String name) {
         final int height = HudRenderer.getScaledHeight();
         return switch (name) {
-            case "Motion HUD", "Entity HUD" -> height <= LOW_HEIGHT;
-            case "Item Log HUD" -> height <= (isEveryOn ? LOG_FITS_ABOVE : LOW_HEIGHT);
+            case "Motion HUD", "Entity HUD", "Item Log HUD" -> height <= LOW_HEIGHT;
             case "Food HUD" -> height <= LOWEST_HEIGHT;
             default -> false;
         };
@@ -1388,7 +1384,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             final CoreSettings settings = element.getElementConfig().getCoreSettings();
             if (settings.enabled
                     && !SOMETIMES_EMPTY.contains(settings.elementName)
-                    && !isLeftOutWhenLow(settings.elementName, where.startsWith(EVERY_ELEMENT))
+                    && !isLeftOutWhenLow(settings.elementName)
                     && boxes.stream().noneMatch(box -> box.name.equals(settings.elementName))) {
                 this.faults.add("%s: %s shows nothing".formatted(where, settings.elementName));
             }
