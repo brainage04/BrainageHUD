@@ -55,6 +55,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
@@ -169,6 +170,18 @@ public final class BrainageHudShowcase {
     /** Inside a hill behind the other scenes, and within their render distance. */
     private static final Vec3 CAVE = new Vec3(-47.5D, GROUND, 46.5D);
 
+    /** Why a scene is not where the one before it was. */
+    private static final Map<Vec3, String> PLACES =
+            Map.of(
+                    WALK, "The path through three biomes and a hut is here",
+                    MOBS, "The animals need open ground and a pool",
+                    FIGHT, "The husk needs a place where it reaches the player",
+                    ITEMS, "The items lie in a row here",
+                    PUDDLE, "The water is shallow here",
+                    LAKE, "The water is open here",
+                    CAMP, "Waypoints need a wide view",
+                    CAVE, "Only a cave is dark");
+
     private static final double DOOR_X = 33.0D;
     private static final double HUT_X = 37.0D;
 
@@ -177,9 +190,6 @@ public final class BrainageHudShowcase {
     /** To the back, at the pace of the other turns. */
     private static final int WIDE_TURN_TICKS = 26;
 
-    private static final float GLANCE_DEGREES = 10.0F;
-    private static final int STEP_TICKS = 8;
-    private static final int STEP_GAP_TICKS = 6;
     private static final int READING_TICKS = 30;
 
     /** Far enough that the sound is at the side. */
@@ -227,6 +237,8 @@ public final class BrainageHudShowcase {
     private static final String NUMBER_SPACING_SETTING = "Number Spacing";
 
     private static final int SCORES = 12;
+    private static final String HIDE_BOSS_BAR = "bossbar set film:dragon players";
+    private static final String HIDE_SCOREBOARD = "scoreboard objectives setdisplay sidebar";
 
     private static int drawnFrames;
 
@@ -234,6 +246,9 @@ public final class BrainageHudShowcase {
     private final TestDedicatedServerContext server;
     private final List<String> faults = new ArrayList<>();
     private final ScreenMouse mouse;
+
+    /** Why the next scene starts at another place, or null. */
+    private String newPlace;
 
     private BrainageHudShowcase(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
@@ -356,11 +371,9 @@ public final class BrainageHudShowcase {
         this.waypoints();
         this.inventoryStats();
         this.fullbright();
-        this.keyboardOnLeft(true);
         this.lowerKeystrokes(BELOW_CAPTIONS);
         this.gameHud();
         this.lowerKeystrokes(-BELOW_CAPTIONS);
-        this.keyboardOnLeft(false);
         this.editor();
         this.keyboardOnLeft(true);
         this.styles();
@@ -417,7 +430,7 @@ public final class BrainageHudShowcase {
                 "Vanilla behavior (the debug screen shows them among other text)",
                 () -> {
                     this.click(options -> options.keyDebugModifier);
-                    this.glance();
+                    this.rest(READING_TICKS);
                     this.click(options -> options.keyDebugModifier);
                 });
         ClientGameTestRecorder.keepCaptionBelow(this.context, 0);
@@ -462,6 +475,8 @@ public final class BrainageHudShowcase {
                             this.context,
                             "the direction and the rotation in the Position HUD",
                             "They only change while the player turns");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The direction only changes while the player turns");
                     for (final Vec3 side :
                             List.of(
                                     new Vec3(0.3D, 4.0D, 9.0D),
@@ -474,11 +489,14 @@ public final class BrainageHudShowcase {
                     this.expect(new PositionHud(), "[270");
                 });
 
+        this.arrange(WALK, EAST, player -> {});
         this.stage(
                 "position.walk",
                 "Position, Motion and Toggle Sprint HUD",
                 "Speed, light, biome and movement state while you sneak, walk, sprint and jump",
                 () -> {
+                    ClientGameTestStages.allowWalk(
+                            this.context, "The elements show the speed, the biome and the light");
                     this.pressChunkBorders();
                     final Function<Options, KeyMapping> forward = options -> options.keyUp;
                     this.context.getInput().holdKey(options -> options.keyShift);
@@ -519,6 +537,8 @@ public final class BrainageHudShowcase {
                 "Toggle Sprint HUD",
                 "With sprint and sneak set to toggle, one press keeps them on",
                 () -> {
+                    ClientGameTestStages.allowWalk(
+                            this.context, "Sprinting only shows while the player moves");
                     this.click(options -> options.keySprint);
                     this.context.getInput().holdKey(options -> options.keyUp);
                     this.context.waitTicks(20);
@@ -593,7 +613,7 @@ public final class BrainageHudShowcase {
                                                                     ROTATION.matcher(words(line))
                                                                             .matches()),
                             TIMEOUT_TICKS);
-                    this.glance();
+                    this.rest(READING_TICKS);
                     this.click(options -> options.keyHotbarSlots[0]);
                 });
 
@@ -602,6 +622,8 @@ public final class BrainageHudShowcase {
                 "Entity HUD and Reach HUD",
                 "Loaded entities by group, and the name, distance and coordinates of what you look at",
                 () -> {
+                    ClientGameTestStages.allowTurn(
+                            this.context, "Each animal needs a place of its own");
                     this.spawn(EntityTypes.COD, MOBS.add(1.8D, 0.0D, 2.5D));
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.spawn(EntityTypes.COW, MOBS.add(-0.2D, 0.0D, 3.0D));
@@ -628,6 +650,10 @@ public final class BrainageHudShowcase {
                             this.context,
                             "the arrow beside a subtitle",
                             "It only shows for a sound out of view");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The arrow only shows for a sound out of view");
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "It goes on with the animals of the scene before");
                     this.click(options -> options.keyHotbarSlots[3]);
                     this.aimAt(EntityTypes.COW, ClientGameTestPlayerActions.VANILLA_ENTITY_REACH);
                     this.click(options -> options.keyAttack);
@@ -645,12 +671,14 @@ public final class BrainageHudShowcase {
                 "Position HUD: E counter",
                 "Drawn entities out of loaded ones. In third person you are drawn too",
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "It goes on with the animals of the scene before");
                     this.click(options -> options.keyTogglePerspective);
-                    this.stepAside();
+                    this.rest(READING_TICKS);
+                    // back to first person, through the view from the front
+                    this.click(options -> options.keyTogglePerspective);
+                    this.click(options -> options.keyTogglePerspective);
                 });
-        // back to first person, through the view from the front
-        this.click(options -> options.keyTogglePerspective);
-        this.click(options -> options.keyTogglePerspective);
     }
 
     private static boolean showsSubtitles() {
@@ -684,8 +712,6 @@ public final class BrainageHudShowcase {
                 "Performance HUD and Network HUD",
                 "Frame rate, memory, GPU and CPU. TPS turns red when the server slows down",
                 () -> {
-                    this.turnTo(MOBS.add(9.0D, 1.6D, 9.0D), TURN_TICKS);
-                    this.turnTo(MOBS.add(9.0D, 1.6D, 0.0D), TURN_TICKS);
                     this.type("tick rate " + SLOW_TICK_RATE);
                     this.context.waitFor(
                             client ->
@@ -699,9 +725,8 @@ public final class BrainageHudShowcase {
                                                                     Double.parseDouble(tps)
                                                                             <= SLOW_TICK_RATE),
                             TIMEOUT_TICKS);
-                    this.context.getInput().holdKeyFor(options -> options.keyUp, TURN_TICKS);
+                    this.rest(READING_TICKS);
                     this.type("tick rate " + SharedConstants.TICKS_PER_SECOND);
-                    this.stepAside();
                 });
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_LEFT);
@@ -751,6 +776,7 @@ public final class BrainageHudShowcase {
                 "Armour Info HUD",
                 "Durability of your armour and both hands. A broken item leaves the list",
                 () -> {
+                    ClientGameTestStages.allowTurn(this.context, "The husk moves while it fights");
                     this.click(options -> options.keyHotbarSlots[2]);
                     this.spawn(EntityTypes.HUSK, FIGHT.add(0.0D, 0.0D, HUSK_START));
                     this.click(options -> options.keyHotbarSlots[0]);
@@ -798,7 +824,7 @@ public final class BrainageHudShowcase {
                     this.expect(new EnchantInfoHud(), "Diamond Pickaxe");
                     this.rest(20);
                     this.click(options -> key("key.brainagehud.toggleEnchantInfoCompact"));
-                    this.glance();
+                    this.rest(READING_TICKS);
                     this.click(options -> key("key.brainagehud.toggleEnchantInfoCompact"));
                 });
 
@@ -868,14 +894,7 @@ public final class BrainageHudShowcase {
 
     private void command(final String id, final String command, final String subtitle) {
         ClientGameTestCommands.clearChat(this.context);
-        this.stage(
-                id,
-                "/" + command,
-                subtitle,
-                () -> {
-                    this.type(command);
-                    this.stepAside();
-                });
+        this.stage(id, "/" + command, subtitle, () -> this.type(command));
     }
 
     private void statusEffects() {
@@ -896,7 +915,6 @@ public final class BrainageHudShowcase {
                     this.context.waitFor(
                             client -> !client.player.getActiveEffects().isEmpty(), TIMEOUT_TICKS);
                     this.context.getInput().releaseKey(options -> options.keyUse);
-                    this.stepAside();
                 });
         this.stage(
                 "config.effects",
@@ -909,7 +927,7 @@ public final class BrainageHudShowcase {
                 "Icons, names, levels and time left",
                 () -> {
                     this.expect(new StatusEffectHud()::getLines, "Resistance");
-                    this.glance();
+                    this.rest(READING_TICKS);
                     this.click(options -> options.keyHotbarSlots[1]);
                     this.context.getInput().holdKey(options -> options.keyUse);
                     this.context.waitFor(
@@ -956,6 +974,8 @@ public final class BrainageHudShowcase {
                 "Projectile HUD, Food HUD and Item Log HUD",
                 "Shooting, throwing and eating take items off",
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "It goes on where the last item was picked up");
                     this.context.getInput().holdKeyFor(options -> options.keyUse, 22);
                     this.context.waitTicks(4);
                     this.click(options -> options.keyHotbarSlots[2]);
@@ -970,6 +990,7 @@ public final class BrainageHudShowcase {
     }
 
     private void pickItemsUp() {
+        ClientGameTestStages.allowWalk(this.context, "Items are picked up by walking over them");
         this.context.getInput().holdKey(options -> options.keyUp);
         this.context.waitFor(
                 client ->
@@ -1055,13 +1076,14 @@ public final class BrainageHudShowcase {
                     this.mouse.clickButton("Show");
                     this.rest(6);
                     this.mouse.clickButton("Done");
-                    this.stepAside();
                 });
         this.stage(
                 "waypoints.create",
                 "Waypoints",
                 "B creates one where you stand. World Centre is always there",
                 () -> {
+                    ClientGameTestStages.allowWalk(
+                            this.context, "The waypoint is made where the player stands");
                     this.click(options -> key("key.brainagehud.createWaypoint"));
                     this.requireWaypoints("Waypoint 1");
                     this.rest(4);
@@ -1079,6 +1101,10 @@ public final class BrainageHudShowcase {
                             this.context,
                             "the name of a far waypoint",
                             "It only shows when the player looks at the waypoint");
+                    ClientGameTestStages.allowTurn(
+                            this.context, "The name only shows when the player looks at it");
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The first waypoint is in view from here");
                     this.type("waypoints add \"Far Base\" -16 -60 125");
                     this.requireWaypoints("Waypoint 1", "Far Base");
                     this.rest(10);
@@ -1091,6 +1117,8 @@ public final class BrainageHudShowcase {
                 "Manage Waypoints",
                 "U opens the list, to add, edit, hide, show and delete waypoints",
                 () -> {
+                    ClientGameTestStages.allowNewStart(
+                            this.context, "The far waypoint is in view from here");
                     this.openWaypoints();
                     this.clickWaypoint(1);
                     this.mouse.clickButton("Edit");
@@ -1146,8 +1174,8 @@ public final class BrainageHudShowcase {
 
     private void inventoryStats() {
         this.arrange(
-                FIGHT,
-                SOUTH,
+                CAMP,
+                NORTH,
                 player ->
                         give(
                                 player,
@@ -1174,10 +1202,7 @@ public final class BrainageHudShowcase {
                 "inventory.stats",
                 "Inventory Stats key",
                 "Lists every filled slot in chat with its count, item and enchantments",
-                () -> {
-                    this.click(options -> key("key.brainagehud.inventoryStats"));
-                    this.stepAside();
-                });
+                () -> this.click(options -> key("key.brainagehud.inventoryStats")));
     }
 
     private void fullbright() {
@@ -1199,7 +1224,7 @@ public final class BrainageHudShowcase {
                     this.type("fullbright -1");
                     this.rest(16);
                     this.type("fullbright 1");
-                    this.glance();
+                    this.rest(READING_TICKS);
                     this.type("fullbright 0");
                 });
     }
@@ -1285,7 +1310,8 @@ public final class BrainageHudShowcase {
     }
 
     private void gameHud() {
-        this.arrange(FIGHT, SOUTH, player -> {});
+        this.arrange(WALK, EAST, player -> {});
+        this.server.runOnServer(BrainageHudShowcase::prepareGameHud);
         this.stage(
                 "config.position_again",
                 "Config editor",
@@ -1301,30 +1327,32 @@ public final class BrainageHudShowcase {
                 "game_hud.off",
                 "Avoid Vanilla HUD off",
                 "The server's boss bar and scoreboard cover elements",
-                () -> {
-                    this.server.runOnServer(BrainageHudShowcase::showGameHud);
-                    this.stepAside();
+                this::showGameHud);
+        this.server.runOnServer(
+                minecraftServer -> {
+                    run(minecraftServer, HIDE_BOSS_BAR);
+                    run(minecraftServer, HIDE_SCOREBOARD);
                 });
-        this.server.runOnServer(BrainageHudShowcase::hideGameHud);
+        ClientGameTestCommands.clearChat(this.context);
         this.avoidVanillaHud("on");
         this.stage(
                 "game_hud.on",
                 "Avoid Vanilla HUD on (default)",
                 "Elements move out of the way of both",
                 () -> {
-                    this.server.runOnServer(BrainageHudShowcase::showGameHud);
+                    this.showGameHud();
                     this.context.waitFor(client -> hasMadeRoom(), TIMEOUT_TICKS);
-                    this.stepAside();
                 });
         this.stage(
                 "game_hud.gone",
                 "Avoid Vanilla HUD on (default)",
                 "They move back to their places afterwards",
                 () -> {
-                    this.server.runOnServer(BrainageHudShowcase::hideGameHud);
+                    this.type(HIDE_BOSS_BAR);
+                    this.type(HIDE_SCOREBOARD);
                     this.context.waitFor(client -> !hasMadeRoom(), TIMEOUT_TICKS);
-                    this.stepAside();
                 });
+        ClientGameTestCommands.clearChat(this.context);
     }
 
     private void avoidVanillaHud(final String state) {
@@ -1339,11 +1367,16 @@ public final class BrainageHudShowcase {
                 });
     }
 
-    private static void showGameHud(final MinecraftServer server) {
+    private void showGameHud() {
+        this.type("bossbar set film:dragon players @a");
+        this.type("scoreboard objectives setdisplay sidebar kills");
+    }
+
+    /** Both exist, but nobody sees them yet. */
+    private static void prepareGameHud(final MinecraftServer server) {
         run(server, "bossbar add film:dragon \"Ender Dragon\"");
         run(server, "bossbar set film:dragon color pink");
         run(server, "bossbar set film:dragon value 80");
-        run(server, "bossbar set film:dragon players @a");
         run(server, "scoreboard objectives add kills dummy \"Kills\"");
         for (int player = 0; player < SCORES; player++) {
             run(
@@ -1351,12 +1384,6 @@ public final class BrainageHudShowcase {
                     "scoreboard players set Player_%c kills %d"
                             .formatted((char) ('A' + player), SCORES - player));
         }
-        run(server, "scoreboard objectives setdisplay sidebar kills");
-    }
-
-    private static void hideGameHud(final MinecraftServer server) {
-        run(server, "bossbar remove film:dragon");
-        run(server, "scoreboard objectives remove kills");
     }
 
     /** The settings that every element follows, and the ones of a single line. */
@@ -1415,6 +1442,8 @@ public final class BrainageHudShowcase {
                 NUMBER_SPACING_SETTING + ": " + EnumNumberSpacing.FILL,
                 "Leading zeros keep the numbers as long as they can get",
                 () -> {
+                    ClientGameTestStages.allowWalk(
+                            this.context, "The zeros show while the numbers change");
                     this.chooseForAll(NUMBER_SPACING_SETTING, EnumNumberSpacing.FILL.toString());
                     this.context.getInput().holdKey(options -> options.keyUp);
                     this.waitForX(WALK.x + 6.0D);
@@ -1438,6 +1467,7 @@ public final class BrainageHudShowcase {
     }
 
     private void arrange(final Vec3 stand, final float yaw, final Consumer<ServerPlayer> equip) {
+        this.newPlace = PLACES.get(stand);
         this.loadWholeArea();
         this.server.runOnServer(
                 minecraftServer -> {
@@ -1550,6 +1580,10 @@ public final class BrainageHudShowcase {
     private void stage(
             final String id, final String title, final String subtitle, final Runnable action) {
         ClientGameTestStages.markStage(id);
+        if (this.newPlace != null) {
+            ClientGameTestStages.allowNewStart(this.context, this.newPlace);
+            this.newPlace = null;
+        }
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
         this.collectFault(id, action);
         this.collectFault(id, () -> ClientGameTestStages.endStage(this.context, id));
@@ -1558,20 +1592,6 @@ public final class BrainageHudShowcase {
     /** The picture may stand still while the viewer reads it. */
     private void rest(final int ticks) {
         ClientGameTestStages.hold(this.context, ticks);
-    }
-
-    /** Reading time at the end of a scene, where the camera must not turn or stand still. */
-    private void stepAside() {
-        this.context.getInput().holdKeyFor(options -> options.keyLeft, STEP_TICKS);
-        this.context.waitTicks(STEP_GAP_TICKS);
-        this.context.getInput().holdKeyFor(options -> options.keyRight, STEP_TICKS);
-    }
-
-    /** Reading time in the middle of a scene, in which the picture does not stand still. */
-    private void glance() {
-        final Vec2 view = this.context.computeOnClient(client -> client.player.getRotationVector());
-        this.turnTo(this.ahead(view.x, view.y + GLANCE_DEGREES), TURN_TICKS);
-        this.turnTo(this.ahead(view.x, view.y), TURN_TICKS);
     }
 
     private Vec3 ahead(final float pitch, final float yaw) {
