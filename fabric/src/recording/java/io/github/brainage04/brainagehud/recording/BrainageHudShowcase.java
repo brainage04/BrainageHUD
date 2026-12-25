@@ -485,7 +485,7 @@ public final class BrainageHudShowcase {
         this.stage(
                 "date_time",
                 "Date/Time HUD",
-                "Date, time and time zone, with 12 or 24 hours",
+                "Date, time and time zone. A setting switches AM and PM off",
                 () -> {
                     this.openConfig();
                     this.mouse.toggle("Twelve Hour Format", "Date/Time HUD");
