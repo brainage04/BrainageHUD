@@ -66,7 +66,12 @@ public final class ModKeys {
         ConfigUtils.saveConfig();
 
         ChatFeedback.success(
-                "Enchant Info compact mode %s.".formatted(config.compactMode ? "on" : "off"));
+                Component.literal("Enchant Info compact mode is now ")
+                        .append(
+                                config.compactMode
+                                        ? Component.literal("On").withStyle(ChatFormatting.GREEN)
+                                        : Component.literal("Off").withStyle(ChatFormatting.RED))
+                        .append("."));
     }
 
     private static void printInventoryStats(final Minecraft minecraft) {
@@ -77,11 +82,11 @@ public final class ModKeys {
 
         final List<ItemStack> slots = InventoryCounter.slots(player);
         if (slots.stream().allMatch(ItemStack::isEmpty)) {
-            ChatFeedback.warning("Your inventory is empty.");
+            ChatFeedback.info("Your inventory is empty.");
             return;
         }
 
-        ChatFeedback.info("Inventory stats:");
+        ChatFeedback.heading("Inventory stats:");
         for (int slot = 0; slot < slots.size(); slot++) {
             final ItemStack stack = slots.get(slot);
             if (stack.isEmpty()) {
@@ -96,9 +101,9 @@ public final class ModKeys {
                         case OFFHAND -> "Off hand";
                         case null, default -> "Slot " + slot;
                     };
-            ChatFeedback.detail(
+            ChatFeedback.row(
+                    where,
                     Component.empty()
-                            .append(Component.literal(where + ": ").withStyle(ChatFormatting.GRAY))
                             .append("%d × ".formatted(stack.getCount()))
                             .append(stack.getDisplayName())
                             .append(enchantments(stack, player)));

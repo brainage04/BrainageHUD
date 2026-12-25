@@ -420,8 +420,8 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             ChatFormatting.WHITE);
                                     assertChatMessage(
                                             chat,
-                                            " - Waypoint 1 12, -60, -9 (Overworld)",
-                                            " - ",
+                                            "- Waypoint 1 12, -60, -9 (Overworld)",
+                                            "- ",
                                             ChatFormatting.WHITE);
                                 });
                         System.out.println(
@@ -607,7 +607,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     chat,
                     "blacklistedenchants add minecraft:unbreaking",
                     "[BrainageHUD] Unbreaking is already blacklisted!");
-            commandAndCheck(context, chat, "blacklistedenchants query", " - Unbreaking");
+            commandAndCheck(context, chat, "blacklistedenchants query", "- Unbreaking");
             commandAndCheck(
                     context,
                     chat,

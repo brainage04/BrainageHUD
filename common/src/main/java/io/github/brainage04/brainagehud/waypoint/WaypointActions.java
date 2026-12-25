@@ -62,7 +62,7 @@ public final class WaypointActions {
         if (getConfig().waypointConfig.showInWorld) {
             ChatFeedback.success(message);
         } else {
-            ChatFeedback.warning(
+            ChatFeedback.info(
                     message.append(" Turn on Show In World in the Waypoints config to see it."));
         }
 

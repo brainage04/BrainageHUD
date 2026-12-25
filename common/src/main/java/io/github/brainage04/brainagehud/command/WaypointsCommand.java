@@ -150,14 +150,14 @@ public final class WaypointsCommand {
     private static int list() {
         final List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
         if (waypoints.isEmpty()) {
-            ChatFeedback.warning("No waypoints in this world. Add one with /waypoints add <name>.");
+            ChatFeedback.info("No waypoints in this world. Add one with /waypoints add <name>.");
             return 1;
         }
 
-        ChatFeedback.info("Waypoints:");
+        ChatFeedback.heading("Waypoints:");
         for (Waypoint waypoint : waypoints) {
-            ChatFeedback.detail(
-                    Component.literal(" - ")
+            ChatFeedback.entry(
+                    Component.empty()
                             .append(WaypointActions.name(waypoint))
                             .append(
                                     " %s (%s)%s"

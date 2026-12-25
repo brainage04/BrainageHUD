@@ -28,14 +28,6 @@ public final class ChatFeedback {
         success(Component.literal(message));
     }
 
-    public static void warning(final Component message) {
-        send(Component.empty().append(PREFIX).append(body(ChatFormatting.YELLOW, message)));
-    }
-
-    public static void warning(final String message) {
-        warning(Component.literal(message));
-    }
-
     public static void error(final Component message) {
         send(Component.empty().append(PREFIX).append(body(ChatFormatting.RED, message)));
     }
@@ -44,12 +36,37 @@ public final class ChatFeedback {
         error(Component.literal(message));
     }
 
-    public static void detail(final Component message) {
-        send(body(ChatFormatting.WHITE, message));
+    /** The line above a list or a group of rows. */
+    public static void heading(final Component message) {
+        send(Component.empty().append(PREFIX).append(body(ChatFormatting.GRAY, message)));
     }
 
-    public static void detail(final String message) {
-        detail(Component.literal(message));
+    public static void heading(final String message) {
+        heading(Component.literal(message));
+    }
+
+    /** A second heading in the same answer. */
+    public static void subheading(final String message) {
+        send(body(ChatFormatting.GRAY, Component.literal(message)));
+    }
+
+    /** A grey name with its value. */
+    public static void row(final String name, final Component value) {
+        detail(
+                Component.empty()
+                        .append(Component.literal(name + ": ").withStyle(ChatFormatting.GRAY))
+                        .append(value));
+    }
+
+    public static void entry(final Component message) {
+        detail(
+                Component.empty()
+                        .append(Component.literal("- ").withStyle(ChatFormatting.GRAY))
+                        .append(message));
+    }
+
+    public static void detail(final Component message) {
+        send(body(ChatFormatting.WHITE, message));
     }
 
     private static Component body(final ChatFormatting colour, final Component message) {
