@@ -79,6 +79,7 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -106,6 +107,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.phys.EntityHitResult;
@@ -123,7 +125,12 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class BrainageHudShowcase {
     private static final String SCENERY = "/brainagehud-scenery.mcfunction";
+    /**
+     * Above the grass of the flat world (FlatLevelGeneratorSettings.java:215-217 in 26.3). The
+     * scenery has its places in numbers, so buildScenery checks this one.
+     */
     private static final int GROUND = -60;
+
     private static final int GUI_SCALE = 2;
     private static final int FILM_WIDTH = 1920;
     private static final int FILM_HEIGHT = 1080;
@@ -1621,6 +1628,9 @@ public final class BrainageHudShowcase {
         run(server, "gamerule show_advancement_messages false");
         final ServerLevel level = server.overworld();
         generateGround(level);
+        if (!level.getBlockState(new BlockPos(0, GROUND - 1, 0)).is(Blocks.GRASS_BLOCK)) {
+            throw new AssertionError("The flat world's grass does not end at y " + GROUND);
+        }
         load(level, new ChunkPos(-2, -2), new ChunkPos(5, 10));
         load(level, new ChunkPos(-4, 2), new ChunkPos(-3, 4));
         try (InputStream scenery =
