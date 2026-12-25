@@ -41,6 +41,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
@@ -401,7 +402,8 @@ public final class BrainageHudShowcase {
     /** The recorder's debug panel is at the top left, and its captions are at the top right. */
     private void moveBelowPanels() {
         final int panelBottom = ClientGameTestRecorder.performanceOverlayBottom(this.context);
-        if (panelBottom == 0) {
+        // a rehearsal has no debug panel
+        if (panelBottom == 0 && ClientGameTestRecordingSession.isEnabled()) {
             throw new AssertionError("The recorder has not drawn its debug panel yet");
         }
         this.context.runOnClient(
