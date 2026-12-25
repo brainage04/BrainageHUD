@@ -1057,6 +1057,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                     .map(EditBox.class::cast)
                                     .toList();
                     for (int index = 0; index < values.size(); index++) {
+                        // film-setting: no film shows this check
                         boxes.get(index).setValue(values.get(index));
                     }
                 });
@@ -1074,6 +1075,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                             throw new AssertionError(
                                     "Resizing discarded unsubmitted waypoint edits.");
                         }
+                        // film-setting: no film shows this check
                         boxes.getFirst().setValue("");
                     });
             context.getInput().resizeWindow(original[0], original[1]);
