@@ -420,7 +420,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                             ChatFormatting.GRAY);
                                     assertChatMessage(
                                             chat,
-                                            "- Waypoint 1 12, -60, -9 (Overworld)",
+                                            "- Waypoint 1: 12, -60, -9 (Overworld)",
                                             "- ",
                                             ChatFormatting.GRAY);
                                 });
