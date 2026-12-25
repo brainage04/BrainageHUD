@@ -4,8 +4,8 @@ import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -43,7 +43,7 @@ public final class WaypointTextClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        if (ClientGameTestRecordingSession.isEnabled()) {
+        if (GameTestRecorderEnvironment.isFilm()) {
             return;
         }
         ClientGameTestServers.withDedicatedServer(

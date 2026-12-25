@@ -92,6 +92,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -535,7 +536,7 @@ public final class BrainageHudShowcase {
                                     new Vec3(-9.0D, -4.0D, 0.25D),
                                     new Vec3(-0.2D, 2.0D, -9.0D),
                                     new Vec3(90.0D, -3.0D, 0.35D))) {
-                        this.turnTo(WALK.add(side).add(0.0D, 1.62D, 0.0D), TURN_TICKS);
+                        this.turnTo(WALK.add(side).add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D), TURN_TICKS);
                         this.rest(2);
                     }
                     this.expect(new PositionHud(), "[270");
@@ -1704,9 +1705,7 @@ public final class BrainageHudShowcase {
         this.mouse.saveConfig();
     }
 
-    /**
-     * Switches elements in the open config editor until only these are on, and the two that stay.
-     */
+    /** Date/Time, Keystrokes and Subtitles stay on beside these. */
     private void show(final String... elements) {
         final Set<String> wanted = new HashSet<>(List.of(elements));
         wanted.add("Date/Time HUD");
@@ -1812,10 +1811,6 @@ public final class BrainageHudShowcase {
         return null;
     }
 
-    /**
-     * The click holds the attack key for two ticks, because the filmed Keystrokes HUD shows a key
-     * only while a frame sees it down.
-     */
     private void hitHusk() {
         this.context.waitFor(
                 client -> living(client, EntityTypes.HUSK).distanceTo(client.player) < SWORD_REACH,
