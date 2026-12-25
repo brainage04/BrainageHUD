@@ -173,6 +173,10 @@ public final class BrainageHudShowcase {
     private static final double HUT_X = 37.0D;
 
     private static final int TURN_TICKS = 13;
+
+    /** To the back, at the pace of the other turns. */
+    private static final int WIDE_TURN_TICKS = 26;
+
     private static final float GLANCE_DEGREES = 10.0F;
     private static final int STEP_TICKS = 8;
     private static final int STEP_GAP_TICKS = 6;
@@ -631,9 +635,9 @@ public final class BrainageHudShowcase {
                     final Vec2 view =
                             this.context.computeOnClient(
                                     client -> client.player.getRotationVector());
-                    this.turnTo(this.ahead(0.0F, view.y + SOUND_BEHIND_DEGREES), TURN_TICKS);
+                    this.turnTo(this.ahead(0.0F, view.y + SOUND_BEHIND_DEGREES), WIDE_TURN_TICKS);
                     this.rest(10);
-                    this.turnTo(this.ahead(view.x, view.y), TURN_TICKS);
+                    this.turnTo(this.ahead(view.x, view.y), WIDE_TURN_TICKS);
                 });
 
         this.stage(
