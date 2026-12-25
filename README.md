@@ -63,7 +63,7 @@ Every HUD element has the same Core Settings:
 - **Element Anchor**
 - **Element Name**
 
-Elements can be linked in the HUD element editor. By default, Performance, Network and Status Effect hang below Position, and Date/Time and Item Log below Keystrokes. Food, Entity and Motion stand on Projectile at the bottom right. Enchant Info is beside Position, and Fishing is below Reach. A linked element follows the one it hangs on, so its X Coordinate, Y Coordinate and Element Anchor only count once it is unlinked. A list that has too little room gets shorter and says how many lines are left out.
+Elements can be linked in the HUD element editor. By default, Performance, Network and Status Effect hang below Position. Date/Time is beside Keystrokes, with Item Log below it. Food, Entity and Motion stand on Projectile at the bottom right. Enchant Info is beside Position, and Fishing is below Reach. A linked element follows the one it hangs on, so its X Coordinate, Y Coordinate and Element Anchor only count once it is unlinked. A list that has too little room gets shorter and says how many lines are left out.
 
 Every HUD element also has Style Overrides, which override the global settings in [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config):
 
