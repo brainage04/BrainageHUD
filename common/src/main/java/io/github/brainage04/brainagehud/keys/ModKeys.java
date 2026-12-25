@@ -11,6 +11,7 @@ import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -115,14 +116,13 @@ public final class ModKeys {
         final TooltipDisplay display =
                 stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
         final List<Component> names = new ArrayList<>();
+        // The tooltip has them in gray, which in the chat is the color of a row's name.
+        final Consumer<Component> addValue =
+                name -> names.add(name.copy().withStyle(ChatFormatting.WHITE));
         stack.addToTooltip(
-                DataComponents.ENCHANTMENTS, context, display, names::add, TooltipFlag.NORMAL);
+                DataComponents.ENCHANTMENTS, context, display, addValue, TooltipFlag.NORMAL);
         stack.addToTooltip(
-                DataComponents.STORED_ENCHANTMENTS,
-                context,
-                display,
-                names::add,
-                TooltipFlag.NORMAL);
+                DataComponents.STORED_ENCHANTMENTS, context, display, addValue, TooltipFlag.NORMAL);
         return names.isEmpty()
                 ? Component.empty()
                 : Component.literal(" ")

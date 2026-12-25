@@ -1,0 +1,3 @@
+# Lines that BrainageHUD shows on purpose, with the reason (Message check in MinecraftModConventions' README).
+RAW_ID | ^ID: | /getenchantinfo exists to show the enchantment's id
+COLORS | ^- .+: -?\d+, -?\d+, -?\d+ \( | a waypoint's name keeps the color that the player gave it
