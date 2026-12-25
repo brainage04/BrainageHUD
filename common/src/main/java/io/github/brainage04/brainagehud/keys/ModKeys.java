@@ -116,7 +116,7 @@ public final class ModKeys {
         final TooltipDisplay display =
                 stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
         final List<Component> names = new ArrayList<>();
-        // The tooltip has them in gray, which in the chat is the color of a row's name.
+        // The tooltip has most of them in gray, in the chat the color of a row's name.
         final Consumer<Component> addValue =
                 name -> names.add(name.copy().withStyle(ChatFormatting.WHITE));
         stack.addToTooltip(

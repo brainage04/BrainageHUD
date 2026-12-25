@@ -242,6 +242,9 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     /** With every element on, screens up to this height have none for the item log. */
     private static final int LOG_FITS_ABOVE = 360;
 
+    /** Up to this one, boss bars and a scoreboard take the place beside the keys. */
+    private static final int CROWDED_HEIGHT = 360;
+
     /** Enough attack clicks within a second for a second digit. */
     private static final int CLICKS = 12;
 
@@ -1077,7 +1080,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": the status effects are gone");
                     }
                     final List<Box> vanillaBoxes = vanillaBoxes(client, bosses, hasScoreboard);
-                    this.checkPlacement(where, bosses <= USUAL_BOSSES, bosses > 0 && hasScoreboard);
+                    this.checkPlacement(
+                            where,
+                            bosses <= USUAL_BOSSES,
+                            bosses > 0
+                                    && hasScoreboard
+                                    && HudRenderer.getScaledHeight() <= CROWDED_HEIGHT);
                     // the crosshair's own elements keep their place when one is pushed there
                     boxes.removeIf(box -> SOMETIMES_EMPTY.contains(box.name));
                     final int margin = ConfigUtils.getConfig().screenMargin;
@@ -1096,7 +1104,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     /**
      * The lists stay or are left out in their order, and the date touches the side of the keys. It
-     * goes elsewhere when boss bars and a scoreboard take that place.
+     * goes elsewhere on a small screen where boss bars and a scoreboard take that place.
      */
     private void checkPlacement(
             final String where, final boolean isUsual, final boolean isCrowded) {
