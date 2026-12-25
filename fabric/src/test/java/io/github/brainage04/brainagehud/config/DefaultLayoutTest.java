@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
+import io.github.brainage04.hudrendererlib.config.core.EnumNumberSpacing;
+import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
+import io.github.brainage04.hudrendererlib.config.overrides.core.EnumNumberSpacingOverride;
 import io.github.brainage04.hudrendererlib.hud.core.LinkedLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -148,6 +151,22 @@ class DefaultLayoutTest {
                 true,
                 widths,
                 new int[] {lines(lineCounts[0]), lines(lineCounts[1])});
+    }
+
+    /** Unlinked, their box would be much wider than what it shows. */
+    @Test
+    void shortNumbersHaveNoSpaceKeptForLongerOnes() {
+        for (CoreSettings settings :
+                List.of(
+                        this.config.performanceHudConfig.coreSettings,
+                        this.config.networkHudConfig.coreSettings,
+                        this.config.reachHudConfig.coreSettings)) {
+            assertEquals(
+                    EnumNumberSpacingOverride.GLOBAL,
+                    settings.elementOverrides.numberSpacing,
+                    settings.elementName);
+        }
+        assertEquals(EnumNumberSpacing.OFF, new HudRendererLibConfig().numberSpacing);
     }
 
     @Test
