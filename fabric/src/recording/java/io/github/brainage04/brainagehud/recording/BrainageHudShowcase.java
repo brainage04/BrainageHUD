@@ -214,7 +214,7 @@ public final class BrainageHudShowcase {
     private static final int LOOKED_AROUND_TICKS = 5;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int TIMEOUT_TICKS = 200;
-    private static final int TYPED_TICKS = 10;
+    private static final int TYPED_TICKS = 8;
 
     private static final int SLOW_TICK_RATE = 12;
     private static final String TPS = "TPS: ";
