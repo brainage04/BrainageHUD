@@ -178,7 +178,7 @@ public class WaypointEditScreen extends Screen {
             final List<Waypoint> waypoints = WaypointStore.current().orElse(List.of());
             final Optional<Waypoint> sameName = WaypointStore.find(waypoints, name);
             if (sameName.isPresent() && sameName.get() != this.waypoint) {
-                this.error = "Another waypoint is already called \"%s\".".formatted(name);
+                this.error = "Another waypoint already has this name.";
                 return;
             }
 

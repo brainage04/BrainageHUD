@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.util.ChatFeedback;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,10 @@ import net.minecraft.network.chat.TextColor;
 
 public final class WaypointActions {
     public static final int MAX_NAME_LENGTH = 64;
+
+    /** What a server puts into the name of a dimension that it makes for one match. */
+    private static final Pattern UNIQUE_ID =
+            Pattern.compile("[:/_-]?\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
 
     private WaypointActions() {}
 
@@ -109,7 +114,7 @@ public final class WaypointActions {
             case "minecraft:overworld" -> "Overworld";
             case "minecraft:the_nether" -> "Nether";
             case "minecraft:the_end" -> "The End";
-            default -> dimension;
+            default -> UNIQUE_ID.matcher(dimension).replaceAll("");
         };
     }
 

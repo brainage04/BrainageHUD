@@ -5,6 +5,7 @@ import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.brainagehud.waypoint.WorldCentre;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -37,6 +38,7 @@ public class WaypointsScreen extends Screen {
     private static final int LIST_FOOTER_HEIGHT = 64;
     private static final int LIST_ITEM_HEIGHT = 24;
     private static final int LIST_ROW_WIDTH = 300;
+    private static final String HIDDEN_LABEL = "(hidden)";
     private static final int HIDDEN_LABEL_GAP = 6;
     private static final int TEXT_INSET = 2;
     private static final int DETAIL_LINE_OFFSET = 11;
@@ -188,6 +190,7 @@ public class WaypointsScreen extends Screen {
         } else {
             WaypointStore.save();
         }
+        entry.fitLabels();
         this.updateButtons();
     }
 
@@ -249,8 +252,9 @@ public class WaypointsScreen extends Screen {
     private final class WaypointEntry extends ObjectSelectionList.Entry<WaypointEntry> {
         private final Waypoint waypoint;
         private final boolean builtIn;
+        private FormattedCharSequence name;
         private FormattedCharSequence detail;
-        @Nullable private List<FormattedCharSequence> dimensionTooltip;
+        @Nullable private List<FormattedCharSequence> tooltip;
 
         private WaypointEntry(final Waypoint waypoint, final boolean builtIn) {
             this.waypoint = waypoint;
@@ -260,21 +264,41 @@ public class WaypointsScreen extends Screen {
         @Override
         public void setWidth(final int width) {
             super.setWidth(width);
+            this.fitLabels();
+        }
+
+        /** Shortens what is wider than the row, and shows it whole in the tooltip. */
+        private void fitLabels() {
             final Font font = WaypointsScreen.this.font;
             final int available = this.getContentWidth() - 2 * TEXT_INSET;
+            final int nameWidth =
+                    this.waypoint.visible
+                            ? available
+                            : available - HIDDEN_LABEL_GAP - font.width(HIDDEN_LABEL);
+            final Component fullName = WaypointActions.name(this.waypoint);
             final String where =
                     this.builtIn
                             ? "every dimension"
                             : WaypointActions.dimensionName(this.waypoint.dimension);
-            final Component full =
+            final Component fullDetail =
                     Component.literal(this.waypoint.pos().toShortString() + "  " + where);
-            if (font.width(full) > available) {
-                this.detail = ComponentRenderUtils.clipText(full, font, available);
-                this.dimensionTooltip = font.split(Component.literal(where), available);
-            } else {
-                this.detail = full.getVisualOrderText();
-                this.dimensionTooltip = null;
+            final List<FormattedCharSequence> shortened = new ArrayList<>();
+            this.name = fit(font, fullName, nameWidth);
+            if (font.width(fullName) > nameWidth) {
+                shortened.addAll(font.split(fullName, available));
             }
+            this.detail = fit(font, fullDetail, available);
+            if (font.width(fullDetail) > available) {
+                shortened.addAll(font.split(Component.literal(where), available));
+            }
+            this.tooltip = shortened.isEmpty() ? null : shortened;
+        }
+
+        private static FormattedCharSequence fit(
+                final Font font, final Component text, final int width) {
+            return font.width(text) > width
+                    ? ComponentRenderUtils.clipText(text, font, width)
+                    : text.getVisualOrderText();
         }
 
         @Override
@@ -286,19 +310,15 @@ public class WaypointsScreen extends Screen {
                 final float partialTick) {
             final int x = this.getContentX() + TEXT_INSET;
             final int y = this.getContentY() + 1;
-            graphics.text(
-                    WaypointsScreen.this.font, WaypointActions.name(this.waypoint), x, y, WHITE);
+            final Font font = WaypointsScreen.this.font;
+            graphics.text(font, this.name, x, y, WHITE);
             if (!this.waypoint.visible) {
                 graphics.text(
-                        WaypointsScreen.this.font,
-                        "(hidden)",
-                        x + WaypointsScreen.this.font.width(this.waypoint.name) + HIDDEN_LABEL_GAP,
-                        y,
-                        GREY);
+                        font, HIDDEN_LABEL, x + font.width(this.name) + HIDDEN_LABEL_GAP, y, GREY);
             }
-            graphics.text(WaypointsScreen.this.font, this.detail, x, y + DETAIL_LINE_OFFSET, GREY);
-            if (hovered && this.dimensionTooltip != null) {
-                graphics.setTooltipForNextFrame(this.dimensionTooltip, mouseX, mouseY);
+            graphics.text(font, this.detail, x, y + DETAIL_LINE_OFFSET, GREY);
+            if (hovered && this.tooltip != null) {
+                graphics.setTooltipForNextFrame(this.tooltip, mouseX, mouseY);
             }
         }
 
