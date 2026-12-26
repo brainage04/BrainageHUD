@@ -37,7 +37,7 @@ public final class HudSpace {
 
     public static final String ELLIPSIS = "\u2026";
 
-    // Hud.java:447 (26.3)
+    // Hud.java:447 (26.3): the game draws it with literal sizes that no method returns
     private static final int CROSSHAIR_SIZE = 15;
 
     /** Reused on the render thread to avoid allocations every frame. */
@@ -182,7 +182,6 @@ public final class HudSpace {
         VanillaHud.collectDrawn(neighbours);
     }
 
-    /** Adds the crosshair with the margin around it, for an element that grows towards it. */
     public static void addCrosshair(final List<ElementCorners> neighbours) {
         final int margin = screenMargin();
         CROSSHAIR.left = (HudRenderer.getScaledWidth() - CROSSHAIR_SIZE) / 2 - margin;

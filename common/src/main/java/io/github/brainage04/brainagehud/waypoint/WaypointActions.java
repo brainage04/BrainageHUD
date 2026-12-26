@@ -10,13 +10,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 
 public final class WaypointActions {
     public static final int MAX_NAME_LENGTH = 64;
 
-    /** What a server puts into the name of a dimension that it makes for one match. */
+    /** A server puts one into the name of a dimension that it makes for a match. */
     private static final Pattern UNIQUE_ID =
             Pattern.compile("[:/_-]?\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
 
@@ -116,6 +117,22 @@ public final class WaypointActions {
             case "minecraft:the_end" -> "The End";
             default -> UNIQUE_ID.matcher(dimension).replaceAll("");
         };
+    }
+
+    /** The name for chat, which shows the whole ID of a custom dimension on hover. */
+    public static MutableComponent dimension(final Waypoint waypoint) {
+        final MutableComponent name = Component.literal(dimensionName(waypoint.dimension));
+        return isShortened(waypoint.dimension)
+                ? name.withStyle(
+                        style ->
+                                style.withHoverEvent(
+                                        new HoverEvent.ShowText(
+                                                Component.literal(waypoint.dimension))))
+                : name;
+    }
+
+    public static boolean isShortened(final String dimension) {
+        return UNIQUE_ID.matcher(dimension).find();
     }
 
     public static MutableComponent name(final Waypoint waypoint) {

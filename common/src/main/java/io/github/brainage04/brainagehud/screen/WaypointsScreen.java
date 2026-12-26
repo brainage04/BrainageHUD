@@ -267,7 +267,6 @@ public class WaypointsScreen extends Screen {
             this.fitLabels();
         }
 
-        /** Shortens what is wider than the row, and shows it whole in the tooltip. */
         private void fitLabels() {
             final Font font = WaypointsScreen.this.font;
             final int available = this.getContentWidth() - 2 * TEXT_INSET;
@@ -288,8 +287,12 @@ public class WaypointsScreen extends Screen {
                 shortened.addAll(font.split(fullName, available));
             }
             this.detail = fit(font, fullDetail, available);
-            if (font.width(fullDetail) > available) {
-                shortened.addAll(font.split(Component.literal(where), available));
+            if (font.width(fullDetail) > available
+                    || !this.builtIn && WaypointActions.isShortened(this.waypoint.dimension)) {
+                shortened.addAll(
+                        font.split(
+                                Component.literal(this.builtIn ? where : this.waypoint.dimension),
+                                available));
             }
             this.tooltip = shortened.isEmpty() ? null : shortened;
         }

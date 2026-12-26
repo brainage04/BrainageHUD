@@ -352,7 +352,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The longest names of a biome, an item and a waypoint, at every scale of both windows. */
+    /** The longest names of a biome, an item and a waypoint. */
     private void checkLongContents(
             final ClientGameTestContext context,
             final Consumer<String> commands,
@@ -363,7 +363,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         final String name = "[custom_name=\"" + LONG_ITEM + "\"]";
         commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe" + name);
         commands.accept("item replace entity @a armor.head with iron_helmet" + name);
-        context.runOnClient(client -> setExtraOptions(client, config, true));
+        context.waitTicks(SETTLE_TICKS);
+        context.runOnClient(
+                client -> {
+                    setExtraOptions(client, config, true);
+                    final String held = client.player.getMainHandItem().getHoverName().getString();
+                    if (!held.equals(LONG_ITEM)) {
+                        this.faults.add("The item with the long name is " + held);
+                    }
+                });
         for (int[] window : WINDOWS) {
             for (int scale = 1; scale <= LARGEST_SCALE; scale++) {
                 resize(context, window[0], window[1], scale);
@@ -393,6 +401,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void checkWaypointScreens(final ClientGameTestContext context, final String size) {
+        // off the rows, whose tooltip would cover them in the pictures
+        context.getInput().setCursorPos(1.0, 1.0);
         context.setScreen(() -> new WaypointsScreen(null));
         this.checkScreen(context, "no waypoints, " + size);
         context.runOnClient(
@@ -483,7 +493,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         this.faults.add(where + ": the last line is " + row);
                     }
                     this.checkOverlaps(where);
-                    for (String name : List.of("Position HUD", "Status Effect HUD")) {
+                    for (String name :
+                            List.of("Position HUD", "Status Effect HUD", "Enchant Info HUD")) {
                         if (contents(0).stream().noneMatch(box -> box.name.equals(name))) {
                             this.faults.add(where + ": the " + name + " is gone");
                         }

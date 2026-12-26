@@ -80,6 +80,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     private int cachedLineWidth;
     private boolean cachedWithheld;
 
+    /** The lines with the whole item name, while there is only room for a short one, or 0. */
+    private int cachedLongLineCount;
+
     @Override
     public TextList getLines() {
         final Minecraft minecraft = Minecraft.getInstance();
@@ -113,13 +116,16 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         : this.panelRoom(coreSettings, place, this.cachedLineCount);
 
         if (this.needsRebuild(
-                registry,
-                stack,
-                configFlags,
-                blacklist,
-                firstRoom,
-                settledRoom,
-                configuredMaxWidth)) {
+                        registry,
+                        stack,
+                        configFlags,
+                        blacklist,
+                        firstRoom,
+                        settledRoom,
+                        configuredMaxWidth)
+                || this.cachedLongLineCount > 0
+                        && !isWithheld(
+                                this.panelRoom(coreSettings, place, this.cachedLongLineCount))) {
             return this.rebuild(
                     registry,
                     stack,
@@ -152,13 +158,16 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         : neighbourRoomForLines.applyAsInt(this.cachedLineCount);
 
         if (this.needsRebuild(
-                registry,
-                stack,
-                configFlags,
-                blacklist,
-                firstRoom,
-                settledRoom,
-                configuredMaxWidth)) {
+                        registry,
+                        stack,
+                        configFlags,
+                        blacklist,
+                        firstRoom,
+                        settledRoom,
+                        configuredMaxWidth)
+                || this.cachedLongLineCount > 0
+                        && !isWithheld(
+                                neighbourRoomForLines.applyAsInt(this.cachedLongLineCount))) {
             return this.rebuild(
                     registry,
                     stack,
@@ -211,6 +220,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int firstWidth = HudSpace.clampToConfiguredMax(firstRoom, configuredMaxWidth);
 
         if (isWithheld(firstRoom)) {
+            this.cachedLongLineCount = 0;
             this.cachedLines = NO_LINES;
             this.cachedLineCount = 1;
             this.cachedFirstWidth = firstWidth;
@@ -224,6 +234,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         int lineCount;
         int settledRoom;
         int nameLines = Integer.MAX_VALUE;
+        int longLineCount = 0;
         while (true) {
             final int mostNameLines = nameLines;
             fittedLines =
@@ -255,9 +266,11 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                 break;
             }
             nameLines = SHORT_NAME_LINES;
+            longLineCount = lineCount;
         }
         final boolean withheld = isWithheld(settledRoom);
 
+        this.cachedLongLineCount = longLineCount;
         this.cachedLines = withheld ? NO_LINES : fittedLines;
         this.cachedLineCount = lineCount;
         this.cachedFirstWidth = firstWidth;
