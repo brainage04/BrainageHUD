@@ -401,8 +401,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void checkWaypointScreens(final ClientGameTestContext context, final String size) {
-        // off the rows, whose tooltip would cover them in the pictures
-        context.getInput().setCursorPos(1.0, 1.0);
         context.setScreen(() -> new WaypointsScreen(null));
         this.checkScreen(context, "no waypoints, " + size);
         context.runOnClient(
@@ -453,6 +451,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void checkScreen(final ClientGameTestContext context, final String where) {
+        // the game puts the mouse on the rows, whose tooltip would cover them in the pictures
+        context.getInput().setCursorPos(1.0, 1.0);
         context.waitTicks(3);
         context.takeScreenshot("hud-layout-" + where.replace(",", "").replace(' ', '-'));
         context.runOnClient(
