@@ -49,6 +49,9 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     // the check tautological.
     private static final int BUTTON_GAP = 4;
 
+    /** Enough parts of a dimension's name to be wider than a row. */
+    private static final int LONG_PARTS = 8;
+
     @Override
     public void runTest(final ClientGameTestContext context) {
         if (GameTestRecorderEnvironment.isFilm()) {
@@ -131,7 +134,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 new Waypoint(
                         "Waypoint",
                         BlockPos.ZERO,
-                        "example:match/76d76810-777e-44d4-841c-9249ca355765/deep_dive_1",
+                        "example:match/" + "deep_dive/".repeat(LONG_PARTS),
                         0xFFFFFF));
         try {
             final WaypointsScreen screen = new WaypointsScreen(null);

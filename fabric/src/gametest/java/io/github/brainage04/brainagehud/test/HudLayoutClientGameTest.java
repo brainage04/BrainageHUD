@@ -15,8 +15,13 @@ import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud;
+import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
+import io.github.brainage04.brainagehud.screen.WaypointsScreen;
 import io.github.brainage04.brainagehud.util.EnchantmentUtils;
 import io.github.brainage04.brainagehud.util.InventoryCounter;
+import io.github.brainage04.brainagehud.waypoint.Waypoint;
+import io.github.brainage04.brainagehud.waypoint.WaypointActions;
+import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.ElementCorners;
@@ -25,6 +30,7 @@ import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.LayoutChecks;
 import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -56,9 +62,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -116,10 +127,6 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     new GuiSize(1280, 720, 2),
                     new GuiSize(1280, 720, 1));
 
-    // Hud.extractItemHotbar draws the 182x22 bar at the bottom centre (26.3 Hud.java:575).
-    private static final int HOTBAR_WIDTH = 182;
-    private static final int HOTBAR_HEIGHT = 22;
-
     /** They only show something while the player looks at a target or fishes. */
     private static final Set<String> SOMETIMES_EMPTY =
             Set.of("Reach HUD", "Fishing HUD", "Subtitles HUD");
@@ -132,6 +139,13 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     private static final int SETTLE_TICKS = 15;
 
     private static final int[] FULL_HD_SCALES = {2, 3, 4};
+
+    /** The game itself shows the first one at scale 3 when 4 is set. */
+    private static final int[][] WINDOWS = {{1280, 720}, {2560, 1440}};
+
+    private static final int LARGEST_SCALE = 4;
+    private static final String LONG_ITEM = "The Longest Name that an Anvil Lets a Player Write";
+    private static final String LONG_WAYPOINT = "W".repeat(WaypointActions.MAX_NAME_LENGTH);
 
     /** These show only text, so that its place can be measured in a picture. */
     private static final Set<String> TEXT_BOXES =
@@ -318,6 +332,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                         }
                         context.runOnClient(
                                 _ -> hidden.forEach(settings -> settings.enabled = false));
+                        this.checkLongContents(context, server::runCommand, hidden);
                         checkConfigScreenSaves(context);
                         this.checkClicksPerSecond(context);
                         this.checkNudge(context);
@@ -335,6 +350,102 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             this.faults.forEach(fault -> System.out.println("LAYOUT FAULT " + fault));
             throw new AssertionError(this.faults.size() + " layout faults, listed above");
         }
+    }
+
+    /** The longest names of a biome, an item and a waypoint, at every scale of both windows. */
+    private void checkLongContents(
+            final ClientGameTestContext context,
+            final Consumer<String> commands,
+            final List<CoreSettings> hidden) {
+        final ModConfig config =
+                context.computeOnClient(
+                        _ -> io.github.brainage04.brainagehud.util.ConfigUtils.getConfig());
+        final String name = "[custom_name=\"" + LONG_ITEM + "\"]";
+        commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe" + name);
+        commands.accept("item replace entity @a armor.head with iron_helmet" + name);
+        context.runOnClient(client -> setExtraOptions(client, config, true));
+        for (int[] window : WINDOWS) {
+            for (int scale = 1; scale <= LARGEST_SCALE; scale++) {
+                resize(context, window[0], window[1], scale);
+                final String size = "%dx%d at scale %d".formatted(window[0], window[1], scale);
+                for (boolean isEverything : new boolean[] {false, true}) {
+                    context.runOnClient(
+                            _ -> hidden.forEach(settings -> settings.enabled = isEverything));
+                    commands.accept("give @a arrow" + name);
+                    this.checkLongestBiome(
+                            context,
+                            commands,
+                            "%s, %s"
+                                    .formatted(
+                                            isEverything ? EVERY_ELEMENT : "default elements",
+                                            size));
+                }
+                this.checkWaypointScreens(context, size);
+            }
+        }
+        context.runOnClient(client -> setExtraOptions(client, config, false));
+        commands.accept("clear @a arrow");
+        commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe[damage=5]");
+        commands.accept("item replace entity @a armor.head with iron_helmet[damage=60]");
+        context.waitTicks(SETTLE_TICKS);
+    }
+
+    private void checkWaypointScreens(final ClientGameTestContext context, final String size) {
+        context.setScreen(() -> new WaypointsScreen(null));
+        this.checkScreen(context, "no waypoints, " + size);
+        context.runOnClient(
+                _ -> {
+                    final List<Waypoint> waypoints = WaypointStore.current().orElseThrow();
+                    waypoints.add(waypoint(LONG_WAYPOINT, "minecraft:overworld"));
+                    waypoints.add(waypoint(LONG_WAYPOINT + "2", "example:" + "deep/".repeat(20)));
+                    waypoints.getLast().visible = false;
+                });
+        context.setScreen(() -> new WaypointsScreen(null));
+        this.checkScreen(context, "long waypoints, " + size);
+        context.setScreen(
+                () ->
+                        new WaypointEditScreen(
+                                null, WaypointStore.current().orElseThrow().getLast()));
+        context.runOnClient(HudLayoutClientGameTest::saveWithTakenName);
+        this.checkScreen(context, "a taken name, " + size);
+        context.runOnClient(
+                client -> {
+                    if (!(client.gui.screen() instanceof WaypointEditScreen)) {
+                        this.faults.add(size + ": a taken waypoint name was saved");
+                    }
+                    WaypointStore.current().orElseThrow().clear();
+                });
+        context.setScreen(() -> null);
+    }
+
+    private static Waypoint waypoint(final String name, final String dimension) {
+        return new Waypoint(name, new BlockPos(-29999999, 64, -29999999), dimension, 0xFFFFFF);
+    }
+
+    private static void saveWithTakenName(final Minecraft client) {
+        final Screen screen = client.gui.screen();
+        ((EditBox) screen.children().getFirst()).setValue(LONG_WAYPOINT);
+        for (var child : screen.children()) {
+            if (child instanceof Button button && button.getMessage().getString().equals("Save")) {
+                screen.mouseClicked(
+                        new MouseButtonEvent(
+                                button.getX() + 1,
+                                button.getY() + 1,
+                                new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)),
+                        false);
+                return;
+            }
+        }
+        throw new AssertionError("No Save button");
+    }
+
+    private void checkScreen(final ClientGameTestContext context, final String where) {
+        context.waitTicks(3);
+        context.takeScreenshot("hud-layout-" + where.replace(",", "").replace(' ', '-'));
+        context.runOnClient(
+                client ->
+                        LayoutChecks.screenFaults(client.gui.screen())
+                                .forEach(fault -> this.faults.add(where + ": " + fault)));
     }
 
     /** The longest name makes the left side as wide as it gets. */
@@ -368,7 +479,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (!row.equals("Biome: " + biomeName(longest).getString())) {
                         this.faults.add(where + ": the last line is " + row);
                     }
-                    this.checkOverlaps(where, contents(0));
+                    this.checkOverlaps(where);
                     for (String name : List.of("Position HUD", "Status Effect HUD")) {
                         if (contents(0).stream().noneMatch(box -> box.name.equals(name))) {
                             this.faults.add(where + ": the " + name + " is gone");
@@ -530,7 +641,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     private void checkEnchantments(final Minecraft client, final String where, final int maxWidth) {
-        this.checkOverlaps(where, contents(0));
+        this.checkOverlaps(where);
         final EnchantInfoHud element =
                 HudRenderer.REGISTERED_ELEMENTS.stream()
                         .filter(EnchantInfoHud.class::isInstance)
@@ -623,7 +734,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture);
         context.runOnClient(
                 _ -> {
-                    this.checkOverlaps(where, contents(0));
+                    this.checkOverlaps(where);
                     this.checkEverythingShows(where);
                     this.checkPosition(where);
                     this.checkChat(where);
@@ -652,8 +763,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot(picture + "-crowded");
-        context.runOnClient(
-                _ -> this.checkOverlaps(where + " with many effects and items", contents(0)));
+        context.runOnClient(_ -> this.checkOverlaps(where + " with many effects and items"));
         context.runOnClient(
                 _ -> {
                     this.checkEdges(where);
@@ -703,7 +813,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                                         .formatted(where, effects, content("Status Effect HUD")));
                     }
                     final List<Box> boxes = contents(1);
-                    this.checkOverlaps(where + " while fishing", contents(0));
+                    this.checkOverlaps(where + " while fishing");
                     final Map<String, Box> shown = new LinkedHashMap<>();
                     boxes.forEach(box -> shown.put(box.name, box));
                     final Box reach = shown.get("Reach HUD");
@@ -724,7 +834,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.waitTicks(SETTLE_TICKS);
         context.runOnClient(
                 _ -> {
-                    this.checkOverlaps(where + " while fishing with a long effect", contents(0));
+                    this.checkOverlaps(where + " while fishing with a long effect");
                     if (content("Status Effect HUD") == null) {
                         this.faults.add(where + ": fishing hides the long effect");
                     }
@@ -772,7 +882,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (armour.left != left) {
                         this.faults.add("%s: %s must start at %d".formatted(where, armour, left));
                     }
-                    this.checkOverlaps(where, contents(0));
+                    this.checkOverlaps(where);
                 });
     }
 
@@ -845,7 +955,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(picture + "-options");
         context.runOnClient(
                 client -> {
-                    this.checkOverlaps(where + " with every line on", contents(0));
+                    this.checkOverlaps(where + " with every line on");
                     this.checkSpeedPerTick(client, config.motionHudConfig.decimalPlaces);
                 });
         context.runOnClient(client -> setExtraOptions(client, config, false));
@@ -1095,7 +1205,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                             }
                         }
                     }
-                    this.checkOverlaps(where, boxes);
+                    this.checkOverlaps(where, SOMETIMES_EMPTY.toArray(String[]::new));
                 });
     }
 
@@ -1220,8 +1330,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
             context.runOnClient(_ -> config.textAlignment = alignment);
             context.waitTicks(3);
             context.takeScreenshot(picture + "-" + alignment.toString().toLowerCase());
-            context.runOnClient(
-                    _ -> this.checkOverlaps(where + " with alignment " + alignment, contents(0)));
+            context.runOnClient(_ -> this.checkOverlaps(where + " with alignment " + alignment));
         }
         context.runOnClient(_ -> config.textAlignment = original);
         context.waitTicks(3);
@@ -1239,7 +1348,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     if (boxes.stream().noneMatch(box -> box.name.equals("Reach HUD"))) {
                         this.faults.add(shown + ": the Reach HUD shows nothing");
                     }
-                    this.checkOverlaps(shown + " while looking at a block", contents(0));
+                    this.checkOverlaps(shown + " while looking at a block");
                 });
     }
 
@@ -1337,35 +1446,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         return end[0];
     }
 
-    private void checkInsideScreen(final String where, final List<Box> boxes) {
-        final int width = HudRenderer.getScaledWidth();
-        final int height = HudRenderer.getScaledHeight();
-        for (Box box : boxes) {
-            if (box.left < 0 || box.top < 0 || box.right > width || box.bottom > height) {
-                this.faults.add("%s: %s leaves the screen".formatted(where, box));
-            }
-        }
-    }
-
-    private void checkOverlaps(final String where, final List<Box> boxes) {
-        final int width = HudRenderer.getScaledWidth();
-        final int height = HudRenderer.getScaledHeight();
-        this.checkInsideScreen(where, boxes);
-        final int hotbarLeft = (width - HOTBAR_WIDTH) / 2;
-        boxes.add(
-                new Box(
-                        "the hotbar",
-                        hotbarLeft,
-                        height - HOTBAR_HEIGHT,
-                        hotbarLeft + HOTBAR_WIDTH,
-                        height));
-        for (int i = 0; i < boxes.size(); i++) {
-            for (Box other : boxes.subList(i + 1, boxes.size())) {
-                if (boxes.get(i).overlaps(other)) {
-                    this.faults.add("%s: %s overlaps %s".formatted(where, boxes.get(i), other));
-                }
-            }
-        }
+    private void checkOverlaps(final String where, final String... ignored) {
+        LayoutChecks.hudFaults(ignored).forEach(fault -> this.faults.add(where + ": " + fault));
     }
 
     /** The right side has no room for these on a low screen. */
