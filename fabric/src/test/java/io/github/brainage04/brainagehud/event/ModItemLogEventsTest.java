@@ -87,6 +87,8 @@ class ModItemLogEventsTest {
     void stackOnTheCursorStillCountsAsOwned() {
         this.settle(PLAYER_SLOTS, ItemStack.EMPTY, apples(5));
         this.record(PLAYER, true, PLAYER_SLOTS, apples(5));
+
+        assertEquals(0, this.log.size());
         this.record(PLAYER, true, PLAYER_SLOTS, ItemStack.EMPTY, apples(5));
 
         assertEquals(0, this.log.size());

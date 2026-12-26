@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import io.github.brainage04.brainagehud.BrainageHUD;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModClickEvents;
 import io.github.brainage04.brainagehud.event.ModTooltipEvents;
 import io.github.brainage04.brainagehud.hud.FishingHud;
@@ -12,6 +13,7 @@ import io.github.brainage04.brainagehud.hud.NetworkHud;
 import io.github.brainage04.brainagehud.hud.PositionHud;
 import io.github.brainage04.brainagehud.hud.ProjectileHud;
 import io.github.brainage04.brainagehud.hud.StatusEffectHud;
+import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.hud.custom.EnchantInfoHud;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
@@ -154,6 +156,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         // the dedicated server has reported its game time every second for several
                         // seconds by now
                         context.runOnClient(client -> assertNetworkHudShowsServerTps());
+                        final int[] networkHudPingConfig =
+                                context.computeOnClient(client -> beginNetworkHudPingCheck());
+                        context.waitTicks(10);
+                        context.runOnClient(client -> endNetworkHudPingCheck(networkHudPingConfig));
+                        context.runOnClient(client -> assertToggleSprintHudShowsVanillaSprint());
 
                         ClientGameTestRecorder.showStep(
                                 context,
@@ -1606,6 +1613,50 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     "Expected Position HUD to show the fixture position, rendered-section C-counter and south-facing direction, but got "
                             + lines
                             + ".");
+        }
+    }
+
+    private static int[] beginNetworkHudPingCheck() {
+        final Minecraft client = Minecraft.getInstance();
+        if (client.getDebugOverlay().showNetworkCharts()) {
+            throw new AssertionError("Test setup: expected the debug network charts to be closed");
+        }
+        final NetworkHudConfig config = ConfigUtils.getConfig().networkHudConfig;
+        final int[] saved = {config.showPing ? 1 : 0, config.updatePingTickInterval};
+        config.showPing = true;
+        config.updatePingTickInterval = 1;
+        client.getDebugOverlay().getPingLogger().reset();
+        return saved;
+    }
+
+    private static void endNetworkHudPingCheck(final int[] saved) {
+        final Minecraft client = Minecraft.getInstance();
+        final NetworkHudConfig config = ConfigUtils.getConfig().networkHudConfig;
+        final int samples = client.getDebugOverlay().getPingLogger().size();
+        client.getDebugOverlay().getPingLogger().reset();
+        config.showPing = saved[0] != 0;
+        config.updatePingTickInterval = saved[1];
+        if (samples == 0) {
+            throw new AssertionError(
+                    "Expected pings to reach the debug ping logger while the Network HUD shows ping and the debug charts are closed");
+        }
+    }
+
+    private static void assertToggleSprintHudShowsVanillaSprint() {
+        final Minecraft client = Minecraft.getInstance();
+        final boolean toggleSprint = client.options.toggleSprint().get();
+        client.options.toggleSprint().set(false);
+        client.player.setSprinting(true);
+        client.options.keySprint.setDown(true);
+        try {
+            assertHudLines(
+                    "Toggle Sprint",
+                    new ToggleSprintHud().getLines(),
+                    List.of("[Sprinting (Vanilla)]"));
+        } finally {
+            client.options.keySprint.setDown(false);
+            client.player.setSprinting(false);
+            client.options.toggleSprint().set(toggleSprint);
         }
     }
 
