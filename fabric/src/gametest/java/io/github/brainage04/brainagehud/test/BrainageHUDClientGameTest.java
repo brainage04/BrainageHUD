@@ -29,6 +29,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -41,12 +42,14 @@ import java.util.Set;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -57,6 +60,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.TickRateManager;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -76,11 +80,15 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     private static final int WORLD_CENTRE_MIN_SEARCH_RADIUS_PX = 8;
     private static final int WORLD_CENTRE_BEAM_MIN_CHANNEL = 150;
     private static final int WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE = 120;
+    private static final Path WAYPOINTS_FILE =
+            FabricLoader.getInstance().getConfigDir().resolve("brainagehud/waypoints.json");
+    private static final String UNREADABLE_WAYPOINTS = "{\"server/example.org\": [{\"name\": ";
     private static final int WAYPOINT_LIST_TOP = 32;
     private static final int WAYPOINT_ROW_HEIGHT = 24;
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        context.runOnClient(client -> writeUnreadableWaypoints());
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         context.runOnClient(
                 client -> {
@@ -311,6 +319,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 .pressKey(KeyMapping.get("key.brainagehud.createWaypoint"));
                         context.waitTicks(20);
                         context.runOnClient(client -> assertQuickWaypointCreated());
+                        assertUnreadableWaypointsKept();
                         context.getInput()
                                 .pressKey(KeyMapping.get("key.brainagehud.manageWaypoints"));
                         context.waitTicks(40);
@@ -471,6 +480,24 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         System.out.println(
                                 "[STDOUT]: Fishing HUD screenshot: "
                                         + context.takeScreenshot("fishing-hud"));
+                        final BlockPos bobber =
+                                context.computeOnClient(
+                                        client -> client.player.fishing.blockPosition());
+                        server.runOnServer(
+                                minecraftServer ->
+                                        minecraftServer
+                                                .overworld()
+                                                .setBlockAndUpdate(
+                                                        bobber.east(2),
+                                                        Blocks.STONE.defaultBlockState()));
+                        context.waitTicks(5);
+                        context.runOnClient(
+                                client ->
+                                        assertFishingHudLines(
+                                                List.of(
+                                                        "Open water: no",
+                                                        "Needs 5x5 water, 2 deep, open above",
+                                                        "Chances: Fish 89%, Treasure 0%, Junk 11%")));
                         exerciseFullbright(context, server);
                     } finally {
                         if (configSnapshot != null) {
@@ -978,12 +1005,23 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                     chat,
                     "waypoints add \"Quoted Base\" 1 -60 3",
                     "[BrainageHUD] Created waypoint Quoted Base at 1, -60, 3.");
-            context.runOnClient(client -> assertSavedWaypoint(client, "Quoted Base", true));
+            context.runOnClient(
+                    client -> {
+                        assertSavedWaypoint(client, "Quoted Base", true);
+                        assertAnotherServerHasNoWaypoints(client);
+                        forgetLoadedWaypoints();
+                    });
             commandAndCheck(
                     context,
                     chat,
                     "waypoints add \"quoted base\"",
                     "[BrainageHUD] A waypoint called \"quoted base\" already exists.");
+            commandAndCheck(
+                    context,
+                    chat,
+                    "waypoints add Incomplete 1 2",
+                    "[BrainageHUD] Usage: /waypoints add <name> [<x> <y> <z>]");
+            context.runOnClient(client -> assertSavedWaypoint(client, "Incomplete", false));
             commandAndCheck(
                     context,
                     chat,
@@ -998,6 +1036,30 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         } finally {
             context.runOnClient(
                     client -> client.gui.hud.getChat().setVisibleMessageFilter(message -> true));
+        }
+    }
+
+    private static void assertAnotherServerHasNoWaypoints(final Minecraft client) {
+        final ServerData server = client.getCurrentServer();
+        final String address = server.ip;
+        server.ip = "elsewhere.example";
+        try {
+            if (!WaypointStore.current().orElseThrow().isEmpty()) {
+                throw new AssertionError("Expected another server to have waypoints of its own.");
+            }
+        } finally {
+            server.ip = address;
+        }
+    }
+
+    /** As after a restart: the next use reads the file again. */
+    private static void forgetLoadedWaypoints() {
+        try {
+            final Field worlds = WaypointStore.class.getDeclaredField("worlds");
+            worlds.setAccessible(true);
+            worlds.set(null, null);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError("Could not forget the loaded waypoints", exception);
         }
     }
 
@@ -1402,6 +1464,27 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private static void writeUnreadableWaypoints() {
+        try {
+            Files.createDirectories(WAYPOINTS_FILE.getParent());
+            Files.writeString(WAYPOINTS_FILE, UNREADABLE_WAYPOINTS);
+            forgetLoadedWaypoints();
+        } catch (IOException exception) {
+            throw new AssertionError("Could not write " + WAYPOINTS_FILE, exception);
+        }
+    }
+
+    private static void assertUnreadableWaypointsKept() {
+        final Path kept = WAYPOINTS_FILE.resolveSibling("waypoints.json.unreadable");
+        try {
+            if (!Files.exists(kept) || !Files.readString(kept).equals(UNREADABLE_WAYPOINTS)) {
+                throw new AssertionError("Expected a damaged waypoints file to be kept as " + kept);
+            }
+        } catch (IOException exception) {
+            throw new AssertionError("Could not read " + kept, exception);
+        }
+    }
+
     private static void assertQuickWaypointCreated() {
         final List<Waypoint> waypoints =
                 WaypointStore.current()
@@ -1523,6 +1606,32 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertNetworkHudShowsServerTps() {
+        // an idle local server ticks at its 20 TPS target; the lower bound allows for a slow CI
+        // machine
+        final double tps = shownTps();
+        if (tps < 10.0D || tps > 20.0D) {
+            throw new AssertionError(
+                    "Expected the idle dedicated server to measure close to 20 TPS, but got "
+                            + tps
+                            + ".");
+        }
+
+        final TickRateManager target = Minecraft.getInstance().level.tickRateManager();
+        final float original = target.tickrate();
+        target.setTickRate(5.0F);
+        try {
+            if (shownTps() > 5.0D) {
+                throw new AssertionError(
+                        "Expected no more TPS than the server's tick rate of 5, but got "
+                                + shownTps()
+                                + ".");
+            }
+        } finally {
+            target.setTickRate(original);
+        }
+    }
+
+    private static double shownTps() {
         final List<String> lines = words(new NetworkHud().getLines());
         final String tpsLine =
                 lines.stream()
@@ -1534,24 +1643,14 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                 "Expected Network HUD to show TPS, but got "
                                                         + lines
                                                         + "."));
-        final double tps;
         try {
-            tps = Double.parseDouble(tpsLine.substring("TPS: ".length()).replace(',', '.'));
+            return Double.parseDouble(tpsLine.substring("TPS: ".length()).replace(',', '.'));
         } catch (NumberFormatException exception) {
             throw new AssertionError(
                     "Expected a measured TPS after several server time reports, but got "
                             + lines
                             + ".",
                     exception);
-        }
-
-        // an idle local server ticks at its 20 TPS target; the lower bound allows for a slow CI
-        // machine
-        if (tps < 10.0D || tps > 20.0D) {
-            throw new AssertionError(
-                    "Expected the idle dedicated server to measure close to 20 TPS, but got "
-                            + lines
-                            + ".");
         }
     }
 
