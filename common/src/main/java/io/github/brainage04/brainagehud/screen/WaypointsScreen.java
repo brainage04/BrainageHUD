@@ -8,13 +8,16 @@ import io.github.brainage04.brainagehud.waypoint.WorldCentre;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ComponentRenderUtils;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
 
 public class WaypointsScreen extends Screen {
@@ -35,6 +38,7 @@ public class WaypointsScreen extends Screen {
     private static final int LIST_ITEM_HEIGHT = 24;
     private static final int LIST_ROW_WIDTH = 300;
     private static final int HIDDEN_LABEL_GAP = 6;
+    private static final int TEXT_INSET = 2;
     private static final int DETAIL_LINE_OFFSET = 11;
 
     @Nullable private final Screen parent;
@@ -244,12 +248,33 @@ public class WaypointsScreen extends Screen {
 
     private final class WaypointEntry extends ObjectSelectionList.Entry<WaypointEntry> {
         private final Waypoint waypoint;
-
         private final boolean builtIn;
+        private FormattedCharSequence detail;
+        @Nullable private List<FormattedCharSequence> dimensionTooltip;
 
         private WaypointEntry(final Waypoint waypoint, final boolean builtIn) {
             this.waypoint = waypoint;
             this.builtIn = builtIn;
+        }
+
+        @Override
+        public void setWidth(final int width) {
+            super.setWidth(width);
+            final Font font = WaypointsScreen.this.font;
+            final int available = this.getContentWidth() - 2 * TEXT_INSET;
+            final String where =
+                    this.builtIn
+                            ? "every dimension"
+                            : WaypointActions.dimensionName(this.waypoint.dimension);
+            final Component full =
+                    Component.literal(this.waypoint.pos().toShortString() + "  " + where);
+            if (font.width(full) > available) {
+                this.detail = ComponentRenderUtils.clipText(full, font, available);
+                this.dimensionTooltip = font.split(Component.literal(where), available);
+            } else {
+                this.detail = full.getVisualOrderText();
+                this.dimensionTooltip = null;
+            }
         }
 
         @Override
@@ -259,7 +284,7 @@ public class WaypointsScreen extends Screen {
                 final int mouseY,
                 final boolean hovered,
                 final float partialTick) {
-            final int x = this.getContentX() + 2;
+            final int x = this.getContentX() + TEXT_INSET;
             final int y = this.getContentY() + 1;
             graphics.text(
                     WaypointsScreen.this.font, WaypointActions.name(this.waypoint), x, y, WHITE);
@@ -271,16 +296,10 @@ public class WaypointsScreen extends Screen {
                         y,
                         GREY);
             }
-            final String where =
-                    this.builtIn
-                            ? "every dimension"
-                            : WaypointActions.dimensionName(this.waypoint.dimension);
-            graphics.text(
-                    WaypointsScreen.this.font,
-                    "%s  %s".formatted(this.waypoint.pos().toShortString(), where),
-                    x,
-                    y + DETAIL_LINE_OFFSET,
-                    GREY);
+            graphics.text(WaypointsScreen.this.font, this.detail, x, y + DETAIL_LINE_OFFSET, GREY);
+            if (hovered && this.dimensionTooltip != null) {
+                graphics.setTooltipForNextFrame(this.dimensionTooltip, mouseX, mouseY);
+            }
         }
 
         @Override
