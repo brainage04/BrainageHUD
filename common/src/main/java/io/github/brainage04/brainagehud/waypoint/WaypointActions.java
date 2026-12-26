@@ -5,15 +5,21 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.util.ChatFeedback;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 
 public final class WaypointActions {
     public static final int MAX_NAME_LENGTH = 64;
+
+    /** A server puts one into the name of a dimension that it makes for a match. */
+    private static final Pattern UNIQUE_ID =
+            Pattern.compile("[:/_-]?\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
 
     private WaypointActions() {}
 
@@ -109,8 +115,23 @@ public final class WaypointActions {
             case "minecraft:overworld" -> "Overworld";
             case "minecraft:the_nether" -> "Nether";
             case "minecraft:the_end" -> "The End";
-            default -> dimension;
+            default -> UNIQUE_ID.matcher(dimension).replaceAll("");
         };
+    }
+
+    public static MutableComponent dimension(final Waypoint waypoint) {
+        final MutableComponent name = Component.literal(dimensionName(waypoint.dimension));
+        return isShortened(waypoint.dimension)
+                ? name.withStyle(
+                        style ->
+                                style.withHoverEvent(
+                                        new HoverEvent.ShowText(
+                                                Component.literal(waypoint.dimension))))
+                : name;
+    }
+
+    public static boolean isShortened(final String dimension) {
+        return UNIQUE_ID.matcher(dimension).find();
     }
 
     public static MutableComponent name(final Waypoint waypoint) {

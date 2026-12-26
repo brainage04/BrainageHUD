@@ -842,6 +842,40 @@ class EnchantInfoHudTest {
             assertAllSpansBold(refitted.get(i));
         }
 
+        final EnchantInfoHud shorteningHud = new EnchantInfoHud();
+        for (int room : new int[] {0, narrowRoom, 0}) {
+            final TextList shortened =
+                    shorteningHud.getLines(
+                            enchantments,
+                            mace,
+                            config,
+                            onlyMendingMissing,
+                            narrowRoom,
+                            lineCount -> lineCount >= 5 ? room : narrowRoom,
+                            measure);
+            assertEquals(
+                    room == 0
+                            ? List.of("Super Long", "Anvil Name\u2026", "Missing: ", "Mending")
+                            : rendered(refitted),
+                    rendered(shortened));
+        }
+
+        // only the room for four lines changes, which the whole name needs
+        final EnchantInfoHud wideningHud = new EnchantInfoHud();
+        for (int room : new int[] {narrowRoom, wideRoom}) {
+            final TextList widened =
+                    wideningHud.getLines(
+                            enchantments,
+                            mace,
+                            config,
+                            onlyMendingMissing,
+                            wideRoom,
+                            lineCount -> lineCount >= 5 ? 0 : lineCount == 4 ? room : wideRoom,
+                            measure);
+            assertEquals(
+                    room == wideRoom, rendered(widened).contains("Header Rows"), room + " wide");
+        }
+
         // Same lower neighbour at line 3+ leaving room 0: expanded header rows reach line 3+, so
         // fitting withholds the panel instead of overflowing into the lower neighbour.
         final EnchantInfoHud withholdHud = new EnchantInfoHud();

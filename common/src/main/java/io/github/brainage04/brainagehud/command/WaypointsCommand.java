@@ -159,13 +159,9 @@ public final class WaypointsCommand {
             ChatFeedback.entry(
                     Component.empty()
                             .append(WaypointActions.name(waypoint))
-                            .append(
-                                    ": %s (%s)%s"
-                                            .formatted(
-                                                    waypoint.pos().toShortString(),
-                                                    WaypointActions.dimensionName(
-                                                            waypoint.dimension),
-                                                    waypoint.visible ? "" : " [hidden]")));
+                            .append(": %s (".formatted(waypoint.pos().toShortString()))
+                            .append(WaypointActions.dimension(waypoint))
+                            .append(waypoint.visible ? ")" : ") [hidden]"));
         }
         return 1;
     }

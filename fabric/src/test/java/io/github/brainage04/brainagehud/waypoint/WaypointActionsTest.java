@@ -32,5 +32,12 @@ class WaypointActionsTest {
         assertEquals("Nether", WaypointActions.dimensionName("minecraft:the_nether"));
         assertEquals("The End", WaypointActions.dimensionName("minecraft:the_end"));
         assertEquals("mymod:moon", WaypointActions.dimensionName("mymod:moon"));
+        assertEquals(
+                "example:match/deep_dive_1",
+                WaypointActions.dimensionName(
+                        "example:match/76d76810-777e-44d4-841c-9249ca355765/deep_dive_1"));
+        assertEquals(
+                "example",
+                WaypointActions.dimensionName("example:76d76810-777e-44d4-841c-9249ca355765"));
     }
 }
