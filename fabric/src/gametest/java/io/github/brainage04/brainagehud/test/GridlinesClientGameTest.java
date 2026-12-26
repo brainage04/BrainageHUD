@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.Window;
 import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
+import io.github.brainage04.brainagehud.waypoint.Waypoint;
+import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.io.IOException;
@@ -18,10 +20,17 @@ import java.util.Properties;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.core.BlockPos;
 
 /**
  * Checks the waypoint screens' rows: the four action buttons share one width, one row and one gap,
@@ -104,6 +113,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                         openBothScreens(context, output, false);
                     }
+                    context.runOnClient(GridlinesClientGameTest::checkLongDimension);
                     context.getInput().resizeWindow(original[0], original[1]);
                     context.runOnClient(
                             client -> {
@@ -113,6 +123,49 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                             });
                     context.waitTicks(5);
                 });
+    }
+
+    private static void checkLongDimension(final Minecraft client) {
+        final List<Waypoint> points = WaypointStore.current().orElseThrow();
+        points.add(
+                new Waypoint(
+                        "Waypoint",
+                        BlockPos.ZERO,
+                        "example:match/76d76810-777e-44d4-841c-9249ca355765/deep_dive_1",
+                        0xFFFFFF));
+        try {
+            final WaypointsScreen screen = new WaypointsScreen(null);
+            client.gui.setScreen(screen);
+            for (final GuiEventListener child : screen.children()) {
+                if (child instanceof ObjectSelectionList<?> list) {
+                    final ObjectSelectionList.Entry<?> row = list.children().getLast();
+                    final GuiRenderState state = new GuiRenderState();
+                    final int x = row.getContentXMiddle();
+                    final int y = row.getContentYMiddle();
+                    final GuiGraphicsExtractor graphics =
+                            new GuiGraphicsExtractor(client, state, x, y);
+                    row.extractContent(graphics, x, y, true, 0);
+                    final List<ScreenRectangle> labels = new ArrayList<>();
+                    state.forEachText(text -> labels.add(text.bounds()));
+                    if (labels.size() != 2
+                            || labels.stream()
+                                    .anyMatch(bounds -> bounds.right() > row.getContentRight())) {
+                        throw new AssertionError(
+                                "Expected name and subtitle inside row: " + labels);
+                    }
+                    graphics.extractDeferredElements(x, y, 0);
+                    final List<ScreenRectangle> hovered = new ArrayList<>();
+                    state.forEachText(text -> hovered.add(text.bounds()));
+                    if (hovered.size() == labels.size()) {
+                        throw new AssertionError("No tooltip for clipped dimension");
+                    }
+                    return;
+                }
+            }
+            throw new AssertionError("No waypoint list");
+        } finally {
+            points.removeLast();
+        }
     }
 
     private static void openBothScreens(
