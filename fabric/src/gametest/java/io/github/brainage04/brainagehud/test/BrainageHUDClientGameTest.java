@@ -81,7 +81,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     private static final int WORLD_CENTRE_BEAM_MIN_CHANNEL = 150;
     private static final int WORLD_CENTRE_GRASS_MAX_RED_OR_BLUE = 120;
     private static final Path WAYPOINTS_FILE =
-            FabricLoader.getInstance().getConfigDir().resolve("brainagehud/waypoints.json");
+            FabricLoader.getInstance().getGameDir().resolve("config/brainagehud/waypoints.json");
+    private static final Path KEPT_WAYPOINTS_FILE =
+            WAYPOINTS_FILE.resolveSibling("waypoints.json.unreadable");
     private static final String UNREADABLE_WAYPOINTS = "{\"server/example.org\": [{\"name\": ";
     private static final int WAYPOINT_LIST_TOP = 32;
     private static final int WAYPOINT_ROW_HEIGHT = 24;
@@ -1468,6 +1470,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
         try {
             Files.createDirectories(WAYPOINTS_FILE.getParent());
             Files.writeString(WAYPOINTS_FILE, UNREADABLE_WAYPOINTS);
+            Files.deleteIfExists(KEPT_WAYPOINTS_FILE);
             forgetLoadedWaypoints();
         } catch (IOException exception) {
             throw new AssertionError("Could not write " + WAYPOINTS_FILE, exception);
@@ -1475,13 +1478,14 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertUnreadableWaypointsKept() {
-        final Path kept = WAYPOINTS_FILE.resolveSibling("waypoints.json.unreadable");
         try {
-            if (!Files.exists(kept) || !Files.readString(kept).equals(UNREADABLE_WAYPOINTS)) {
-                throw new AssertionError("Expected a damaged waypoints file to be kept as " + kept);
+            if (!Files.exists(KEPT_WAYPOINTS_FILE)
+                    || !Files.readString(KEPT_WAYPOINTS_FILE).equals(UNREADABLE_WAYPOINTS)) {
+                throw new AssertionError(
+                        "Expected a damaged waypoints file to be kept as " + KEPT_WAYPOINTS_FILE);
             }
         } catch (IOException exception) {
-            throw new AssertionError("Could not read " + kept, exception);
+            throw new AssertionError("Could not read " + KEPT_WAYPOINTS_FILE, exception);
         }
     }
 
