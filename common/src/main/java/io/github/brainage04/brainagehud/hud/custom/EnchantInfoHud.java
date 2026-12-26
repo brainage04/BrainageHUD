@@ -57,6 +57,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
     /** A long name from an anvil gets this short when the element has no place otherwise. */
     private static final int SHORT_NAME_LINES = 2;
 
+    private static final int HASH_FACTOR = 31;
+
     /** The item's name and two lines, which the element keeps free for itself. */
     private static final int LEAST_LINES = 3;
 
@@ -82,6 +84,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
     /** The lines with the whole item name, while there is only room for a short one, or 0. */
     private int cachedLongLineCount;
+
+    /** From the room for each number of lines up to that. */
+    private int cachedLongRooms;
 
     @Override
     public TextList getLines() {
@@ -123,9 +128,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         firstRoom,
                         settledRoom,
                         configuredMaxWidth)
-                || this.cachedLongLineCount > 0
-                        && !isWithheld(
-                                this.panelRoom(coreSettings, place, this.cachedLongLineCount))) {
+                || this.hasOtherLongRooms(coreSettings, place)) {
             return this.rebuild(
                     registry,
                     stack,
@@ -165,9 +168,8 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
                         firstRoom,
                         settledRoom,
                         configuredMaxWidth)
-                || this.cachedLongLineCount > 0
-                        && !isWithheld(
-                                neighbourRoomForLines.applyAsInt(this.cachedLongLineCount))) {
+                || longRooms(this.cachedLongLineCount, neighbourRoomForLines)
+                        != this.cachedLongRooms) {
             return this.rebuild(
                     registry,
                     stack,
@@ -221,6 +223,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
         if (isWithheld(firstRoom)) {
             this.cachedLongLineCount = 0;
+            this.cachedLongRooms = 0;
             this.cachedLines = NO_LINES;
             this.cachedLineCount = 1;
             this.cachedFirstWidth = firstWidth;
@@ -271,6 +274,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final boolean withheld = isWithheld(settledRoom);
 
         this.cachedLongLineCount = longLineCount;
+        this.cachedLongRooms = longRooms(longLineCount, neighbourRoomForLines);
         this.cachedLines = withheld ? NO_LINES : fittedLines;
         this.cachedLineCount = lineCount;
         this.cachedFirstWidth = firstWidth;
@@ -279,6 +283,28 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         this.storeCacheKeys(registry, stack, configFlags, blacklist);
 
         return this.cachedLines;
+    }
+
+    private static int longRooms(final int lineCount, final IntUnaryOperator roomForLines) {
+        int rooms = 0;
+        for (int lines = 1; lines <= lineCount; lines++) {
+            rooms = addRoom(rooms, roomForLines.applyAsInt(lines));
+        }
+        return rooms;
+    }
+
+    /** Compares the rooms in every frame, without a lambda for {@link #longRooms}. */
+    private boolean hasOtherLongRooms(
+            final CoreSettings coreSettings, final @Nullable ElementCorners place) {
+        int rooms = 0;
+        for (int lines = 1; lines <= this.cachedLongLineCount; lines++) {
+            rooms = addRoom(rooms, this.panelRoom(coreSettings, place, lines));
+        }
+        return rooms != this.cachedLongRooms;
+    }
+
+    private static int addRoom(final int rooms, final int room) {
+        return rooms * HASH_FACTOR + room;
     }
 
     private void storeCacheKeys(

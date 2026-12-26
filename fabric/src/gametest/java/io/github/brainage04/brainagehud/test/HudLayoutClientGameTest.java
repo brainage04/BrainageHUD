@@ -30,6 +30,7 @@ import io.github.brainage04.hudrendererlib.config.core.HudRendererLibConfig;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
 import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.hud.core.ICoreHudElement;
 import io.github.brainage04.hudrendererlib.hud.core.LayoutChecks;
 import io.github.brainage04.hudrendererlib.util.ConfigUtils;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -379,14 +380,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 for (boolean isEverything : new boolean[] {false, true}) {
                     context.runOnClient(
                             _ -> hidden.forEach(settings -> settings.enabled = isEverything));
-                    commands.accept("give @a arrow" + name);
-                    this.checkLongestBiome(
-                            context,
-                            commands,
+                    final String where =
                             "%s, %s"
                                     .formatted(
                                             isEverything ? EVERY_ELEMENT : "default elements",
-                                            size));
+                                            size);
+                    this.checkLongestBiome(context, commands, where);
+                    commands.accept("give @a arrow" + name);
+                    context.waitTicks(SETTLE_TICKS);
+                    context.runOnClient(_ -> this.checkLongNames(where));
                 }
                 this.checkWaypointScreens(context, size);
             }
@@ -398,6 +400,28 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe[damage=5]");
         commands.accept("item replace entity @a armor.head with iron_helmet[damage=60]");
         context.waitTicks(SETTLE_TICKS);
+    }
+
+    /** The names may be cut, but what belongs to them has to be there. */
+    private void checkLongNames(final String where) {
+        final String start = LONG_ITEM.substring(0, LONG_ITEM.indexOf(' '));
+        for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+            final String name = element.getElementConfig().getCoreSettings().elementName;
+            final List<String> expected =
+                    switch (name) {
+                        case ConfigDefaults.ENCHANT_INFO_HUD ->
+                                List.of(start, "Missing:", "Unbreaking");
+                        case ConfigDefaults.ITEM_LOG_HUD -> List.of("Arrow");
+                        case ARMOUR -> List.of("1561", "165");
+                        default -> List.of();
+                    };
+            final List<String> drawn = expected.isEmpty() ? expected : drawnLines(element);
+            for (String part : expected) {
+                if (!isLeftOutWhenLow(name) && drawn.stream().noneMatch(t -> t.contains(part))) {
+                    this.faults.add("%s: no \"%s\" in %s %s".formatted(where, part, name, drawn));
+                }
+            }
+        }
     }
 
     private void checkWaypointScreens(final ClientGameTestContext context, final String size) {
@@ -1052,7 +1076,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
     }
 
     /** The lines that the element draws, which can be fewer than it has. */
-    private static List<String> drawnLines(final IBasicCoreHudElement<?> element) {
+    private static List<String> drawnLines(final ICoreHudElement<?> element) {
         final List<String> lines = new ArrayList<>();
         element.extractRenderState(
                 new GuiGraphicsExtractor(Minecraft.getInstance(), new GuiRenderState(), 0, 0) {

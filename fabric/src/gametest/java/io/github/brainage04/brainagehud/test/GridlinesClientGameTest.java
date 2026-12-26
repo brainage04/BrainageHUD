@@ -8,6 +8,7 @@ import io.github.brainage04.brainagehud.screen.WaypointEditScreen;
 import io.github.brainage04.brainagehud.screen.WaypointsScreen;
 import io.github.brainage04.brainagehud.waypoint.Waypoint;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
+import io.github.brainage04.hudrendererlib.hud.core.IMeasuredText;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.io.IOException;
@@ -113,7 +114,13 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                         openBothScreens(context, output, false);
                     }
-                    context.runOnClient(GridlinesClientGameTest::checkLongDimension);
+                    context.runOnClient(
+                            client -> {
+                                checkDimension(client, "example:" + "deep/".repeat(20));
+                                checkDimension(
+                                        client,
+                                        "example:match/76d76810-777e-44d4-841c-9249ca355765/deep_dive_1");
+                            });
                     context.getInput().resizeWindow(original[0], original[1]);
                     context.runOnClient(
                             client -> {
@@ -125,14 +132,9 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void checkLongDimension(final Minecraft client) {
+    private static void checkDimension(final Minecraft client, final String dimension) {
         final List<Waypoint> points = WaypointStore.current().orElseThrow();
-        points.add(
-                new Waypoint(
-                        "Waypoint",
-                        BlockPos.ZERO,
-                        "example:match/76d76810-777e-44d4-841c-9249ca355765/deep_dive_1",
-                        0xFFFFFF));
+        points.add(new Waypoint("Waypoint", BlockPos.ZERO, dimension, 0xFFFFFF));
         try {
             final WaypointsScreen screen = new WaypointsScreen(null);
             client.gui.setScreen(screen);
@@ -146,7 +148,11 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                             new GuiGraphicsExtractor(client, state, x, y);
                     row.extractContent(graphics, x, y, true, 0);
                     final List<ScreenRectangle> labels = new ArrayList<>();
-                    state.forEachText(text -> labels.add(text.bounds()));
+                    state.forEachText(
+                            text ->
+                                    labels.add(
+                                            ((IMeasuredText) (Object) text)
+                                                    .hudrendererlib$letters()));
                     if (labels.size() != 2
                             || labels.stream()
                                     .anyMatch(bounds -> bounds.right() > row.getContentRight())) {
@@ -154,10 +160,13 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                 "Expected name and subtitle inside row: " + labels);
                     }
                     graphics.extractDeferredElements(x, y, 0);
-                    final List<ScreenRectangle> hovered = new ArrayList<>();
-                    state.forEachText(text -> hovered.add(text.bounds()));
-                    if (hovered.size() == labels.size()) {
-                        throw new AssertionError("No tooltip for the whole dimension ID");
+                    final StringBuilder texts = new StringBuilder();
+                    state.forEachText(
+                            text ->
+                                    texts.append(
+                                            ((IMeasuredText) (Object) text).hudrendererlib$text()));
+                    if (!texts.toString().contains(dimension)) {
+                        throw new AssertionError("No tooltip with " + dimension + " in " + texts);
                     }
                     return;
                 }

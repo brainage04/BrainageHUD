@@ -119,7 +119,6 @@ public final class WaypointActions {
         };
     }
 
-    /** The name for chat, which shows the whole ID of a custom dimension on hover. */
     public static MutableComponent dimension(final Waypoint waypoint) {
         final MutableComponent name = Component.literal(dimensionName(waypoint.dimension));
         return isShortened(waypoint.dimension)
