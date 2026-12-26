@@ -424,8 +424,20 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private static Map<String, Integer> hudFrames() {
+        final Map<String, Integer> frames = new LinkedHashMap<>();
+        for (final ICoreHudElement<?> element : HudRenderer.REGISTERED_ELEMENTS) {
+            final CoreSettings settings = element.getElementConfig().getCoreSettings();
+            if (settings.enabled) {
+                frames.put(settings.elementName, settings.extractedFrame);
+            }
+        }
+        return frames;
+    }
+
     private void checkWaypointScreens(final ClientGameTestContext context, final String size) {
         context.setScreen(() -> new WaypointsScreen(null));
+        final Map<String, Integer> opened = context.computeOnClient(_ -> hudFrames());
         this.checkScreen(context, "no waypoints, " + size);
         context.runOnClient(
                 _ -> {
@@ -436,6 +448,11 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 });
         context.setScreen(() -> new WaypointsScreen(null));
         this.checkScreen(context, "long waypoints, " + size);
+        final Map<String, Integer> drawn = context.computeOnClient(_ -> hudFrames());
+        drawn.entrySet().removeAll(opened.entrySet());
+        if (!drawn.isEmpty()) {
+            this.faults.add(size + ": HUD behind waypoints: " + drawn.keySet());
+        }
         context.setScreen(
                 () ->
                         new WaypointEditScreen(
@@ -449,7 +466,12 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     }
                     WaypointStore.current().orElseThrow().clear();
                 });
+        final Map<String, Integer> closing = context.computeOnClient(_ -> hudFrames());
         context.setScreen(() -> null);
+        context.waitTicks(SETTLE_TICKS);
+        if (context.computeOnClient(_ -> hudFrames().equals(closing))) {
+            this.faults.add(size + ": no HUD after closing waypoints");
+        }
     }
 
     private static Waypoint waypoint(final String name, final String dimension) {
