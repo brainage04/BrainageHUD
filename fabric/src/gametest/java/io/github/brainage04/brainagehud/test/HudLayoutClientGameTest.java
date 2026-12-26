@@ -383,6 +383,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                 this.checkWaypointScreens(context, size);
             }
         }
+        // a large window draws too slowly for the checks that follow
+        resize(context, WINDOWS[0][0], WINDOWS[0][1], LARGEST_SCALE);
         context.runOnClient(client -> setExtraOptions(client, config, false));
         commands.accept("clear @a arrow");
         commands.accept("item replace entity @a weapon.mainhand with diamond_pickaxe[damage=5]");
@@ -424,6 +426,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     private static void saveWithTakenName(final Minecraft client) {
         final Screen screen = client.gui.screen();
+        // film-setting: this test is not filmed, so nobody watches the typing
         ((EditBox) screen.children().getFirst()).setValue(LONG_WAYPOINT);
         for (var child : screen.children()) {
             if (child instanceof Button button && button.getMessage().getString().equals("Save")) {
@@ -818,13 +821,15 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
                     boxes.forEach(box -> shown.put(box.name, box));
                     final Box reach = shown.get("Reach HUD");
                     final Box fishing = shown.get("Fishing HUD");
-                    if (reach == null
+                    final boolean hasRoomForBoth = HudRenderer.getScaledHeight() > LOWEST_HEIGHT;
+                    if (reach == null == hasRoomForBoth
                             || fishing == null
                             || !shown.containsKey("Status Effect HUD")) {
                         this.faults.add(
                                 "%s: fishing only shows %s".formatted(where, shown.keySet()));
-                    } else if (fishing.top - reach.bottom
-                            < ConfigUtils.getConfig().elementPadding) {
+                    } else if (hasRoomForBoth
+                            && fishing.top - reach.bottom
+                                    < ConfigUtils.getConfig().elementPadding) {
                         this.faults.add(
                                 "%s: %s is closer to %s than two lines are"
                                         .formatted(where, fishing, reach));

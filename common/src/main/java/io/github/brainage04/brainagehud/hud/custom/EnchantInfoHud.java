@@ -54,6 +54,9 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
     static final int MAX_MISSING_LINES = 6;
 
+    /** A long name from an anvil gets this short when the element has no place otherwise. */
+    private static final int SHORT_NAME_LINES = 2;
+
     /** The item's name and two lines, which the element keeps free for itself. */
     private static final int LEAST_LINES = 3;
 
@@ -102,6 +105,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
         final int configuredMaxWidth = HudRendererLib.getMaxWidth(coreSettings);
         final ElementCorners place = HudSpace.corners(coreSettings);
         HudSpace.collectNeighbours(coreSettings, this.neighbours);
+        HudSpace.addCrosshair(this.neighbours);
         final int firstRoom = this.panelRoom(coreSettings, place, 1);
         final int settledRoom =
                 this.cachedLineCount <= 1
@@ -216,24 +220,42 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             return NO_LINES;
         }
 
-        final TextList fittedLines =
-                HudSpace.fit(
-                        firstWidth,
-                        width -> getLines(registry, stack, config, blacklist, width, measure),
-                        lineCount -> {
-                            final int room =
-                                    lineCount <= 1
-                                            ? firstRoom
-                                            : neighbourRoomForLines.applyAsInt(lineCount);
-                            if (isWithheld(room)) {
-                                return HudSpace.STOP_FIT;
-                            }
-                            return HudSpace.clampToConfiguredMax(room, configuredMaxWidth);
-                        },
-                        TextList::size);
-        final int lineCount = Math.max(1, fittedLines.size());
-        final int settledRoom =
-                lineCount <= 1 ? firstRoom : neighbourRoomForLines.applyAsInt(lineCount);
+        TextList fittedLines;
+        int lineCount;
+        int settledRoom;
+        int nameLines = Integer.MAX_VALUE;
+        while (true) {
+            final int mostNameLines = nameLines;
+            fittedLines =
+                    HudSpace.fit(
+                            firstWidth,
+                            width ->
+                                    getLines(
+                                            registry,
+                                            stack,
+                                            config,
+                                            blacklist,
+                                            width,
+                                            mostNameLines,
+                                            measure),
+                            count -> {
+                                final int room =
+                                        count <= 1
+                                                ? firstRoom
+                                                : neighbourRoomForLines.applyAsInt(count);
+                                if (isWithheld(room)) {
+                                    return HudSpace.STOP_FIT;
+                                }
+                                return HudSpace.clampToConfiguredMax(room, configuredMaxWidth);
+                            },
+                            TextList::size);
+            lineCount = Math.max(1, fittedLines.size());
+            settledRoom = lineCount <= 1 ? firstRoom : neighbourRoomForLines.applyAsInt(lineCount);
+            if (!isWithheld(settledRoom) || nameLines == SHORT_NAME_LINES) {
+                break;
+            }
+            nameLines = SHORT_NAME_LINES;
+        }
         final boolean withheld = isWithheld(settledRoom);
 
         this.cachedLines = withheld ? NO_LINES : fittedLines;
@@ -307,6 +329,24 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final Collection<String> blacklistedEnchantmentIds,
             final int maxLineWidth,
             final ToIntFunction<Component> measure) {
+        return getLines(
+                enchantmentRegistry,
+                itemStack,
+                config,
+                blacklistedEnchantmentIds,
+                maxLineWidth,
+                Integer.MAX_VALUE,
+                measure);
+    }
+
+    private static TextList getLines(
+            final HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry,
+            final ItemStack itemStack,
+            final EnchantInfoHudConfig config,
+            final Collection<String> blacklistedEnchantmentIds,
+            final int maxLineWidth,
+            final int maxNameLines,
+            final ToIntFunction<Component> measure) {
         final TextList lines = new TextList();
 
         if (!itemStack.isEnchantable() && !itemStack.isEnchanted()) {
@@ -317,7 +357,7 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
 
         if (config.showItemName) {
             final Component header = itemStack.getHoverName().copy().withStyle(ChatFormatting.BOLD);
-            addWrapped(lines, header, maxLineWidth, measure);
+            addItemName(lines, header, maxLineWidth, maxNameLines, measure);
         }
 
         if (config.showEnchantments) {
@@ -450,6 +490,28 @@ public class EnchantInfoHud implements IBasicCoreHudElement<EnchantInfoHudConfig
             final int maxLineWidth,
             final ToIntFunction<Component> measure) {
         addCompactLine(lines, Component.empty(), List.of(List.of(text)), maxLineWidth, measure);
+    }
+
+    private static void addItemName(
+            final TextList lines,
+            final Component name,
+            final int maxLineWidth,
+            final int maxNameLines,
+            final ToIntFunction<Component> measure) {
+        final TextList wrapped = new TextList();
+        addWrapped(wrapped, name, maxLineWidth, measure);
+        if (wrapped.size() <= maxNameLines) {
+            lines.addAll(wrapped);
+            return;
+        }
+        lines.addAll(wrapped.subList(0, maxNameLines - 1));
+        String last = wrapped.get(maxNameLines - 1).getString();
+        Component shortened;
+        do {
+            shortened = Component.literal(last + HudSpace.ELLIPSIS).withStyle(name.getStyle());
+            last = last.substring(0, Math.max(0, last.length() - 1));
+        } while (!last.isEmpty() && measure.applyAsInt(shortened) > maxLineWidth);
+        lines.add(shortened);
     }
 
     /**

@@ -54,8 +54,6 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
     private static final FormattedCharSequence RIGHT_ARROW =
             Component.literal(">").getVisualOrderText();
 
-    // Hud.java:447, 575 and 637 (26.3): the crosshair, and from the hotbar up to the item's name
-    private static final int CROSSHAIR_SIZE = 15;
     private static final int HOTBAR_WIDTH = 182;
     private static final int HOTBAR_HEIGHT = 59;
 
@@ -239,15 +237,7 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
                 }
             }
         }
-        final int margin = HudSpace.screenMargin();
-        final int crosshairLeft = (width - CROSSHAIR_SIZE) / 2;
-        final int crosshairTop = (height - CROSSHAIR_SIZE) / 2;
-        this.neighbours.add(
-                new ElementCorners(
-                        crosshairLeft - margin,
-                        crosshairTop - margin,
-                        crosshairLeft + CROSSHAIR_SIZE + margin,
-                        crosshairTop + CROSSHAIR_SIZE + margin));
+        HudSpace.addCrosshair(this.neighbours);
     }
 
     /**

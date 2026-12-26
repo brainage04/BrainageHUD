@@ -842,6 +842,20 @@ class EnchantInfoHudTest {
             assertAllSpansBold(refitted.get(i));
         }
 
+        // without room for all rows of the name, it gets shorter instead of hiding the rest
+        assertEquals(
+                List.of("Super Long", "Anvil Name\u2026", "Missing: ", "Mending"),
+                rendered(
+                        new EnchantInfoHud()
+                                .getLines(
+                                        enchantments,
+                                        mace,
+                                        config,
+                                        onlyMendingMissing,
+                                        narrowRoom,
+                                        lineCount -> lineCount >= 5 ? 0 : narrowRoom,
+                                        measure)));
+
         // Same lower neighbour at line 3+ leaving room 0: expanded header rows reach line 3+, so
         // fitting withholds the panel instead of overflowing into the lower neighbour.
         final EnchantInfoHud withholdHud = new EnchantInfoHud();

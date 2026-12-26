@@ -35,7 +35,13 @@ public final class HudSpace {
     /** An element at the side of the screen takes one part of this many. */
     private static final int SIDE_SHARE = 4;
 
-    private static final String ELLIPSIS = "\u2026";
+    public static final String ELLIPSIS = "\u2026";
+
+    // Hud.java:447 (26.3)
+    private static final int CROSSHAIR_SIZE = 15;
+
+    /** Reused on the render thread to avoid allocations every frame. */
+    private static final ElementCorners CROSSHAIR = new ElementCorners();
 
     private HudSpace() {}
 
@@ -174,6 +180,16 @@ public final class HudSpace {
             }
         }
         VanillaHud.collectDrawn(neighbours);
+    }
+
+    /** Adds the crosshair with the margin around it, for an element that grows towards it. */
+    public static void addCrosshair(final List<ElementCorners> neighbours) {
+        final int margin = screenMargin();
+        CROSSHAIR.left = (HudRenderer.getScaledWidth() - CROSSHAIR_SIZE) / 2 - margin;
+        CROSSHAIR.top = (HudRenderer.getScaledHeight() - CROSSHAIR_SIZE) / 2 - margin;
+        CROSSHAIR.right = CROSSHAIR.left + CROSSHAIR_SIZE + margin * 2;
+        CROSSHAIR.bottom = CROSSHAIR.top + CROSSHAIR_SIZE + margin * 2;
+        neighbours.add(CROSSHAIR);
     }
 
     /** Whether the element is above or below another one in a stack. */

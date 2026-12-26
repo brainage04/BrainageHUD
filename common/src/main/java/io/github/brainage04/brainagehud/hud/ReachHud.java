@@ -112,6 +112,12 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
         return lowest.length() > highest.length() ? lowest : highest;
     }
 
+    /** The bobber's lines stay when there is only room for one of both. */
+    @Override
+    public int leaveOutOrder() {
+        return 1;
+    }
+
     @Override
     public boolean startsBelowCrosshair() {
         return true;
