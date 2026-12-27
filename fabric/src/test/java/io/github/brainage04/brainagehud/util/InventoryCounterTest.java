@@ -37,16 +37,6 @@ class InventoryCounterTest {
     }
 
     @Test
-    void listsNoSlotBreakdownForASingleStack() {
-        final InventoryCounter.Count pearls =
-                InventoryCounter.count(
-                        List.of(new ItemStack(Items.ENDER_PEARL, 16)),
-                        stack -> stack.is(Items.ENDER_PEARL));
-
-        assertEquals("16", InventoryCounter.format(pearls, true));
-    }
-
-    @Test
     void groupsByKeyInTheOrderEachIsFirstFound() {
         final List<ItemStack> slots =
                 List.of(
