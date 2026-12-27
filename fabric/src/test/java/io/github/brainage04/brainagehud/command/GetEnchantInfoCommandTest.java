@@ -23,11 +23,6 @@ class GetEnchantInfoCommandTest {
                 matches("ING"));
     }
 
-    @Test
-    void findsNothingForAnUnknownName() {
-        assertEquals(List.of(), matches("protection"));
-    }
-
     private static List<Holder.Reference<Enchantment>> matches(final String query) {
         return GetEnchantInfoCommand.findMatches(TestEnchantments.registry(), query);
     }

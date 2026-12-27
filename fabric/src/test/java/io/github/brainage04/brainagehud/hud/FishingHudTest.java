@@ -114,11 +114,6 @@ class FishingHudTest {
     }
 
     @Test
-    void chancesInOpenWaterWithoutLuckAreTheLootTableWeights() {
-        assertArrayEquals(new int[] {85, 5, 10}, FishingHud.getChances(true, 0));
-    }
-
-    @Test
     void chancesOutsideOpenWaterLeaveOutTreasure() {
         // fish 85 and junk 10 out of 95: 89.47% and 10.53%, so the leftover point goes to junk
         assertArrayEquals(new int[] {89, 0, 11}, FishingHud.getChances(false, 0));

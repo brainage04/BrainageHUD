@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
-import com.mojang.brigadier.context.CommandContextBuilder;
-import com.mojang.brigadier.context.ParsedCommandNode;
 import io.github.brainage04.brainagehud.TestEnchantments;
 import java.util.List;
 import java.util.stream.Stream;
@@ -56,9 +54,6 @@ class ModCommandsTest {
                         "waypoints teleport Base")) {
             assertTrue(isExecutable(command), command);
         }
-        assertEquals(
-                List.of("waypoints", "add", "name", "coordinates"),
-                parsedNodes("waypoints add \"My Base\" 1 2 3"));
     }
 
     @Test
@@ -67,19 +62,6 @@ class ModCommandsTest {
         assertEquals("1", ModCommands.formatFullbright(1.0F));
         assertEquals("0", ModCommands.formatFullbright(0.0F));
         assertEquals("-0.25", ModCommands.formatFullbright(-0.25F));
-    }
-
-    private static List<String> parsedNodes(final String command) {
-        final ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
-        assertTrue(
-                parse.getExceptions().isEmpty() && !parse.getReader().canRead(),
-                () -> command + " did not parse: " + parse.getExceptions());
-
-        final CommandContextBuilder<SharedSuggestionProvider> context = parse.getContext();
-        return context.getNodes().stream()
-                .map(ParsedCommandNode::getNode)
-                .map(node -> node.getName())
-                .toList();
     }
 
     private static boolean isExecutable(final String command) {

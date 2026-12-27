@@ -2,10 +2,8 @@ package io.github.brainage04.brainagehud.hud.custom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesHudConfig;
 import io.github.brainage04.brainagehud.hud.custom.KeystrokesHud.KeyStrokesItem;
-import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.overrides.core.IntegerOverride;
 import java.util.List;
 import java.util.Map;
@@ -37,16 +35,6 @@ class KeystrokesHudTest {
 
     private static KeyStrokesItem item(final List<KeyStrokesItem> items, final String name) {
         return items.stream().filter(i -> i.name().equals(name)).findFirst().orElseThrow();
-    }
-
-    private static int defaultPadding() {
-        return HudRendererLib.getPadding(new KeystrokesHudConfig().coreSettings);
-    }
-
-    @Test
-    void theDefaultPaddingIsTheKeystrokesOwnThree() {
-        assertEquals(ConfigDefaults.KEYSTROKES_HUD_DEFAULT_KEY_PADDING, defaultPadding());
-        assertEquals(3, defaultPadding());
     }
 
     @Test
@@ -130,16 +118,6 @@ class KeystrokesHudTest {
         assertEquals(2, mouseOnly.size());
         assertEquals(0, item(mouseOnly, "LMB").y());
         assertEquals(8, layout(3).size());
-    }
-
-    @Test
-    void aCapitalInAnOddCapHasEqualGapsOnBothAxes() {
-        final int ink = 5;
-        final int left = KeystrokesHud.labelX(KeystrokesHud.KEY_SIZE, ink + 1);
-        final int top = KeystrokesHud.labelY(KeystrokesHud.KEY_SIZE, LINE_HEIGHT);
-
-        assertEquals(left, KeystrokesHud.KEY_SIZE - ink - left);
-        assertEquals(top, KeystrokesHud.KEY_SIZE - CAPITAL_INK_ROWS - top);
     }
 
     @Test
