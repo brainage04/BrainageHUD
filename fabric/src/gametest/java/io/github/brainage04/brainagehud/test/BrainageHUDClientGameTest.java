@@ -29,6 +29,7 @@ import io.github.brainage04.hudrendererlib.hud.core.HudRenderer;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
+import io.github.brainage04.minecraftmodconventions.UiChecks;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -115,6 +116,11 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                         .getFirst()));
                         ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                         context.waitTicks(40);
+                        UiChecks.forMod(BrainageHUD.MOD_ID)
+                                .screen("Waypoints", () -> new WaypointsScreen(null))
+                                .screen("New waypoint", () -> new WaypointEditScreen(null, null))
+                                .failOnFindings()
+                                .run(context);
 
                         context.runOnClient(client -> client.gui.setScreen(new HudElementEditor()));
                         context.waitTicks(5);
