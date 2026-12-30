@@ -70,8 +70,9 @@ public final class HudFrame {
         equipment.add(new Equipment(stack, name, damage, maxDamage, mainHand));
     }
 
-    public void effect(String name, String duration, int rgb, int textureIndex) {
-        effects.add(new Effect(name, duration, rgb, textureIndex));
+    public void effect(String name, int amplifier, int ticks, int textureIndex) {
+        if (amplifier >= 1 && amplifier <= 9) name += " " + HudLayout.level(amplifier + 1);
+        effects.add(new Effect(name, ticks, textureIndex));
     }
 
     public void enchant(String id, String name, int level, int maxLevel) {
@@ -118,13 +119,12 @@ public final class HudFrame {
     }
 
     static final class Effect {
-        final String name, duration;
-        final int rgb, textureIndex;
+        final String name;
+        final int ticks, textureIndex;
 
-        Effect(String name, String duration, int rgb, int textureIndex) {
+        Effect(String name, int ticks, int textureIndex) {
             this.name = name;
-            this.duration = duration;
-            this.rgb = rgb;
+            this.ticks = ticks;
             this.textureIndex = textureIndex;
         }
     }

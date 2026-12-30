@@ -22,8 +22,7 @@ final class Canvas extends Gui implements HudCanvas, IResourceManagerReloadListe
     private final Minecraft mc = Minecraft.getMinecraft();
     private final GuiButton button = new GuiButton(0, 0, 0, "");
     private boolean vanilla;
-    private String lastLabel;
-    private String[] runs;
+    private final LegacyGlyphs glyphs = new LegacyGlyphs();
 
     @Override
     public void onResourceManagerReload(IResourceManager manager) {
@@ -42,35 +41,22 @@ final class Canvas extends Gui implements HudCanvas, IResourceManagerReloadListe
     }
 
     @Override
-    public int movementWidth(String label) {
+    public int plainWidth(String label) {
         if (!defaultFont()) return width(label);
         int result = 0;
         for (int i = 0; i < label.length(); i++) {
             char glyph = label.charAt(i);
-            result += HudLayout.movementAdvance(glyph, mc.fontRendererObj.getCharWidth(glyph));
+            result += HudLayout.stockAdvance(glyph, mc.fontRendererObj.getCharWidth(glyph));
         }
         return result;
     }
 
     @Override
-    public void movementText(String label, int x, int y, int argb, boolean shadow) {
-        if (label.indexOf('(') < 0 && label.indexOf(')') < 0 || !defaultFont()) {
+    public void plainText(String label, int x, int y, int argb, boolean shadow) {
+        if ((label.indexOf('(') < 0 && label.indexOf(')') < 0) || !defaultFont()) {
             text(label, x, y, argb, shadow);
-            return;
-        }
-        if (!label.equals(lastLabel)) {
-            lastLabel = label;
-            runs = label.split("(?=[()])|(?<=[()])");
-        }
-        for (String run : runs) {
-            int nativeWidth = width(run);
-            int advance = run.length() == 1 ? HudLayout.movementAdvance(run.charAt(0), nativeWidth) : nativeWidth;
-            if (advance == nativeWidth) {
-                text(run, x, y, argb, shadow);
-            } else {
-                LegacyGlyphs.draw(this, run, x, y, advance, argb, shadow);
-            }
-            x += advance;
+        } else {
+            glyphs.text(this, label, x, y, argb, shadow);
         }
     }
 

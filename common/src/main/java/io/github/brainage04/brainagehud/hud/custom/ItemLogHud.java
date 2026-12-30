@@ -22,11 +22,13 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
@@ -133,7 +135,7 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
 
             FadedItems.draw(
                     drawContext,
-                    row.item().getDefaultInstance(),
+                    icon(row),
                     textX + leadingSpace(font, text) - TEXT_OFFSET,
                     rowY,
                     alpha);
@@ -192,6 +194,14 @@ public class ItemLogHud implements ICoreHudElement<ItemLogHudConfig> {
             return index == 0 ? PREVIEW_GAIN : PREVIEW_LOSS;
         }
         return log.row(index);
+    }
+
+    static ItemStack icon(final ItemChangeLog.Row<Item> row) {
+        final ItemStack stack = row.item().getDefaultInstance();
+        if (row.hasFoil() != stack.hasFoil()) {
+            stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, row.hasFoil());
+        }
+        return stack;
     }
 
     static String formatDelta(final int delta) {

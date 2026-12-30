@@ -7,13 +7,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -57,13 +55,8 @@ public final class BrainageHUDNeoForgeClientGameTest {
                         .createFreshLevel(
                                 "brainagehud-client-gametest",
                                 settings,
-                                new WorldOptions(0L, false, false),
-                                registries ->
-                                        registries
-                                                .lookupOrThrow(Registries.WORLD_PRESET)
-                                                .getOrThrow(WorldPresets.FLAT)
-                                                .value()
-                                                .createWorldDimensions(),
+                                new WorldOptions(1L, false, false),
+                                MovementScenario::dimensions,
                                 client.gui.screen());
             }
             if (!started

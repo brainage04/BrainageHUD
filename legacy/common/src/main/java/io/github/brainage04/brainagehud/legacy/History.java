@@ -98,11 +98,18 @@ final class History {
         tps = times.size() < 2 ? -1 : Math.min(20, (gameTime - first.gameTime) * (double) SECOND / (now - first.nanos));
     }
 
-    void sound(String name, double x, double y, double z) {
+    void sound(String name, double x, double y, double z, float volume, boolean looping) {
         if (name == null || name.isEmpty()) return;
-        sounds.remove(name);
-        sounds.put(name, new Sound(x, y, z));
-        if (sounds.size() > 8) sounds.remove(sounds.keySet().iterator().next());
+        String caption = LegacySubtitles.caption(name);
+        if (caption == null) return;
+        sounds.put(caption, new Sound(x, y, z, volume, looping));
+        if (sounds.size() > 8) {
+            String oldest = null;
+            for (Map.Entry<String, Sound> sound : sounds.entrySet()) {
+                if (oldest == null || sound.getValue().when < sounds.get(oldest).when) oldest = sound.getKey();
+            }
+            sounds.remove(oldest);
+        }
     }
 
     static final class Change {
@@ -124,7 +131,39 @@ final class History {
 
     static final class Sound {
         final long when = System.nanoTime();
-        final double x, y, z;
-        Sound(double x, double y, double z) { this.x = x; this.y = y; this.z = z; }
+        private final double x, y, z, range;
+        private final boolean looping;
+
+        Sound(double x, double y, double z, float volume, boolean looping) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            range = 16 * Math.max(1, volume);
+            this.looping = looping;
+        }
+
+        boolean inRange(HudFrame f) {
+            double dx = x - f.x, dy = y - f.eyeY, dz = z - f.z;
+            return dx * dx + dy * dy + dz * dz < range * range;
+        }
+
+        int side(HudFrame f) {
+            // Vanilla hides the arrow inside a 60-degree cone around the listener's forward vector.
+            double dx = x - f.x, dy = y - f.eyeY, dz = z - f.z;
+            double yaw = Math.toRadians(f.yaw), pitch = Math.toRadians(f.pitch);
+            double sin = Math.sin(yaw), cos = Math.cos(yaw);
+            double forward = (dz * cos - dx * sin) * Math.cos(pitch) - dy * Math.sin(pitch);
+            if (forward > 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz)) return 0;
+            double right = -dx * cos - dz * sin;
+            return Math.abs(right) < 1e-8 ? 0 : (int) Math.signum(right);
+        }
+
+        int fade(int argb, long now) {
+            long hold = looping ? SECOND / 2 : 0;
+            double age = Math.max(0, now - when - hold) / (double) (3 * SECOND - hold);
+            double brightness = 1 - Math.min(1, age) * 180 / 255;
+            return (argb & 0xff000000) | (int) ((argb >> 16 & 255) * brightness) << 16
+                    | (int) ((argb >> 8 & 255) * brightness) << 8 | (int) ((argb & 255) * brightness);
+        }
     }
 }

@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 
 /** Java 8 pixel and formatting rules shared by the Forge renderers. All calls on the client thread. */
 public final class HudLayout {
+    private static final String[] LEVELS = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
     private static final String[] DIRECTIONS = {
         "S (+Z)", "SW (-X, +Z)", "W (-X)", "NW (-X, -Z)",
         "N (-Z)", "NE (+X, -Z)", "E (+X)", "SE (+X, +Z)"
@@ -22,7 +23,7 @@ public final class HudLayout {
     private HudLayout() {}
 
     /** Legacy default ASCII has one extra column per parenthesis. Call only for the stock font. */
-    public static int movementAdvance(char glyph, int original) {
+    public static int stockAdvance(char glyph, int original) {
         return original == 5 && (glyph == '(' || glyph == ')') ? 4 : original;
     }
 
@@ -67,6 +68,19 @@ public final class HudLayout {
 
     static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    static String level(int level) {
+        return level >= 1 && level <= LEVELS.length ? LEVELS[level - 1] : Integer.toString(level);
+    }
+
+    static String duration(int ticks) {
+        // A capped legacy potion packet doesn't reveal how much longer the effect lasts.
+        if (ticks < 0) return "**:**";
+        int seconds = ticks / 20, minutes = seconds / 60;
+        String time = minutes < 60 ? Integer.toString(minutes)
+                : minutes / 60 + (minutes % 60 < 10 ? ":0" : ":") + minutes % 60;
+        return time + (seconds % 60 < 10 ? ":0" : ":") + seconds % 60;
     }
 
     public static String decimal(double value, int places) {

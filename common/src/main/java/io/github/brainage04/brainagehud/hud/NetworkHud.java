@@ -5,6 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -32,9 +33,10 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
     public TextList getLines() {
         final NetworkHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
+        final CaptureInputs capture = CaptureInputs.current;
 
         if (config.showPing) {
-            final long ping = ModPacketEvents.getPing();
+            final long ping = capture == null ? ModPacketEvents.getPing() : capture.ping;
             lines.line("ping")
                     .label("Ping: ")
                     .style(colour(config, pingColour(ping)))
@@ -45,8 +47,8 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
         if (config.showTps) {
             final NumberLines.Line line = lines.line("tps").label("TPS: ");
             final String widest = format(WIDEST_TPS, config.tpsDecimalPlaces);
-            if (ModPacketEvents.hasTps()) {
-                final double tps = currentTps();
+            if (capture != null || ModPacketEvents.hasTps()) {
+                final double tps = capture == null ? currentTps() : capture.tps;
                 line.style(colour(config, tpsColour(tps)))
                         .value(format(tps, config.tpsDecimalPlaces), widest);
             } else {

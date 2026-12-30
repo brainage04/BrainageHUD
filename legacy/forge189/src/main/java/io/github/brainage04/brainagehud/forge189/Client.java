@@ -193,7 +193,8 @@ public final class Client {
     public void sound(PlaySoundEvent event) {
         ISound sound = event.result;
         if (sound != null && mc.thePlayer != null) {
-            hud.sound(event.name, sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
+            hud.sound(sound.getSoundLocation().getResourcePath(), sound.getXPosF(), sound.getYPosF(), sound.getZPosF(),
+                    sound.getVolume(), sound.canRepeat());
         }
     }
 

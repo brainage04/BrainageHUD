@@ -15,7 +15,8 @@ final class Panel {
     private final Settings settings;
     private final List<Row> rows = new ArrayList<>();
     private final boolean pairs;
-    private int count, maxWidth, rowWidth, rowHeight, slotWidth, iconY;
+    private final boolean plainLabels;
+    private int count, maxWidth, rowWidth, rowHeight, slotWidth, iconY, arrowRoom;
     int left, top, width, height, ownWidth, padding, colour, background, axisX, axisY;
     int iconSize, iconGap;
     String side, alignment, spacing;
@@ -27,6 +28,7 @@ final class Panel {
     Panel(Settings settings, String id) {
         this.settings = settings;
         this.id = id;
+        plainLabels = id.equals("toggleSprint") || id.equals("dateTime");
         options = settings.panel(id);
         core = options.getAsJsonObject("coreSettings");
         name = core.get("elementName").getAsString();
@@ -97,7 +99,7 @@ final class Panel {
         colour = 0xff000000 | number("textColour", "textColour");
         background = style.equals("BACKDROP") ? HudLayout.backdropAlpha(number("backdropOpacity", "backdropOpacity")) << 24 : 0;
         scale = options.has("scalePercent") ? HudLayout.clamp(value("scalePercent"), 25, 300) / 100f : 1f;
-        int room = (int) ((screenWidth - settings.margin() * 2) / scale) - 4 * padding + 1;
+        int room = (int) ((screenWidth - settings.margin() * 2 - 4 * padding) / scale) + 1;
         int limit = number("maxWidth", "maxElementWidth");
         maxWidth = Math.max(1, limit > 0 ? Math.min(room, limit) : room);
         count = rowWidth = rowHeight = ownWidth = width = height = iconSize = iconGap = slotWidth = 0;
@@ -137,24 +139,43 @@ final class Panel {
         row.colour = colour;
         row.icon = null;
         row.effect = -1;
+        row.duration = null;
+        row.arrow = 0;
         row.bar = -1;
     }
 
     Row last() { return rows.get(count - 1); }
 
     void wrap(HudCanvas canvas, String text) {
+        wrap(canvas, text, "");
+    }
+
+    void wrap(HudCanvas canvas, String text, String style) {
         int limit = Math.max(1, maxWidth - iconSize - iconGap);
-        while (canvas.width(text) > limit && text.length() > 1) {
-            int end = 1, space = -1;
-            while (end < text.length() && canvas.width(text.substring(0, end + 1)) <= limit) {
-                if (text.charAt(end) == ' ') space = end;
+        while (!text.isEmpty()) {
+            String line = text.startsWith("§") ? text : style + text;
+            if (canvas.width(line) <= limit) {
+                text(line);
+                return;
+            }
+            int end = 0, space = -1, comma = -1;
+            while (end < line.length()) {
+                if (line.charAt(end) == '§' && end + 1 < line.length()) {
+                    end += 2;
+                    continue;
+                }
+                if (line.charAt(end) == ' ') space = end;
+                // Omit only an enchantment list separator at a wrap, never punctuation in an item name.
+                if (line.charAt(end) == ',' && line.startsWith("§r, §7", end - 2)) comma = end;
+                if (canvas.width(line.substring(0, end + 1)) > limit) break;
                 end++;
             }
-            if (space > 0) end = space;
-            text(text.substring(0, end));
-            text = text.substring(end).trim();
+            if (comma > 0) end = comma;
+            else if (space > 0) end = space;
+            else if (end < line.length() && canvas.width(line.substring(0, end)) == 0) end++;
+            text(line.substring(0, end));
+            text = line.substring(end == comma ? end + 1 : end).trim();
         }
-        if (!text.isEmpty()) text(text);
     }
 
     /** Durability numbers sit above hotbar-sized icons unless names or limited room require a list. */
@@ -180,15 +201,27 @@ final class Panel {
         for (int i = 0; i < count; i++) {
             Row row = rows.get(i);
             row.lw = c.width(row.label);
-            row.vw = id.equals("toggleSprint") ? c.movementWidth(row.value) : c.width(row.value);
+            row.vw = plainLabels ? c.plainWidth(row.value) : c.width(row.value);
             int gap = row.gap > 0 || !edges() ? row.gap : row.leastGap;
             int extra = row.lw == 0 ? 0 : c.width(" ") * Math.max(0, gap - 1);
             int name = spacing.equals("OFF") ? row.lw : Math.max(row.lw, c.width(row.widestLabel));
             rowWidth = Math.max(rowWidth, name + extra + Math.max(row.vw, c.width(row.widest)));
+            if (row.duration != null) {
+                row.durationWidth = c.width(row.duration);
+                rowWidth = Math.max(rowWidth, row.durationWidth);
+            }
         }
         rowHeight = Math.max(9, iconSize) + padding;
-        int w = Math.min(maxWidth, rowWidth + iconSize + iconGap);
+        arrowRoom = id.equals("subtitles") ? c.width(">") + c.width(" ") : 0;
+        int w = Math.min(maxWidth, rowWidth + iconSize + iconGap + 2 * arrowRoom);
+        if (id.equals("itemLog")) {
+            // The item rows scale as one unit inside the unscaled panel padding.
+            ownWidth = width = (int) Math.ceil((w - 1) * scale) + 4 * padding;
+            height = (int) Math.ceil((count * rowHeight - padding) * scale) + 4 * padding;
+            return;
+        }
         int h = iconSize == 0 ? HudLayout.textHeight(count, padding) : count * rowHeight + padding * 3;
+        if (id.equals("statusEffect") && iconSize > 0) h -= padding == 0 ? 1 : 2;
         box(HudLayout.textWidth(w, padding), h);
     }
 
@@ -252,7 +285,8 @@ final class Panel {
         if (parent != null) {
             parent.place(screenWidth, screenHeight);
             alignTo(parent.axisX);
-            left = HudLayout.linkedX(side, parent.axisX, parent.left, parent.width, width, 0);
+            int gap = id.equals("subtitles") ? settings.margin() : 0;
+            left = HudLayout.linkedX(side, parent.axisX, parent.left, parent.width, width, gap);
             top = HudLayout.linkedY(side, 0, parent.top, parent.height, height, 0);
         } else {
             left = HudLayout.align(axisX, screenWidth, width) + core.get("x").getAsInt();
@@ -304,17 +338,34 @@ final class Panel {
             }
             return;
         }
-        int x = inset + iconSize + iconGap;
-        int room = Math.round(width / scale) - inset + 1 - x;
+        boolean log = id.equals("itemLog");
+        boolean effects = id.equals("statusEffect") && iconSize > 0;
+        int innerWidth = log ? (int) ((width - inset * 2) / scale) : width - inset * 2;
+        if (log) inset = 0;
+        int x = inset + iconSize + iconGap + arrowRoom;
+        int room = Math.max(1, innerWidth + 1 - iconSize - iconGap - 2 * arrowRoom);
         int axis = alignment.equals("CENTER") ? 1 : alignment.equals("RIGHT") ? 2 : 0;
         for (int i = 0; i < count; i++) {
             Row row = rows.get(i);
-            int y = inset + rowHeight * i;
-            if (iconSize != 0) item(c, row, inset, y);
-            y += Math.max(0, (iconSize - 7) / 2);
+            int y = (effects ? Math.max(1, inset) : inset) + rowHeight * i;
             int gap = row.lw == 0 ? 0 : c.width(" ") * Math.max(0, row.gap - 1);
             int line = row.lw + row.vw + gap;
             int start = x + HudLayout.align(axis, room, Math.min(room, line));
+            if (iconSize != 0) item(c, row, log ? start - iconSize - iconGap : inset, effects ? y - 1 : y);
+            if (row.arrow < 0) drawText(c, "<", inset, y, row.colour);
+            if (row.arrow > 0) drawText(c, ">", inset + innerWidth + 1 - c.width(">"), y, row.colour);
+            if (row.duration != null) {
+                int timeX = x + HudLayout.align(axis, room, Math.min(room, row.durationWidth));
+                if (row.durationWidth > room) {
+                    c.push(timeX, y + 9, room / (float) row.durationWidth);
+                    drawText(c, row.duration, 0, 0, row.colour);
+                    c.pop();
+                } else {
+                    drawText(c, row.duration, timeX, y + 9, row.colour);
+                }
+            } else {
+                y += Math.max(0, (iconSize - 7) / 2);
+            }
             boolean shrink = line > room && room > 0;
             if (shrink) {
                 c.push(start, y, room / (float) line);
@@ -340,13 +391,13 @@ final class Panel {
     }
 
     private void paint(HudCanvas c, String text, int x, int y, int argb, boolean shadows) {
-        if (id.equals("toggleSprint")) c.movementText(text, x, y, argb, shadows);
+        if (plainLabels) c.plainText(text, x, y, argb, shadows);
         else c.text(text, x, y, argb, shadows);
     }
 
     static final class Row {
-        String label, value, widest, widestLabel;
-        int gap, leastGap, colour, lw, vw, effect, bar, barColour;
+        String label, value, widest, widestLabel, duration;
+        int gap, leastGap, colour, lw, vw, effect, bar, barColour, durationWidth, arrow;
         Object icon;
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldSettings$GameType;
@@ -58,6 +59,10 @@ public final class MovementChecks {
         if (event.phase != TickEvent.Phase.END || done) return;
         if (!launched && mc.currentScreen instanceof GuiMainMenu) {
             launched = true;
+            if (capture) {
+                ElementChecks.prepareCapture(mc);
+                mc.gameSettings.clouds = false;
+            }
             WorldSettings settings = new WorldSettings(1L, WorldSettings$GameType.SURVIVAL, false, false, WorldType.FLAT)
                     .setWorldName("2;7,2x3,2;1;").enableCommands();
             mc.launchIntegratedServer("HudChecks", "HudChecks", settings);
@@ -67,6 +72,7 @@ public final class MovementChecks {
         if (player == null) return;
         if (++ticks == 1) {
             require(mc.isSingleplayer(), "Expected a private integrated server");
+            if (capture) player.sendChatMessage("/difficulty peaceful");
             player.sendChatMessage("/gamerule doMobSpawning false");
             player.sendChatMessage("/gamerule doDaylightCycle false");
             player.sendChatMessage("/time set 6000");
@@ -82,6 +88,9 @@ public final class MovementChecks {
             require(Math.abs(player.posX - 0.5) < 0.01 && Math.abs(player.posZ - 0.5) < 0.01
                     && Math.abs(player.boundingBox.minY - 4) < 0.01, "Incorrect flat world spawn");
             require(mc.theWorld.getBiomeGenForCoords(0, 0).biomeName.equals("Plains"), "Expected Plains");
+            require(mc.theWorld.getBlock(0, 0, 0) == Blocks.bedrock && mc.theWorld.getBlock(0, 1, 0) == Blocks.dirt
+                    && mc.theWorld.getBlock(0, 2, 0) == Blocks.dirt && mc.theWorld.getBlock(0, 3, 0) == Blocks.grass,
+                    "Expected classic superflat layers");
             require(mc.displayWidth == 1920 && mc.displayHeight == 1080
                     && new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaledWidth() == 640,
                     "Expected 1920x1080 at GUI scale 3");

@@ -10,10 +10,12 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.entity.projectile.EntityFishHook;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.BlockPos;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
@@ -141,23 +143,31 @@ final class ClientRegressions {
                 HudFrame.Count apples = hud.frame.inventory.get("Apple");
                 require(apples.food && apples.total == 8 && apples.slots.equals(Arrays.asList(3, 5))
                         && panel(hud, "food").visible() && panel(hud, "projectile").visible(), "Food/projectile tracking");
-                require(panel(hud, "statusEffect").visible() && panel(hud, "statusEffect").last().value.contains("Speed 2")
-                        && !hud.frame.effects.get(0).duration.isEmpty(), "Status effect level or duration missing");
+                Panel effects = panel(hud, "statusEffect");
+                require(effects.visible() && effects.last().value.equals("Speed II")
+                        && effects.last().duration != null && !effects.last().duration.isEmpty()
+                        && effects.last().effect == Potion.moveSpeed.getStatusIconIndex(),
+                        "Status effect level, duration or icon missing");
                 require(hud.frame.enchants.containsKey("minecraft:silk_touch") && hud.frame.available.containsKey("minecraft:efficiency")
                         && !hud.frame.available.containsKey("minecraft:fortune"), "Silk Touch must exclude Fortune, not Efficiency");
                 checks.pass("Live armour-only inventory, food stacks, projectiles, effects, held equipment and enchant conflicts");
                 checkBright();
                 mc.thePlayer.fishEntity = new EntityFishHook(mc.theWorld, mc.thePlayer);
+                BlockPos pool = new BlockPos(mc.thePlayer).add(3, 0, 0);
+                mc.theWorld.setBlockState(pool, Blocks.water.getDefaultState());
+                mc.thePlayer.fishEntity.setPosition(pool.getX() + 0.5, pool.getY() + 0.5, pool.getZ() + 0.5);
                 equipRod();
                 break;
             case FISHING:
                 int[] chance = FISHING[fishing];
                 String expected = "Chances: Fish " + chance[2] + "%, Treasure " + chance[3] + "%, Junk " + chance[4] + "%";
-                require(hud.frame.fishing.contains(expected), "Fishing chances: " + hud.frame.fishing);
+                require(hud.frame.fishing.equals(Arrays.asList("Open water: no", "Treasure: possible", expected)),
+                        "Fishing in a single water block: " + hud.frame.fishing);
                 if (++fishing < FISHING.length) {
                     equipRod();
                     break;
                 }
+                mc.theWorld.setBlockState(new BlockPos(mc.thePlayer.fishEntity), Blocks.air.getDefaultState());
                 mc.thePlayer.fishEntity.setDead();
                 checks.pass("Fishing chances for plain, Luck I, Luck III and Luck III/Lure III rods");
                 command("/fullbright 0");

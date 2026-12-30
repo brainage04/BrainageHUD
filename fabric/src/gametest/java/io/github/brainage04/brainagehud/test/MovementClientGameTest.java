@@ -20,6 +20,10 @@ public final class MovementClientGameTest implements FabricClientGameTest {
                                 settings -> {
                                     settings.setDifficulty(Difficulty.PEACEFUL);
                                     settings.setGenerateStructures(false);
+                                    settings.setSeed("1");
+                                    settings.updateDimensions(
+                                            (registries, _) ->
+                                                    MovementScenario.dimensions(registries));
                                 })
                         .create()) {
             world.getServer().runOnServer(MovementScenario::prepare);

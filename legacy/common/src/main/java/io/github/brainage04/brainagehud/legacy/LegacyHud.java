@@ -68,9 +68,9 @@ public final class LegacyHud {
     public void timePacket(long totalWorldTime) {
         history.timePacket(totalWorldTime, System.nanoTime(), settings.panel("network").get("tpsIntervalsTracked").getAsInt());
     }
-    public void sound(String name, double x, double y, double z) {
+    public void sound(String name, double x, double y, double z, float volume, boolean looping) {
         if (settings.panel("subtitles").getAsJsonObject("coreSettings").get("enabled").getAsBoolean()) {
-            history.sound(name, x, y, z);
+            history.sound(name, x, y, z, volume, looping);
         }
     }
 

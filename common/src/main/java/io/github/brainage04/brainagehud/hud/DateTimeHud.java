@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.DateTimeHudConfig;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.TextList;
 import java.time.ZonedDateTime;
@@ -21,7 +22,8 @@ public class DateTimeHud implements IBasicCoreHudElement<DateTimeHudConfig> {
         final TextList lines = new TextList();
         final DateTimeHudConfig config = this.getElementConfig();
         // one timestamp for every line, so the date and time cannot straddle midnight
-        final ZonedDateTime now = ZonedDateTime.now();
+        final CaptureInputs capture = CaptureInputs.current;
+        final ZonedDateTime now = capture == null ? ZonedDateTime.now() : capture.now;
 
         if (config.showDate) {
             lines.add(DATE.format(now));

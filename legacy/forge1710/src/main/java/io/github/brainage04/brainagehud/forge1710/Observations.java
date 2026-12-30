@@ -1,6 +1,8 @@
 package io.github.brainage04.brainagehud.forge1710;
 
+import io.github.brainage04.brainagehud.legacy.Fishing;
 import io.github.brainage04.brainagehud.legacy.HudFrame;
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
@@ -14,6 +16,7 @@ import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.passive.EntityAmbientCreature;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWaterMob;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
@@ -105,8 +108,7 @@ final class Observations {
             PotionEffect effect = (PotionEffect) value;
             Potion potion = Potion.potionTypes[effect.getPotionID()];
             String name = StatCollector.translateToLocal(potion.getName());
-            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
-            frame.effect(name, Potion.getDurationString(effect), potion.getLiquidColor(),
+            frame.effect(name, effect.getAmplifier(), effect.getIsPotionDurationMax() ? -1 : effect.getDuration(),
                     potion.hasStatusIcon() ? potion.getStatusIconIndex() : -1);
         }
         inventory(player, frame);
@@ -178,14 +180,21 @@ final class Observations {
 
     private static void fishing(EntityClientPlayerMP player, WorldClient world, HudFrame frame) {
         Entity hook = player.fishEntity;
-        if (world.getBlock(floor_double(hook.posX), floor_double(hook.posY), floor_double(hook.posZ))
-                .getMaterial() != Material.water) frame.fishing.add("Bobber: not in water");
-        int luck = EnchantmentHelper.getEnchantmentLevel(Enchantment.luckOfTheSea.effectId, player.getHeldItem());
-        int lure = EnchantmentHelper.getEnchantmentLevel(Enchantment.lure.effectId, player.getHeldItem());
-        // Forge FishingHooks#getFishableCategory, rounding a half point towards fish.
-        int junk = Math.max(0, 20 - 5 * luck - 2 * lure) / 2;
-        int treasure = Math.min(100 - junk, Math.max(0, 5 + luck - lure));
-        frame.fishing.add("Chances: Fish " + (100 - junk - treasure) + "%, Treasure " + treasure + "%, Junk " + junk + "%");
+        if (!world.isAABBInMaterial(hook.boundingBox, Material.water)) {
+            frame.fishing.add("Bobber: not in water");
+            return;
+        }
+        boolean open = Fishing.openWater(floor_double(hook.posX), floor_double(hook.boundingBox.minY), floor_double(hook.posZ),
+                (x, y, z) -> {
+                    Block block = world.getBlock(x, y, z);
+                    if (block == Blocks.air || block == Blocks.waterlily) return Fishing.Layer.CLEAR;
+                    if ((block == Blocks.water || block == Blocks.flowing_water) && world.getBlockMetadata(x, y, z) == 0)
+                        return Fishing.Layer.SOURCE;
+                    return Fishing.Layer.BLOCKED;
+                });
+        Fishing.catchInfo(frame, open,
+                EnchantmentHelper.getEnchantmentLevel(Enchantment.luckOfTheSea.effectId, player.getHeldItem()),
+                EnchantmentHelper.getEnchantmentLevel(Enchantment.lure.effectId, player.getHeldItem()));
     }
 
     private void lighting(float[] table, float amount) {

@@ -119,8 +119,7 @@ final class Waypoints implements WaypointRenderer {
         double scroll = -time * 0.2;
         int height = mc.theWorld.getHeight();
         for (int layer = 0; layer < 2; layer++) {
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, layer == 0 ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA,
-                    GL11.GL_ONE, GL11.GL_ZERO);
+            // Keep draw()'s source-over blend: both faces are visible and additive blending clips to white.
             color(rgb, 1, layer == 0 ? 0.9f : 0.15f);
             GL11.glBegin(GL11.GL_QUAD_STRIP);
             for (int side = 0; side <= 4; side++) {
@@ -128,7 +127,7 @@ final class Waypoints implements WaypointRenderer {
                 double x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
                 GL11.glTexCoord2d(side, scroll);
                 GL11.glVertex3d(x, -y, z);
-                GL11.glTexCoord2d(side, scroll + height * (layer == 0 ? 0.5 / radius : 1));
+                GL11.glTexCoord2d(side, scroll + height);
                 GL11.glVertex3d(x, height - y, z);
             }
             GL11.glEnd();

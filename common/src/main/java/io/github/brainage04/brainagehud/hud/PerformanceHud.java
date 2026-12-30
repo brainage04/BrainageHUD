@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.brainagehud.util.TimerUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -24,17 +25,20 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
     public TextList getLines() {
         final PerformanceHudConfig config = this.getElementConfig();
         final NumberLines lines = new NumberLines(config.coreSettings);
+        final CaptureInputs capture = CaptureInputs.current;
 
         if (config.showFps) {
-            lines.line("fps")
-                    .label("FPS: ")
-                    .value(Integer.toString(Minecraft.getInstance().getFps()), WIDEST_FPS);
+            final int fps = capture == null ? Minecraft.getInstance().getFps() : capture.fps;
+            lines.line("fps").label("FPS: ").value(Integer.toString(fps), WIDEST_FPS);
         }
 
         if (config.showRamUsage) {
             final Runtime runtime = Runtime.getRuntime();
-            final long max = runtime.maxMemory();
-            final long used = runtime.totalMemory() - runtime.freeMemory();
+            final long max = capture == null ? runtime.maxMemory() : capture.maxBytes;
+            final long used =
+                    capture == null
+                            ? runtime.totalMemory() - runtime.freeMemory()
+                            : capture.usedBytes;
             final String maxMebibytes = Long.toString(max / BYTES_PER_MEBIBYTE);
 
             lines.line("ram")
@@ -46,7 +50,10 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
         }
 
         if (config.showGpuUsage) {
-            final OptionalLong usage = TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS);
+            final OptionalLong usage =
+                    capture == null
+                            ? TimerUtils.getGpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)
+                            : OptionalLong.of(capture.gpuPercent);
             addMeasurement(
                     lines.line("gpu").label("GPU: "),
                     usage.isPresent() ? Long.toString(usage.getAsLong()) : null,
@@ -56,7 +63,9 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
 
         if (config.showGpuFrameTime) {
             final OptionalDouble frameTime =
-                    TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
+                    capture == null
+                            ? TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS)
+                            : OptionalDouble.of(capture.gpuMillis);
             addMeasurement(
                     lines.line("gpuTime").label("GPU Time: "),
                     frameTime.isPresent() ? HudNumbers.format(frameTime.getAsDouble(), 1) : null,
@@ -65,11 +74,12 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
         }
 
         if (config.showCpuUsage) {
+            final long cpu =
+                    capture == null
+                            ? TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)
+                            : capture.cpuPercent;
             addMeasurement(
-                    lines.line("cpu").label("CPU: "),
-                    Long.toString(TimerUtils.getCpuUsage(USAGE_UPDATE_INTERVAL_MILLIS)),
-                    WIDEST_PERCENTAGE,
-                    "%");
+                    lines.line("cpu").label("CPU: "), Long.toString(cpu), WIDEST_PERCENTAGE, "%");
         }
 
         return lines.build();

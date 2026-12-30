@@ -1,8 +1,11 @@
 package io.github.brainage04.brainagehud.forge189;
 
+import io.github.brainage04.brainagehud.legacy.Fishing;
 import io.github.brainage04.brainagehud.legacy.HudFrame;
 import java.util.Locale;
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -15,6 +18,7 @@ import net.minecraft.entity.passive.EntityAmbientCreature;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
@@ -23,12 +27,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.EnumSkyBlock;
 
 final class Observations {
     private static final String[] ARMOUR = {"Feet", "Legs", "Chest", "Head"};
+    private final BlockPos.MutableBlockPos waterPos = new BlockPos.MutableBlockPos();
     private String worldId;
     private float[] lightTable, original;
     private float applied;
@@ -92,8 +98,7 @@ final class Observations {
         for (PotionEffect effect : player.getActivePotionEffects()) {
             Potion potion = Potion.potionTypes[effect.getPotionID()];
             String name = StatCollector.translateToLocal(potion.getName());
-            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
-            frame.effect(name, Potion.getDurationString(effect), potion.getLiquidColor(),
+            frame.effect(name, effect.getAmplifier(), effect.getIsPotionDurationMax() ? -1 : effect.getDuration(),
                     potion.hasStatusIcon() ? potion.getStatusIconIndex() : -1);
         }
         inventory(player, frame);
@@ -150,15 +155,23 @@ final class Observations {
         frame.target(name, pos.getX(), pos.getY(), pos.getZ(), Math.sqrt(x * x + y * y + z * z));
     }
 
-    private static void fishing(EntityPlayerSP player, WorldClient world, HudFrame frame) {
-        if (world.getBlockState(new BlockPos(player.fishEntity)).getBlock().getMaterial() != Material.water) {
+    private void fishing(EntityPlayerSP player, WorldClient world, HudFrame frame) {
+        Entity hook = player.fishEntity;
+        if (!world.isAABBInMaterial(hook.getEntityBoundingBox(), Material.water)) {
             frame.fishing.add("Bobber: not in water");
+            return;
         }
-        int luck = EnchantmentHelper.getLuckOfSeaModifier(player), lure = EnchantmentHelper.getLureModifier(player);
-        // Forge FishingHooks#getFishableCategory, breaking half-point ties in favour of fish.
-        int junk = Math.max(0, 20 - 5 * luck - 2 * lure) / 2;
-        int treasure = Math.min(100 - junk, Math.max(0, 5 + luck - lure));
-        frame.fishing.add("Chances: Fish " + (100 - junk - treasure) + "%, Treasure " + treasure + "%, Junk " + junk + "%");
+        boolean open = Fishing.openWater(MathHelper.floor_double(hook.posX),
+                MathHelper.floor_double(hook.getEntityBoundingBox().minY), MathHelper.floor_double(hook.posZ),
+                (x, y, z) -> {
+                    IBlockState state = world.getBlockState(waterPos.set(x, y, z));
+                    Block block = state.getBlock();
+                    if (block == Blocks.air || block == Blocks.waterlily) return Fishing.Layer.CLEAR;
+                    if ((block == Blocks.water || block == Blocks.flowing_water) && block.getMetaFromState(state) == 0)
+                        return Fishing.Layer.SOURCE;
+                    return Fishing.Layer.BLOCKED;
+                });
+        Fishing.catchInfo(frame, open, EnchantmentHelper.getLuckOfSeaModifier(player), EnchantmentHelper.getLureModifier(player));
     }
 
     private void lighting(float[] table, float amount) {

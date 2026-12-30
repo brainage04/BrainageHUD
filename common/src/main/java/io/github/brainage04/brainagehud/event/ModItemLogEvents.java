@@ -75,9 +75,9 @@ public final class ModItemLogEvents {
     private static void setSlot(
             final ItemChangeLog<Item> log, final int slot, final ItemStack stack) {
         if (stack.isEmpty()) {
-            log.setSlot(slot, null, 0);
+            log.setSlot(slot, null, 0, false);
         } else {
-            log.setSlot(slot, stack.getItem(), stack.getCount());
+            log.setSlot(slot, stack.getItem(), stack.getCount(), stack.hasFoil());
         }
     }
 }

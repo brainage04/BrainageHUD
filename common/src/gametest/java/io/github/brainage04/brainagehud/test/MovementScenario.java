@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.brainagehud.waypoint.Waypoint;
@@ -28,19 +29,33 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLScancode;
@@ -60,7 +75,8 @@ public final class MovementScenario {
     private static final String DIRECTORY = System.getenv("BRAINAGEHUD_MOVEMENT_DIR");
     private static final int SETTLE_TICKS = 10;
     private static final long DISPLAY_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
-    private static final String START = "tp @a 0.5 -60 0.5 0 12";
+    private static final String START = "tp @a 0.5 4 0.5 0 12";
+    private final List<Runnable> restoreOptions = new ArrayList<>();
     private final IClientThread thread;
     private final IServerThread serverThread;
     private final BiConsumer<Integer, Integer> resize;
@@ -97,6 +113,28 @@ public final class MovementScenario {
     /** A movement capture is a standalone run; normal GameTests still run every scenario. */
     static boolean capturing() {
         return DIRECTORY != null && !DIRECTORY.isBlank();
+    }
+
+    /** Build every chunk with the classic four layers, not a raised platform at spawn. */
+    static WorldDimensions dimensions(final HolderLookup.Provider registries) {
+        final WorldDimensions dimensions =
+                registries
+                        .lookupOrThrow(Registries.WORLD_PRESET)
+                        .getOrThrow(WorldPresets.FLAT)
+                        .value()
+                        .createWorldDimensions();
+        final var flat = ((FlatLevelSource) dimensions.overworld()).settings();
+        final var layers =
+                List.of(
+                        new FlatLayerInfo(64, Blocks.AIR),
+                        new FlatLayerInfo(1, Blocks.BEDROCK),
+                        new FlatLayerInfo(2, Blocks.DIRT),
+                        new FlatLayerInfo(1, Blocks.GRASS_BLOCK));
+        return dimensions.replaceOverworldGenerator(
+                registries,
+                new FlatLevelSource(
+                        flat.withBiomeAndLayers(
+                                layers, flat.structureOverrides(), flat.getBiome())));
     }
 
     public static void prepare(final MinecraftServer server) {
@@ -147,6 +185,14 @@ public final class MovementScenario {
         }
     }
 
+    private <T> void override(final OptionInstance<T> option, final T value) {
+        final T previous = option.get();
+        if (!previous.equals(value)) {
+            this.restoreOptions.add(() -> option.set(previous));
+            option.set(value);
+        }
+    }
+
     private void configure(final Minecraft client) {
         this.hud =
                 HudRenderer.REGISTERED_ELEMENTS.stream()
@@ -175,11 +221,26 @@ public final class MovementScenario {
         client.options.toggleCrouch().set(false);
         client.gui.hud.getChat().clearMessages(false);
         client.gui.toastManager().clear();
+        if (this.output != null) {
+            this.override(client.options.attackIndicator(), AttackIndicatorStatus.CROSSHAIR);
+            this.override(client.options.mainHand(), HumanoidArm.RIGHT);
+            this.override(client.options.renderDistance(), 6);
+            this.override(client.options.fov(), 70);
+            this.override(client.options.fovEffectScale(), 1.0);
+            this.override(client.options.bobView(), false);
+            this.override(client.options.cloudStatus(), CloudStatus.OFF);
+            this.override(client.options.gamma(), 0.5);
+            CaptureInputs.current = new CaptureInputs();
+        }
         this.startTick = client.player.tickCount;
         this.event(client, "hold-mode");
     }
 
     private void restore(final Minecraft client) {
+        if (this.output != null) {
+            CaptureInputs.current = null;
+            this.restoreOptions.forEach(Runnable::run);
+        }
         KeyMapping.releaseAll();
         KeyMapping.resetToggleKeys();
         client.options.toggleSprint().set(this.sprint);
@@ -196,6 +257,7 @@ public final class MovementScenario {
     }
 
     private void play() {
+        this.await("classic flat spawn", MovementScenario::atStart);
         this.capture("standing", "[Standing]", TextColor.GRAY);
         this.key(InputConstants.KEY_W, true);
         this.capture("walking", "[Walking (Vanilla)]", TextColor.GRAY);
@@ -267,6 +329,23 @@ public final class MovementScenario {
         saved.join();
     }
 
+    private static boolean atStart(final Minecraft client) {
+        final var player = client.player;
+        final var level = client.level;
+        return player.getX() == 0.5
+                && player.getY() == 4
+                && player.getZ() == 0.5
+                && player.getYRot() == 0
+                && player.getXRot() == 12
+                && level.getOverworldClockTime() == 6000
+                && !level.isRaining()
+                && level.getBiome(BlockPos.ZERO).is(Biomes.PLAINS)
+                && level.getBlockState(BlockPos.ZERO).is(Blocks.BEDROCK)
+                && level.getBlockState(new BlockPos(0, 1, 0)).is(Blocks.DIRT)
+                && level.getBlockState(new BlockPos(0, 2, 0)).is(Blocks.DIRT)
+                && level.getBlockState(new BlockPos(0, 3, 0)).is(Blocks.GRASS_BLOCK);
+    }
+
     private void captureElements() {
         this.bounds.add("event\tleft\ttop\twidth\theight");
         final List<CoreSettings> hidden = new ArrayList<>();
@@ -283,17 +362,19 @@ public final class MovementScenario {
         try {
             final ModConfig config = ConfigUtils.getConfig();
             this.serverThread.run(server -> commands(server, START));
-            this.await("start", client -> client.player.getZ() == 0.5);
+            this.await("start", MovementScenario::atStart);
             this.element("position", config.positionHudConfig.coreSettings);
             this.element("performance", config.performanceHudConfig.coreSettings);
             this.element("network", config.networkHudConfig.coreSettings);
             this.element("dateTime", config.dateTimeHudConfig.coreSettings);
+            this.element("entity", config.entityHudConfig.coreSettings);
             this.key(InputConstants.KEY_W, true);
             this.await("walking", client -> client.player.getZ() - client.player.zo > 0.2);
             this.element("motion", config.motionHudConfig.coreSettings);
-            this.element("entity", config.entityHudConfig.coreSettings);
             this.element("keystrokes", config.keystrokesHudConfig.coreSettings);
             this.key(InputConstants.KEY_W, false);
+            this.await(
+                    "stopped", client -> Math.abs(client.player.getZ() - client.player.zo) < 0.001);
             this.captureEquipment(config);
             this.captureTarget(config);
             this.captureWaypoint(config);
@@ -309,6 +390,7 @@ public final class MovementScenario {
                         commands(
                                 server,
                                 START,
+                                "setblock 0 5 3 stone",
                                 "item replace entity @a inventory.1 with apple 3",
                                 "item replace entity @a inventory.2 with apple 5",
                                 "item replace entity @a armor.feet with iron_boots[damage=60]",
@@ -322,19 +404,40 @@ public final class MovementScenario {
                     final var player = client.player;
                     final var boots = player.getItemBySlot(EquipmentSlot.FEET);
                     final var speed = player.getEffect(MobEffects.SPEED);
-                    return player.getInventory().countItem(Items.APPLE) == 8
+                    final var pick = player.getMainHandItem();
+                    final var enchantments =
+                            pick.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+                    final var silk =
+                            client.level
+                                    .registryAccess()
+                                    .lookupOrThrow(Registries.ENCHANTMENT)
+                                    .getOrThrow(Enchantments.SILK_TOUCH);
+                    return atStart(client)
+                            && player.getInventory().countItem(Items.APPLE) == 8
+                            && player.getInventory().getItem(10).getCount() == 3
+                            && player.getInventory().getItem(11).getCount() == 5
                             && boots.getItem() == Items.IRON_BOOTS
                             && boots.getDamageValue() == 60
-                            && player.getMainHandItem().isEnchanted()
+                            && pick.getItem() == Items.DIAMOND_PICKAXE
+                            && pick.getDamageValue() == 0
+                            && enchantments.size() == 1
+                            && enchantments.getLevel(silk) == 1
                             && speed != null
                             && speed.getAmplifier() == 1;
                 });
-        this.element("food", config.foodHudConfig.coreSettings);
+        this.await(
+                "stone",
+                client ->
+                        client.hitResult instanceof BlockHitResult block
+                                && block.getBlockPos().equals(new BlockPos(0, 5, 3))
+                                && client.level
+                                        .getBlockState(block.getBlockPos())
+                                        .is(Blocks.STONE));
         this.serverThread.run(
                 server ->
                         commands(
                                 server,
-                                "summon item 0.5 -60 0.5 {Item:{id:\"minecraft:snowball\",count:4}}"));
+                                "summon item 0.5 4 0.5 {Item:{id:\"minecraft:snowball\",count:4}}"));
         this.await(
                 "snowball pickup",
                 client -> {
@@ -344,31 +447,24 @@ public final class MovementScenario {
                             && log.row(0).item() == Items.SNOWBALL
                             && log.row(0).delta() == 4;
                 });
+        this.element("itemLog", config.itemLogHudConfig.coreSettings);
+        this.element("food", config.foodHudConfig.coreSettings);
         this.element("projectile", config.projectileHudConfig.coreSettings);
         this.element("armourInfo", config.armourInfoHudConfig.coreSettings);
         this.element("enchantInfo", config.enchantInfoHudConfig.coreSettings);
         this.element("statusEffect", config.statusEffectHudConfig.coreSettings);
-        this.element("itemLog", config.itemLogHudConfig.coreSettings);
     }
 
     private void captureTarget(final ModConfig config) {
-        this.serverThread.run(server -> commands(server, "setblock 0 -59 3 stone"));
-        this.await(
-                "stone",
-                client ->
-                        client.hitResult instanceof BlockHitResult block
-                                && client.level
-                                        .getBlockState(block.getBlockPos())
-                                        .is(Blocks.STONE));
         this.element("reach", config.reachHudConfig.coreSettings);
-        this.serverThread.run(server -> commands(server, "setblock 0 -59 3 air"));
+        this.serverThread.run(server -> commands(server, "setblock 0 5 3 air"));
         this.thread.run(client -> client.options.showSubtitles().set(true));
         this.waitTicks.accept(SETTLE_TICKS);
         this.serverThread.run(
                 server ->
                         commands(
                                 server,
-                                "playsound minecraft:entity.cow.ambient neutral @a -3 -60 6"));
+                                "playsound minecraft:entity.cow.ambient neutral @a -3 4 6"));
         this.element("subtitles", config.subtitlesHudConfig.coreSettings);
         this.thread.run(client -> client.options.showSubtitles().set(false));
     }
@@ -385,7 +481,7 @@ public final class MovementScenario {
                             .add(
                                     new Waypoint(
                                             "Base",
-                                            new BlockPos(3, -60, 14),
+                                            new BlockPos(3, 4, 14),
                                             client.level.dimension().identifier().toString(),
                                             0xFF55FF));
                 });
@@ -409,8 +505,7 @@ public final class MovementScenario {
 
     private void captureFishing(final ModConfig config) {
         this.serverThread.run(
-                server ->
-                        commands(server, "fill -8 -63 1 8 -61 24 water", "tp @a 0.5 -60 0.5 0 25"));
+                server -> commands(server, "fill -8 1 1 8 3 24 water", "tp @a 0.5 4 0.5 0 25"));
         this.tap(InputConstants.KEY_2);
         this.await(
                 "fishing rod",
@@ -418,7 +513,7 @@ public final class MovementScenario {
                         client.player.getXRot() == 25
                                 && client.player.getMainHandItem().getItem() == Items.FISHING_ROD
                                 && client.level
-                                        .getFluidState(new BlockPos(0, -61, 6))
+                                        .getFluidState(new BlockPos(0, 3, 6))
                                         .is(FluidTags.WATER));
         this.thread.run(client -> KeyMapping.click(client.options.keyUse.getDefaultKey()));
         this.waitTicks.accept(SETTLE_TICKS);

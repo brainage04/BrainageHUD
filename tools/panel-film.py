@@ -81,7 +81,9 @@ def samples(folder, regions):
         for i in sorted(selected):
             name,delta = selected[i]
             image = Image.frombytes('RGB', SIZE, proc.stdout.read(SIZE[0]*SIZE[1]*3))
-            result[name,delta] = image.crop(regions[name])
+            # Keep hotbar, off-hand and attack indicator visible when comparing
+            # armour placement. The stills and metrics retain the shared crop.
+            result[name,delta] = image if name == 'armourInfo' else image.crop(regions[name])
     if proc.returncode: raise RuntimeError(f'{movie}: decode failed')
     for name in SCENES:
         with Image.open(folder / (name+'.png')) as image:
@@ -115,7 +117,9 @@ def main(root):
                     image = frames[key][name,delta]
                     if j:
                         diff = ImageChops.difference(frames['26.3'][name,delta],image)
-                        mean = sum((i % 256)*count for i,count in enumerate(diff.histogram())) / (3*image.width*image.height)
+                        if name == 'armourInfo' and delta:
+                            diff = diff.crop(regions[name])
+                        mean = sum((i % 256)*count for i,count in enumerate(diff.histogram())) / (3*diff.width*diff.height)
                         shift = [a-b for a,b in zip(boxes[key][name],boxes['26.3'][name])]
                         out.writerow([name,key,delta,*shift,round(mean,3)])
                         if not delta:

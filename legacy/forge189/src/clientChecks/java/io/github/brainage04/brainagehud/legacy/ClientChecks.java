@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ScreenShotHelper;
@@ -93,7 +94,12 @@ public final class ClientChecks {
                 case PARENT:
                     if (mc.currentScreen != parent) return;
                     pass("Mods settings return to the Mods list; Forge restored F7");
-                    if (!capture) regressions = new ClientRegressions(this, hud);
+                    if (capture) {
+                        ElementChecks.prepareCapture(mc);
+                        mc.gameSettings.clouds = 0;
+                    } else {
+                        regressions = new ClientRegressions(this, hud);
+                    }
                     launch("client-checks", Stage.JOIN);
                     break;
                 case JOIN:
@@ -238,6 +244,7 @@ public final class ClientChecks {
         if (!prepared) {
             prepared = true;
             ticks = 20;
+            if (capture) player.sendChatMessage("/difficulty peaceful");
             player.sendChatMessage("/gamerule doMobSpawning false");
             player.sendChatMessage("/gamerule doDaylightCycle false");
             player.sendChatMessage("/time set 6000");
@@ -251,6 +258,11 @@ public final class ClientChecks {
                 "Expected 1920x1080 GUI scale 3");
         require(player.posX == 0.5 && player.posY == 4 && player.posZ == 0.5 && "Plains".equals(hud.frame.biome),
                 "Incorrect flat-world spawn: " + player.getPosition() + " / " + hud.frame.biome);
+        require(mc.theWorld.getBlockState(new BlockPos(0, 0, 0)).getBlock() == Blocks.bedrock
+                && mc.theWorld.getBlockState(new BlockPos(0, 1, 0)).getBlock() == Blocks.dirt
+                && mc.theWorld.getBlockState(new BlockPos(0, 2, 0)).getBlock() == Blocks.dirt
+                && mc.theWorld.getBlockState(new BlockPos(0, 3, 0)).getBlock() == Blocks.grass,
+                "Expected classic superflat layers");
         require(Display.isActive(), "Minecraft did not receive X focus");
         mc.setIngameFocus();
         mc.ingameGUI.getChatGUI().clearChatMessages();

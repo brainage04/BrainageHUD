@@ -8,9 +8,20 @@ import org.lwjgl.opengl.GL11;
 public final class LegacyGlyphs {
     private static final DoubleBuffer PLANE = BufferUtils.createDoubleBuffer(4);
 
-    private LegacyGlyphs() {}
+    // Only the finite movement labels and timezone contain parentheses.
+    private final java.util.Map<String, String[]> labels = new java.util.HashMap<>();
 
-    public static void draw(HudCanvas canvas, String run, int x, int y, int advance, int colour, boolean shadow) {
+    public void text(HudCanvas canvas, String label, int x, int y, int argb, boolean shadow) {
+        for (String run : labels.computeIfAbsent(label, key -> key.split("(?=[()])|(?<=[()])"))) {
+            int nativeWidth = canvas.width(run);
+            int advance = run.length() == 1 ? HudLayout.stockAdvance(run.charAt(0), nativeWidth) : nativeWidth;
+            if (advance == nativeWidth) canvas.text(run, x, y, argb, shadow);
+            else draw(canvas, run, x, y, advance, argb, shadow);
+            x += advance;
+        }
+    }
+
+    private static void draw(HudCanvas canvas, String run, int x, int y, int advance, int colour, boolean shadow) {
         GL11.glPushAttrib(GL11.GL_TRANSFORM_BIT);
         try {
             if (shadow) {

@@ -1,5 +1,6 @@
 package io.github.brainage04.brainagehud.legacy;
 
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundCategory;
@@ -57,10 +58,19 @@ public final class ElementChecks {
         enter(Scene.IDLE);
     }
 
+    /** These clients run one comparison in a disposable game directory. */
+    public static void prepareCapture(Minecraft mc) {
+        mc.gameSettings.fovSetting = 70;
+        mc.gameSettings.gammaSetting = 0.5F;
+        mc.gameSettings.renderDistanceChunks = 6;
+        mc.gameSettings.viewBobbing = false;
+        mc.gameSettings.thirdPersonView = 0;
+        CaptureInputs.current = new CaptureInputs();
+    }
+
     private void configure(boolean enabled) {
         panel("entity").core.addProperty("enabled", enabled);
         panel("motion").core.addProperty("enabled", enabled);
-        panel("food").options.addProperty("showSlotCounts", enabled);
         hud.panels.dirty = true;
     }
 
@@ -112,7 +122,9 @@ public final class ElementChecks {
                 break;
             case POND:
                 for (int x = -8; x <= 8; x++) {
-                    for (int z = 1; z <= 24; z++) blocks.set(world, x, 3, z, Blocks.water);
+                    for (int z = 1; z <= 24; z++) {
+                        for (int y = 1; y <= 3; y++) blocks.set(world, x, y, z, Blocks.water);
+                    }
                 }
                 player.playerNetServerHandler.setPlayerLocation(0.5, 4, 0.5, 0, 25);
                 break;
@@ -143,7 +155,8 @@ public final class ElementChecks {
         boolean forward = f.forward && f.moving && Keyboard.isKeyDown(Keyboard.KEY_W);
         switch (scene) {
             case IDLE:
-                return f.x == 0.5 && f.z == 0.5 && f.yaw == 0 && f.pitch == 12 && f.fps > 0
+                return f.x == 0.5 && f.y == 4 && f.z == 0.5 && f.yaw == 0 && f.pitch == 12
+                        && !mc.theWorld.isRaining() && mc.theWorld.getWorldTime() == 6000 && f.fps > 0
                         && hud.history.tps > 0 && hud.history.ping >= 0 && !f.entities.isEmpty();
             case WALK: return forward && f.dz > 0.2;
             case STOP: return !f.forward && !f.moving && !Keyboard.isKeyDown(Keyboard.KEY_W) && Math.abs(f.dz) < 0.001;
@@ -151,17 +164,22 @@ public final class ElementChecks {
                 HudFrame.Count apples = f.inventory.get("Apple"), snowballs = f.inventory.get("Snowball");
                 boolean loaded = apples != null && apples.total == 8 && apples.slots.equals(Arrays.asList(3, 5))
                         && f.equipment.size() == 2 && f.equipment.get(0).damage == 60
-                        && f.enchants.containsKey("minecraft:silk_touch")
-                        && panel("statusEffect").visible() && panel("statusEffect").last().value.contains("Speed 2")
+                        && "Iron Boots".equals(f.equipment.get(0).name)
+                        && "Diamond Pickaxe".equals(f.heldName) && f.equipment.get(1).damage == 0
+                        && f.enchants.size() == 1 && Integer.valueOf(1).equals(f.enchants.get("minecraft:silk_touch"))
+                        && panel("statusEffect").visible() && "Speed II".equals(panel("statusEffect").last().value)
+                        && "1:57".equals(panel("statusEffect").last().duration)
                         && "Stone".equals(f.target) && f.targetX == 0 && f.targetY == 5 && f.targetZ == 3;
                 if (scene == Scene.EQUIP) return loaded;
                 History.Change newest = hud.history.changes.peekFirst();
                 return loaded && snowballs != null && snowballs.total == 4
                         && (index != 0 || newest != null && newest.name.equals("Snowball") && newest.delta == 4);
-            case COW: return hud.history.sounds.containsKey("mob.cow.say");
+            case COW: return hud.history.sounds.containsKey("Cow moos");
             case BASE: return f.target == null && hud.waypoints.find("Base").visible;
             case POND: return "Fishing Rod".equals(f.heldName) && f.pitch == 25 && f.target == null;
-            case CAST: return mc.thePlayer.fishEntity != null && f.fishing.size() == 1 && f.fishing.get(0).startsWith("Chances:");
+            case CAST:
+                return mc.thePlayer.fishEntity != null && f.fishing.equals(Arrays.asList(
+                        "Open water: yes", "Treasure: possible", "Chances: Fish 85%, Treasure 5%, Junk 10%"));
             default: throw new AssertionError(scene);
         }
     }
@@ -176,7 +194,7 @@ public final class ElementChecks {
         }
         // Render END precedes the buffer swap. Start the clock after one eligible frame has been presented.
         if (++frames == 2) since = System.nanoTime();
-        if (frames < 5 || System.nanoTime() - since < 350_000_000L) return;
+        if (frames < 5 || System.nanoTime() - since < 400_000_000L) return;
         if (name != null) {
             capture.save(name);
             bounds.append(name).append('\t');

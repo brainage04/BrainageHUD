@@ -4,12 +4,14 @@ import static org.junit.Assert.*;
 
 import com.google.gson.JsonObject;
 import io.github.brainage04.brainagehud.shared.EnumMovementState;
+import java.awt.Point;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Rule;
@@ -144,9 +146,9 @@ public final class LegacyHudTest {
         assertEquals(87, HudLayout.textWidth(80, 2));
         assertEquals(15, HudLayout.textHeight(1, 2));
         assertEquals(37, HudLayout.textHeight(3, 2));
-        assertEquals(4, HudLayout.movementAdvance('(', 5));
-        assertEquals(6, HudLayout.movementAdvance(')', 6));
-        assertEquals(5, HudLayout.movementAdvance('[', 5));
+        assertEquals(4, HudLayout.stockAdvance('(', 5));
+        assertEquals(6, HudLayout.stockAdvance(')', 6));
+        assertEquals(5, HudLayout.stockAdvance('[', 5));
         assertEquals(-1, HudLayout.align(1, 10, 11));
         assertEquals(102, HudLayout.backdropAlpha(40));
         assertEquals("[15]", HudLayout.chunk(-0.01));
@@ -230,6 +232,144 @@ public final class LegacyHudTest {
         hud.frame.slot("Arrow", 3, false, "Arrows", null);
         hud.tick();
         assertTrue(hud.history.changes.isEmpty());
+    }
+
+    @Test public void fishingDescribesThePoolWithoutApplyingModernTreasureRestrictions() {
+        assertTrue(Fishing.openWater(-20, 6, 42, (x, y, z) -> y <= 6 ? Fishing.Layer.SOURCE : Fishing.Layer.CLEAR));
+        assertFalse(Fishing.openWater(-20, 6, 42, (x, y, z) ->
+                x == -22 && y == 5 && z == 44 ? Fishing.Layer.BLOCKED : Fishing.Layer.SOURCE));
+        assertFalse(Fishing.openWater(-20, 6, 42, (x, y, z) ->
+                y == 7 ? Fishing.Layer.CLEAR : Fishing.Layer.SOURCE));
+        HudFrame frame = new HudFrame();
+        Fishing.catchInfo(frame, false, 1, 0);
+        assertEquals(Arrays.asList("Open water: no", "Treasure: possible", "Chances: Fish 87%, Treasure 6%, Junk 7%"),
+                frame.fishing);
+        frame.clearLists();
+        Fishing.catchInfo(frame, true, 3, 3);
+        assertEquals(Arrays.asList("Open water: yes", "Treasure: possible", "Chances: Fish 95%, Treasure 5%, Junk 0%"),
+                frame.fishing);
+        frame.clearLists();
+        Fishing.catchInfo(frame, true, 0, 5);
+        assertEquals("Treasure: impossible", frame.fishing.get(1));
+    }
+
+    @Test public void subtitlesUseTheListenersViewRatherThanABlockDistanceThreshold() {
+        HudFrame f = new HudFrame();
+        f.eyeY = 5.62;
+        History history = new History();
+        history.sound("mob.cow.say", -3, 4, 6, 1, false);
+        History.Sound cow = history.sounds.get("Cow moos");
+        assertEquals(0, cow.side(f));
+        f.yaw = 90;
+        assertEquals(-1, cow.side(f));
+        f.yaw = -90;
+        assertEquals(1, cow.side(f));
+        f.yaw = 0;
+        f.pitch = -90;
+        assertEquals(1, cow.side(f));
+        assertEquals(-1, new History.Sound(0.1, f.eyeY, 0, 1, false).side(f));
+        assertEquals(0, new History.Sound(0, f.eyeY, -1, 1, false).side(f));
+        assertFalse(new History.Sound(20, f.eyeY, 0, 1, false).inRange(f));
+        assertTrue(new History.Sound(20, f.eyeY, 0, 2, false).inRange(f));
+        history.sound("step.grass", 0, 0, 0, 1, false);
+        history.sound("mob.skeleton.step", 1, 0, 0, 1, false);
+        history.sound("music.game", 0, 0, 0, 1, false);
+        assertArrayEquals(new String[] {"Cow moos", "Footsteps"}, history.sounds.keySet().toArray());
+        assertEquals("Enderman teleports", LegacySubtitles.caption("mob.endermen.portal"));
+        assertEquals("Skeleton Horse hurts", LegacySubtitles.caption("mob.horse.skeleton.hit"));
+        assertEquals("Chest opens", LegacySubtitles.caption("random.chestopen"));
+        assertEquals("Thunder roars", LegacySubtitles.caption("ambient.weather.thunder"));
+    }
+
+    @Test public void pingUnitsKeepTheColourAtEveryBoundary() {
+        LegacyHud hud = panels("network");
+        int[] ping = {0, 49, 50, 99, 100, 199, 200, 299, 300};
+        for (int i = 0; i < ping.length; i++) {
+            hud.history.ping = ping[i];
+            Drawing drawing = draw(hud);
+            assertTrue(drawing.points.containsKey("§" + "22aaeecc4".charAt(i) + ping[i] + "ms"));
+        }
+        hud.settings.panel("network").addProperty("colourValues", false);
+        assertTrue(draw(hud).points.containsKey("300ms"));
+    }
+
+    @Test public void effectTextSpansTheIconAndRespectsDurationAndIconSwitches() {
+        LegacyHud hud = panels("statusEffect");
+        hud.frame.effect("Speed", 1, 117 * 20 + 19, 0);
+        Drawing drawing = draw(hud);
+        Point name = drawing.points.get("Speed II");
+        assertEquals(new Point(name.x - 22, name.y - 1), drawing.points.get("effect0"));
+        assertEquals(new Point(name.x, name.y + 9), drawing.points.get("1:57"));
+        assertEquals(Integer.valueOf(0xffffffff), drawing.colours.get("Speed II"));
+        hud.settings.panel("statusEffect").addProperty("showIcons", false);
+        drawing = draw(hud);
+        assertTrue(drawing.points.containsKey("Speed II: "));
+        assertFalse(drawing.points.containsKey("effect0"));
+        hud.settings.panel("statusEffect").addProperty("showDurations", false);
+        assertFalse(draw(hud).points.containsKey("1:57"));
+        assertEquals("1:00:03", HudLayout.duration(3603 * 20));
+    }
+
+    @Test public void compactEnchantmentsStayGreyAcrossWrapsAndLogIconsFollowTheirRows() {
+        LegacyHud hud = panels("itemLog", "enchantInfo", "food");
+        hud.tick();
+        hud.frame.clearLists();
+        hud.frame.heldName = "Diamond Pickaxe";
+        hud.frame.enchant("minecraft:silk_touch", "Silk Touch", 1, 1);
+        hud.frame.availableEnchant("minecraft:efficiency", "Efficiency", 5);
+        hud.frame.availableEnchant("minecraft:unbreaking", "Unbreaking", 3);
+        hud.frame.slot("Apple", 3, true, null, "apple");
+        hud.frame.slot("Apple", 5, true, null, "apple");
+        hud.frame.slot("Diamond Pickaxe", 1, false, null, "pick");
+        hud.tick();
+        Drawing drawing = draw(hud);
+        assertTrue(drawing.points.containsKey("§7Silk Touch"));
+        assertTrue(drawing.points.containsKey("§7Unbreaking"));
+        assertTrue(drawing.points.containsKey("8"));
+        assertEquals(drawing.points.get("§a+8x §rApple").x - 20, drawing.points.get("apple").x);
+        assertEquals(drawing.points.get("§a+1x §rDiamond Pickaxe").x - 20, drawing.points.get("pick").x);
+        assertTrue(drawing.points.get("apple").x > drawing.points.get("pick").x);
+        hud.settings.panel("food").addProperty("showSlotCounts", true);
+        assertTrue(draw(hud).points.containsKey("8 [3, 5]"));
+    }
+
+    private LegacyHud panels(String... ids) {
+        LegacyHud hud = new LegacyHud(temp.getRoot());
+        hud.frame.world = "singleplayer/test";
+        for (Panel p : hud.panels.all) p.core.addProperty("enabled", Arrays.asList(ids).contains(p.id));
+        return hud;
+    }
+
+    private static Drawing draw(LegacyHud hud) {
+        Drawing drawing = new Drawing();
+        hud.panels.dirty = true;
+        hud.panels.draw(drawing, 640, 360, false);
+        return drawing;
+    }
+
+    /** Record the GUI coordinates of the actual panel draw calls in a fixed-width font. */
+    private static final class Drawing implements HudCanvas {
+        final Map<String, Point> points = new LinkedHashMap<>();
+        final Map<String, Integer> colours = new LinkedHashMap<>();
+        private Point origin;
+
+        public int width(String text) { return text.replaceAll("§.", "").length() * 6; }
+        public int plainWidth(String text) { return width(text); }
+        public void push(int x, int y, float scale) {
+            assertNull(origin);
+            assertEquals(1, scale, 0);
+            origin = new Point(x, y);
+        }
+        public void pop() { origin = null; }
+        public void text(String text, int x, int y, int argb, boolean shadow) {
+            points.put(text, new Point(origin.x + x, origin.y + y));
+            colours.put(text, argb);
+        }
+        public void plainText(String label, int x, int y, int argb, boolean shadow) { text(label, x, y, argb, shadow); }
+        public void item(Object stack, int x, int y) { points.put(stack.toString(), new Point(origin.x + x, origin.y + y)); }
+        public void effectIcon(int index, int x, int y) { item("effect" + index, x, y); }
+        public void fill(int x, int y, int w, int h, int argb) { assertTrue(w > 0 && h > 0); }
+        public void button(String label, int x, int y, int width, boolean enabled, int mouseX, int mouseY) { fail(label); }
     }
 
     @Test public void invalidFullbrightLeavesPreviousLightChoiceIntact() {

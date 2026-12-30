@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.legacy;
 
 import static io.github.brainage04.brainagehud.legacy.HudLayout.decimal;
 
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.brainagehud.shared.EnumMovementState;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -67,7 +68,8 @@ final class Panels {
         for (Panel p : all) {
             if (!p.visible()) continue;
             if (p.background != 0) canvas.fill(p.left, p.top, p.width, p.height, p.background);
-            canvas.push(p.left, p.top, p.scale);
+            int inset = p.id.equals("itemLog") ? HudLayout.inset(p.padding) : 0;
+            canvas.push(p.left + inset, p.top + inset, p.scale);
             if (f.world != null && p.id.equals("keystrokes") && keys.rows > 0) keys.draw(canvas, p, f, history);
             else p.drawRows(canvas);
             canvas.pop();
@@ -111,7 +113,8 @@ final class Panels {
             if (root.axisY == 2 && other.axisY == 0) limit = Math.max(limit, other.top + other.height);
             if (root.axisY == 0 && other.axisY == 2) limit = Math.min(limit, other.top);
             if (root.axisY == 2 && other.id.equals("armourInfo")) {
-                offset = Math.min(offset, other.top - root.top - root.height);
+                int gap = root.id.equals("subtitles") ? hud.settings.margin() : 0;
+                offset = Math.min(offset, other.top - root.top - root.height - gap);
             }
         }
         int top = height, bottom = 0;
@@ -152,7 +155,7 @@ final class Panels {
             case "network": network(p); break;
             case "toggleSprint": movement(p); break;
             case "dateTime":
-                ZonedDateTime now = ZonedDateTime.now();
+                ZonedDateTime now = CaptureInputs.current == null ? ZonedDateTime.now() : CaptureInputs.current.now;
                 if (p.on("showDate")) p.text(HudLayout.date(now));
                 if (p.on("showTime")) p.text(HudLayout.time(now, p.on("twelveHourFormat")));
                 if (p.on("showTimezone")) p.text(HudLayout.timezone(now));
@@ -184,17 +187,10 @@ final class Panels {
                 p.measureGear(canvas, width);
                 break;
             case "enchantInfo": enchants(canvas, p); break;
-            case "statusEffect":
-                if (p.on("showIcons")) { p.iconSize = 18; p.iconGap = p.padding; }
-                for (HudFrame.Effect effect : f.effects) {
-                    p.text(effect.name + (p.on("showDurations") ? " " + effect.duration : ""));
-                    if (p.iconSize > 0) p.last().effect = effect.textureIndex;
-                    p.last().colour = 0xff000000 | effect.rgb;
-                }
-                break;
+            case "statusEffect": effects(p); break;
             case "itemLog":
                 p.iconSize = 16;
-                p.iconGap = p.padding;
+                p.iconGap = 4;
                 for (History.Change change : history.changes) {
                     p.text((change.delta > 0 ? "§a+" : "§c") + change.delta + "x §r" + change.name);
                     p.last().icon = change.stack;
@@ -202,15 +198,37 @@ final class Panels {
                 }
                 break;
             case "subtitles":
+                long nowNanos = System.nanoTime();
                 for (Map.Entry<String, History.Sound> e : history.sounds.entrySet()) {
                     History.Sound sound = e.getValue();
-                    double yaw = Math.toRadians(f.yaw);
-                    double side = (f.x - sound.x) * Math.cos(yaw) + (f.z - sound.z) * Math.sin(yaw);
-                    String name = e.getKey().replace('.', ' ').replace('_', ' ');
-                    p.wrap(canvas, (side < -0.5 ? "< " : "") + name + (side > 0.5 ? " >" : ""));
+                    if (!sound.inRange(f)) continue;
+                    p.text(e.getKey());
+                    p.last().arrow = sound.side(f);
+                    p.last().colour = sound.fade(p.colour, nowNanos);
                 }
                 break;
             default: throw new IllegalStateException(p.id);
+        }
+    }
+
+    private void effects(Panel p) {
+        boolean icons = p.on("showIcons"), timers = p.on("showDurations");
+        if (icons) {
+            p.iconSize = 18;
+            p.iconGap = 4;
+        }
+        CaptureInputs capture = CaptureInputs.current;
+        for (HudFrame.Effect effect : f.effects) {
+            String time = timers ? HudLayout.duration(capture == null ? effect.ticks : capture.effectTicks) : null;
+            if (icons) {
+                p.text(effect.name);
+                p.last().effect = effect.textureIndex;
+                p.last().duration = time;
+            } else if (timers) {
+                p.pair("effects", effect.name + ": ", time, "9:59:59", 1);
+            } else {
+                p.text(effect.name);
+            }
         }
     }
 
@@ -282,39 +300,52 @@ final class Panels {
     }
 
     private void performance(Panel p) {
-        if (p.on("showFps")) p.pair("fps", "FPS: ", p.filled(Integer.toString(f.fps), "9999"), "9999");
+        CaptureInputs capture = CaptureInputs.current;
+        if (p.on("showFps")) {
+            int fps = capture == null ? f.fps : capture.fps;
+            p.pair("fps", "FPS: ", p.filled(Integer.toString(fps), "9999"), "9999");
+        }
         if (p.on("showRamUsage")) {
             Runtime vm = Runtime.getRuntime();
-            long max = vm.maxMemory(), used = vm.totalMemory() - vm.freeMemory();
+            long max = capture == null ? vm.maxMemory() : capture.maxBytes;
+            long used = capture == null ? vm.totalMemory() - vm.freeMemory() : capture.usedBytes;
             String end = "/" + (max >> 20) + "MB)";
             p.pair("ram", "RAM: ", (used * 100 / max) + "% (" + (used >> 20) + end, "100% (" + (max >> 20) + end);
         }
         if (p.on("showGpuUsage")) {
-            String value = f.gpuUsage < 0 ? "-" : Math.round(f.gpuUsage) + "%";
+            double usage = capture == null ? f.gpuUsage : capture.gpuPercent;
+            String value = usage < 0 ? "-" : Math.round(usage) + "%";
             p.pair("gpu", "GPU: ", value, "100%");
         }
         if (p.on("showGpuFrameTime")) {
-            String value = f.gpuFrameTime < 0 ? "-" : decimal(f.gpuFrameTime, 1) + " ms";
+            double millis = capture == null ? f.gpuFrameTime : capture.gpuMillis;
+            String value = millis < 0 ? "-" : decimal(millis, 1) + " ms";
             p.pair("gpuTime", "GPU Time: ", value, decimal(999, 1) + " ms");
         }
         if (p.on("showCpuUsage")) {
-            java.lang.management.OperatingSystemMXBean bean = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
-            double load = bean instanceof com.sun.management.OperatingSystemMXBean
-                    ? ((com.sun.management.OperatingSystemMXBean) bean).getProcessCpuLoad() : -1;
-            p.pair("cpu", "CPU: ", load < 0 ? "-" : Math.round(load * 100) + "%", "100%");
+            long percent = capture == null ? cpuPercent() : capture.cpuPercent;
+            p.pair("cpu", "CPU: ", percent < 0 ? "-" : percent + "%", "100%");
         }
     }
 
+    private static long cpuPercent() {
+        java.lang.management.OperatingSystemMXBean bean = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        if (!(bean instanceof com.sun.management.OperatingSystemMXBean)) return -1;
+        double load = ((com.sun.management.OperatingSystemMXBean) bean).getProcessCpuLoad();
+        return load < 0 ? -1 : Math.round(load * 100);
+    }
+
     private void network(Panel p) {
+        CaptureInputs capture = CaptureInputs.current;
         boolean colours = p.on("colourValues");
         if (p.on("showPing")) {
-            int ping = history.ping;
+            int ping = capture == null ? history.ping : capture.ping;
             String code = ping < 50 ? "§2" : ping < 100 ? "§a" : ping < 200 ? "§e" : ping < 300 ? "§c" : "§4";
-            String value = ping < 0 ? "-" : (colours ? code : "") + p.filled(Integer.toString(ping), "9999") + "§rms";
+            String value = ping < 0 ? "-" : (colours ? code : "") + p.filled(Integer.toString(ping), "9999") + "ms";
             p.pair("ping", "Ping: ", value, "9999ms");
         }
         if (p.on("showTps")) {
-            double tps = history.tps;
+            double tps = capture == null ? history.tps : capture.tps;
             int places = p.value("tpsDecimalPlaces");
             String code = tps > 19 ? "§2" : tps > 18 ? "§a" : tps > 15 ? "§6" : tps > 10 ? "§c" : "§4";
             String widest = decimal(20, places);
@@ -416,29 +447,30 @@ final class Panels {
 
     private void enchants(HudCanvas c, Panel p) {
         if (f.available.isEmpty()) return;
-        if (p.on("showItemName") && f.heldName != null) p.wrap(c, f.heldName);
+        if (p.on("showItemName") && f.heldName != null) p.wrap(c, f.heldName, "§l");
         boolean compact = p.on("compactMode");
         for (int group = 0; group < 2; group++) {
             boolean missing = group == 1;
             if (!p.on(missing ? "showMissingEnchantments" : "showEnchantments")) continue;
-            StringJoiner list = new StringJoiner(", ");
+            StringJoiner list = new StringJoiner("§r, §7");
             boolean header = missing && p.on("showMissingHeader");
             for (Map.Entry<String, Integer> e : f.available.entrySet()) {
                 String id = e.getKey();
                 Integer level = f.enchants.get(id);
                 if ((level == null) != missing || missing && hud.blacklisted(id)) continue;
                 String name = f.enchantNames.get(id);
-                if (!missing && e.getValue() > 1) name += " " + level;
-                if (!compact && p.on("showMaxLevels")) name += missing ? " " + e.getValue() : "/" + e.getValue();
-                if (!missing && level >= e.getValue() && hud.highlightMaxLevelEnchants()) name = "§6" + name + "§r";
+                int max = e.getValue();
+                if (!missing && (max > 1 || level != 1)) name += " " + HudLayout.level(level);
+                if (!compact && missing && max > 1) name += " " + HudLayout.level(max);
+                if (!compact && !missing && p.on("showMaxLevels") && level < max) name += " (max " + max + ")";
                 if (compact) list.add(name);
                 else {
                     if (header) p.text("§lMissing:");
                     header = false;
-                    p.wrap(c, name);
+                    p.wrap(c, name, "§7");
                 }
             }
-            if (compact && list.length() > 0) p.wrap(c, (header ? "§lMissing:§r " : "") + list);
+            if (compact && list.length() > 0) p.wrap(c, (header ? "§lMissing: §r" : "") + "§7" + list, "§7");
         }
     }
 }
