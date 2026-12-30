@@ -370,7 +370,10 @@ final class Editor {
             c.fill(w - 10, top() + (track - thumb) * first / (entries.size() - capacity()), 6, thumb, 0xffaaaaaa);
         }
         if (page == Page.WAYPOINTS) {
-            if (entries.size() == 1) center(c, "No waypoints of your own yet. Press Add to create one.", h / 2 - 8, MUTED);
+            if (entries.size() == 1) {
+                String hint = "No waypoints of your own yet. Press Add, or the Create Waypoint key in game.";
+                center(c, c.width(hint) <= w - 16 ? hint : "No waypoints of your own yet. Press Add to create one.", h / 2 - 20, MUTED);
+            }
             int size = listButton(), x = w / 2 - 2 * size - 6;
             boolean shown = waypoint <= 0 ? hud.settings.on("showWorldCentre") : hud.waypoints.current().get(waypoint - 1).visible;
             c.button("Add", x, footer(), size, true, mx, my);

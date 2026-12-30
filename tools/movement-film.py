@@ -43,7 +43,34 @@ def capture(folder):
         '-fps_mode', 'passthrough', '-threads', '2', '-start_number', '0', folder / 'sample-%d.png'], check=True)
     for number, (_, filename) in enumerate(samples):
         (folder / f'sample-{number}.png').replace(filename)
-    return movie, [m - pts[0] for m in [moments[0] - 350, *moments]]
+    return movie, displayed_phases(movie, pts, moments)
+
+
+def displayed_phases(movie, pts, moments):
+    # Input injection, simulation and buffer swaps are asynchronous. Align the film
+    # on the first presented frame of each state, never shift the independent samples.
+    first = bisect.bisect_left(pts, moments[0] - 350)
+    stop = bisect.bisect_left(pts, moments[-1])
+    width, height = 450, 78
+    data = subprocess.check_output(FFMPEG + ['-copyts', '-threads', '2', '-i', movie, '-vf',
+        f'trim=start_pts={pts[first]}:end_pts={pts[stop]},crop={width}:{height}:0:1002,format=gray,'
+        "lut=y='if(gte(val,140),255,0)'", '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
+    size = width * height
+    if len(data) != size * (stop - first):
+        raise ValueError(f'{movie}: frame count differs from packet timestamps')
+    frames = [memoryview(data)[i:i+size] for i in range(0, len(data), size)]
+    starts = []
+    labels = set()
+    for state, moment in zip(STATES, moments):
+        i = bisect.bisect_left(pts, moment) - first - 1
+        label = frames[i]
+        if label in labels or not any(label):
+            raise ValueError(f'{movie}: missing distinct {state} label')
+        labels.add(label)
+        while i > 0 and frames[i-1] == label:
+            i -= 1
+        starts.append(pts[first+i] - pts[0])
+    return [*starts, pts[stop] - pts[0]]
 
 
 def timeline(times):
@@ -51,7 +78,8 @@ def timeline(times):
     expr = '0'
     for i, (start, end) in enumerate(zip(times, times[1:])):
         expr = f'if(gte(PTS,{start}),{i}+(PTS-{start})/{end-start},{expr})'
-    return f"settb=1/1000,trim=start_pts={times[0]}:end_pts={times[-1]},setpts='({expr})/TB',fps=30"
+    return (f"settb=1/1000,trim=start_pts={times[0]}:end_pts={times[-1]},setpts='({expr})/TB',"
+            f"fps=30:round=up,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={30*len(STATES)}")
 
 
 def main():

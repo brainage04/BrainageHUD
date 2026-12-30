@@ -83,7 +83,7 @@ public final class ElementChecks {
         scene = next;
         ticks = index = frames = 0;
         switch (next) {
-            case IDLE: case EQUIP: case PICKUP: case COW: case BASE: case POND:
+            case IDLE: case EQUIP: case PICKUP: case COW: case POND:
                 request = next;
                 break;
         }
@@ -115,10 +115,8 @@ public final class ElementChecks {
                 world.spawnEntityInWorld(new EntityItem(world, 0.5, 4, 0.5, new ItemStack(Items.snowball, 4)));
                 break;
             case COW:
-                world.playSoundEffect(-3, 4, 6, "mob.cow.say", 1, 1);
-                break;
-            case BASE:
                 blocks.set(world, 0, 5, 3, Blocks.air);
+                world.playSoundEffect(-3, 4, 6, "mob.cow.say", 1, 1);
                 break;
             case POND:
                 for (int x = -8; x <= 8; x++) {
@@ -174,8 +172,8 @@ public final class ElementChecks {
                 History.Change newest = hud.history.changes.peekFirst();
                 return loaded && snowballs != null && snowballs.total == 4
                         && (index != 0 || newest != null && newest.name.equals("Snowball") && newest.delta == 4);
-            case COW: return hud.history.sounds.containsKey("Cow moos");
-            case BASE: return f.target == null && hud.waypoints.find("Base").visible;
+            case COW: return f.target == null && hud.history.sounds.containsKey("Cow moos");
+            case BASE: return f.target == null && hud.history.sounds.isEmpty() && hud.waypoints.find("Base").visible;
             case POND: return "Fishing Rod".equals(f.heldName) && f.pitch == 25 && f.target == null;
             case CAST:
                 return mc.thePlayer.fishEntity != null && f.fishing.equals(Arrays.asList(

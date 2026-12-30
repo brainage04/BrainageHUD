@@ -2,6 +2,7 @@ package io.github.brainage04.brainagehud.forge1710;
 
 import io.github.brainage04.brainagehud.legacy.LegacyHud;
 import io.github.brainage04.brainagehud.legacy.WaypointRenderer;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
@@ -62,9 +63,9 @@ final class Waypoints implements WaypointRenderer {
             double height = centre + size * 0.66;
             double dot = dx * look.xCoord + (dy + height) * look.yCoord + dz * look.zCoord;
             boolean focused = dot > FOCUS * Math.sqrt(horizontal * horizontal + (dy + height) * (dy + height));
-            String text = Math.round(distance) + "m";
-            if (alwaysShowName || focused || distance < 16) text = name + " (" + text + ")";
-            label(text, height, 0.025 * labelScale * Math.max(1, distance / 12), rgb);
+            String text = Math.round(distance) < 1000 ? Math.round(distance) + " m" : String.format(Locale.ROOT, "%.1f km", distance / 1000);
+            label(alwaysShowName || focused || distance < 16 ? name : null, text, height,
+                    0.025 * labelScale * Math.max(1, distance / 12), rgb);
         }
         GL11.glPopMatrix();
     }
@@ -130,7 +131,7 @@ final class Waypoints implements WaypointRenderer {
         GL11.glPopMatrix();
     }
 
-    private void label(String text, double height, double size, int rgb) {
+    private void label(String name, String distance, double height, double size, int rgb) {
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glTranslated(0, height, 0);
@@ -138,8 +139,17 @@ final class Waypoints implements WaypointRenderer {
         GL11.glRotatef(RenderManager.instance.playerViewX, 1, 0, 0);
         GL11.glScaled(-size, -size, size);
         FontRenderer font = mc.fontRendererObj;
-        int half = font.getStringWidth(text) / 2;
-        Gui.drawRect(-half - 2, -2, half + 2, font.FONT_HEIGHT + 1, 0x80000000);
-        font.drawStringWithShadow(text, -half, 0, 0xff000000 | rgb);
+        int nameHalf = name == null ? 0 : font.getStringWidth(name) / 2;
+        int distanceHalf = font.getStringWidth(distance) / 2;
+        int half = Math.max(nameHalf, distanceHalf);
+        int top = name == null ? -font.FONT_HEIGHT : -2 * font.FONT_HEIGHT - 1;
+        Gui.drawRect(-half - 2, top - 1, half + 2, 1, 0x60000000);
+        GL11.glEnable(GL11.GL_BLEND);
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) GL11.glEnable(GL11.GL_DEPTH_TEST);
+            int opacity = pass == 0 ? 0x6e000000 : 0xff000000;
+            if (name != null) font.drawString(name, -nameHalf, top, opacity | rgb, false);
+            font.drawString(distance, -distanceHalf, -font.FONT_HEIGHT, opacity | (name == null ? rgb : 0xe0e0e0), false);
+        }
     }
 }
