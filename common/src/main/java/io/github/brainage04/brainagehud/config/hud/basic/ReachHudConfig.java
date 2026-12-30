@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -19,7 +19,7 @@ public class ReachHudConfig implements ICoreSettingsContainer {
                     EnumElementAnchor.CENTER);
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = HudNumbers.MAX_DECIMAL_PLACES)
     public int decimalPlaces = 2;
 
     public boolean showName = true;

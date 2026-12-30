@@ -1,0 +1,77 @@
+name: Forge and HUD parity
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hud-parity-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ALSOFT_DRIVERS: 'null'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      SDL_VIDEO_FORCE_EGL: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: BrainageHUD
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            25
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install client display and capture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xauth xvfb xdotool x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libxxf86vm1 libxcursor1 libxrandr2 libflite1 mesa-vulkan-drivers ffmpeg
+      - name: Forge 1.7.10 production client
+        working-directory: BrainageHUD/legacy/forge1710
+        run: ./gradlew --no-daemon build runClientChecks
+      - name: Forge 1.8.9 ToggleSprint migration and client regressions
+        working-directory: BrainageHUD/legacy/forge189
+        run: xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew --no-daemon build runClientChecks
+      - uses: actions/upload-artifact@v7
+        with:
+          name: brainagehud-forge
+          path: BrainageHUD/legacy/forge*/build/libs/*.jar
+          if-no-files-found: error
+      - name: Resolve the same renderer as the modern build
+        if: github.event_name == 'workflow_dispatch'
+        id: pin
+        run: |
+          ref=$(sed -n 's/^ci_prepare_siblings=HudRendererLib@//p' BrainageHUD/gradle.properties)
+          [[ "$ref" =~ ^[a-f0-9]{40}$ ]]
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          repository: brainage04/HudRendererLib
+          ref: ${{ steps.pin.outputs.ref }}
+          path: HudRendererLib
+      - name: Compare the four clients at native resolution
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: BrainageHUD
+        run: |
+          ../HudRendererLib/gradlew -p ../HudRendererLib --no-daemon publishAllPublicationsToLocalRepository
+          tools/check-movement.sh "$RUNNER_TEMP/clients"
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: hud-comparison
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/clients/**/*.png
+            ${{ runner.temp }}/clients/**/*.tsv
+            ${{ runner.temp }}/clients/*.mp4

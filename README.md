@@ -1,6 +1,6 @@
 # BrainageHUD
 
-BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that adds useful heads-up display (HUD) elements, waypoints, enchant info tooling, and much more!
+BrainageHUD adds configurable HUD elements, waypoints and enchantment information. Choose the client jar for Fabric or NeoForge 26.3, Forge 1.8.9 or Forge 1.7.10.
 
 ## Features
 
@@ -25,6 +25,18 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 
 ## Requirements
 
+### Forge 1.8.9 and 1.7.10
+
+Use Java 8 and Forge 11.15.1.2318 (1.8.9) or 10.13.4.1614 (1.7.10). Install only the matching BrainageHUD jar. The modern libraries below aren't needed.
+
+Remove the standalone ToggleSprint jar before launching, **not** its `config/togglesprint` folder. On first launch BrainageHUD imports compatible settings and waypoints into `config/brainagehud`. It leaves the source files alone. Existing key bindings in `options.txt` keep their original names. Right Ctrl toggles sprint and Right Shift toggles sneak by default. The HUD reports what the player is actually doing, not just whether a toggle is on.
+
+Open settings with Numpad Minus, renderer options with Numpad Enter, or the layout editor with Numpad Plus. Drag a panel or select it and use the arrow keys. Right-click a panel for settings. **Save & Close** keeps the new layout; **Undo & Close** or Escape discards the changes. Use B to create a waypoint and U to manage waypoints.
+
+Legacy clients use their own font, buttons and settings controls. They don't have offhand slots or wind charges. Sound names and fishing chances follow the installed game, and GPU timing requires driver support.
+
+### Minecraft 26.3
+
 - Minecraft 26.3
 - Java 25+
 - [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
@@ -33,6 +45,8 @@ BrainageHUD is a client-side Fabric and NeoForge mod for Minecraft 26.3 that add
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional on Fabric, adds a config button in the mods list) ([download the latest release](https://modrinth.com/mod/modmenu/versions))
 
 ## Commands/Keybinds
+
+These are the 26.3 controls. Sprint and sneak toggles on 26.3 use Minecraft's own accessibility options.
 
 - `/waypoints`, `U` (Manage Waypoints) - opens the Manage Waypoints screen (add, edit, hide/show and delete waypoints)
 - `/waypoints add <name> [<x> <y> <z>]`, `B` (Create Waypoint) - adds a waypoint, where you stand when you give no coordinates or press `B` (quote names with spaces, up to 64 characters with no formatting codes, quotes or control characters)

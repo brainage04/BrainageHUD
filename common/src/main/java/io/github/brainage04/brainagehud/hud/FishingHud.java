@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.FishingHudConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.EnumVanillaHudLayer;
 import io.github.brainage04.hudrendererlib.util.LayerInfo;
@@ -129,9 +129,9 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         }
 
         final long[] remainders = new long[weights.length];
-        int leftover = MathUtils.PERCENT_SCALE;
+        int leftover = HudNumbers.PERCENT_SCALE;
         for (int i = 0; i < weights.length; i++) {
-            final long scaled = weights[i] * (long) MathUtils.PERCENT_SCALE;
+            final long scaled = weights[i] * (long) HudNumbers.PERCENT_SCALE;
             chances[i] = (int) (scaled / totalWeight);
             remainders[i] = scaled % totalWeight;
             leftover -= chances[i];

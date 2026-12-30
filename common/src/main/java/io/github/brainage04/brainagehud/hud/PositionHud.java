@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.hud;
 
+import static io.github.brainage04.brainagehud.shared.HudNumbers.format;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
-import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
@@ -212,9 +212,8 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                         .label(label)
                         .leastGap(1)
                         .value(
-                                roundDecimalPlaces(position, config.positionDecimalPlaces),
-                                roundDecimalPlaces(
-                                        WIDEST_COORDINATE, config.positionDecimalPlaces));
+                                format(position, config.positionDecimalPlaces),
+                                format(WIDEST_COORDINATE, config.positionDecimalPlaces));
         if (config.showChunkPosition) {
             line.text(" [%02d]".formatted(SectionPos.sectionRelative(blockPosition)));
         }
@@ -251,25 +250,22 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
             return;
         }
         final String end = this.isAtEdges() ? " " : " / ";
-        final String widestYaw = roundDecimalPlaces(-HALF_TURN_DEGREES, places);
-        String left = this.filled(roundDecimalPlaces(yaw, places), widestYaw);
+        final String widestYaw = format(-HALF_TURN_DEGREES, places);
+        String left = this.filled(format(yaw, places), widestYaw);
         String widestLeft = widestYaw;
         if (config.showTrueYaw) {
-            final String widestTrueYaw = roundDecimalPlaces(WIDEST_TRUE_YAW, places);
+            final String widestTrueYaw = format(WIDEST_TRUE_YAW, places);
             widestLeft += " [" + widestTrueYaw + "]";
             // the stored yaw keeps winding past ±180 as the player turns
             final float trueYaw = entity.getYRot();
             if (trueYaw < -HALF_TURN_DEGREES || trueYaw >= HALF_TURN_DEGREES) {
-                left +=
-                        " ["
-                                + this.filled(roundDecimalPlaces(trueYaw, places), widestTrueYaw)
-                                + "]";
+                left += " [" + this.filled(format(trueYaw, places), widestTrueYaw) + "]";
             }
         }
         this.pair(lines, "rotation", "Rotation:", left + end, widestLeft + end)
                 .value(
-                        roundDecimalPlaces(Mth.wrapDegrees(entity.getXRot()), places),
-                        roundDecimalPlaces(-QUARTER_TURN_DEGREES, places));
+                        format(Mth.wrapDegrees(entity.getXRot()), places),
+                        format(-QUARTER_TURN_DEGREES, places));
     }
 
     private static String brightness(

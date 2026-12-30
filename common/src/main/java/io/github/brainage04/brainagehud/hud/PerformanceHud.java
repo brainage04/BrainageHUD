@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.PerformanceHudConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.brainagehud.util.TimerUtils;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
@@ -39,7 +39,7 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
 
             lines.line("ram")
                     .label("RAM: ")
-                    .value(Long.toString(used * MathUtils.PERCENT_SCALE / max), WIDEST_PERCENTAGE)
+                    .value(Long.toString(used * HudNumbers.PERCENT_SCALE / max), WIDEST_PERCENTAGE)
                     .text("% (")
                     .value(Long.toString(used / BYTES_PER_MEBIBYTE), maxMebibytes)
                     .text("/%sMB)".formatted(maxMebibytes));
@@ -59,10 +59,8 @@ public class PerformanceHud implements IBasicCoreHudElement<PerformanceHudConfig
                     TimerUtils.getGpuFrameTimeMillis(USAGE_UPDATE_INTERVAL_MILLIS);
             addMeasurement(
                     lines.line("gpuTime").label("GPU Time: "),
-                    frameTime.isPresent()
-                            ? MathUtils.roundDecimalPlaces(frameTime.getAsDouble(), 1)
-                            : null,
-                    MathUtils.roundDecimalPlaces(WIDEST_FRAME_MILLIS, 1),
+                    frameTime.isPresent() ? HudNumbers.format(frameTime.getAsDouble(), 1) : null,
+                    HudNumbers.format(WIDEST_FRAME_MILLIS, 1),
                     " ms");
         }
 

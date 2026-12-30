@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.hud;
 
+import static io.github.brainage04.brainagehud.shared.HudNumbers.format;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
-import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.NetworkHudConfig;
 import io.github.brainage04.brainagehud.event.ModPacketEvents;
@@ -44,11 +44,11 @@ public class NetworkHud implements IBasicCoreHudElement<NetworkHudConfig> {
 
         if (config.showTps) {
             final NumberLines.Line line = lines.line("tps").label("TPS: ");
-            final String widest = roundDecimalPlaces(WIDEST_TPS, config.tpsDecimalPlaces);
+            final String widest = format(WIDEST_TPS, config.tpsDecimalPlaces);
             if (ModPacketEvents.hasTps()) {
                 final double tps = currentTps();
                 line.style(colour(config, tpsColour(tps)))
-                        .value(roundDecimalPlaces(tps, config.tpsDecimalPlaces), widest);
+                        .value(format(tps, config.tpsDecimalPlaces), widest);
             } else {
                 line.value(NumberLines.MISSING, widest);
             }

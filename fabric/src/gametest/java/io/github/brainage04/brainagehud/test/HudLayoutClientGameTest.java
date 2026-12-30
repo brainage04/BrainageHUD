@@ -1,6 +1,6 @@
 package io.github.brainage04.brainagehud.test;
 
-import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
+import static io.github.brainage04.brainagehud.shared.HudNumbers.format;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
@@ -266,7 +266,7 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        if (GameTestRecorderEnvironment.isFilm()) {
+        if (GameTestRecorderEnvironment.isFilm() || MovementScenario.capturing()) {
             return;
         }
         ClientGameTestServers.withDedicatedServer(
@@ -1047,9 +1047,8 @@ public final class HudLayoutClientGameTest implements FabricClientGameTest {
         return "%s: %s m/s (%s m/tick)"
                 .formatted(
                         label,
-                        roundDecimalPlaces(
-                                blocksPerTick * SharedConstants.TICKS_PER_SECOND, decimalPlaces),
-                        roundDecimalPlaces(blocksPerTick, decimalPlaces));
+                        format(blocksPerTick * SharedConstants.TICKS_PER_SECOND, decimalPlaces),
+                        format(blocksPerTick, decimalPlaces));
     }
 
     /** The options that add a line or widen one, all off by default. */

@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.hud;
 
+import static io.github.brainage04.brainagehud.shared.HudNumbers.format;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
-import static io.github.brainage04.brainagehud.util.MathUtils.roundDecimalPlaces;
 
 import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
@@ -55,20 +55,20 @@ public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
         line.label(label + ": ")
                 .value(
                         metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
-                        roundDecimalPlaces(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
+                        format(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
                 .text(" m/s");
         if (config.showBlocksPerTick) {
             line.text(" (")
                     .value(
-                            roundDecimalPlaces(blocksPerTick, config.decimalPlaces),
-                            roundDecimalPlaces(WIDEST_METRES_PER_TICK, config.decimalPlaces))
+                            format(blocksPerTick, config.decimalPlaces),
+                            format(WIDEST_METRES_PER_TICK, config.decimalPlaces))
                     .text(" m/tick)");
         }
     }
 
     static String metresPerSecond(
             final double blocksPerTick, final float tickRate, final int decimalPlaces) {
-        return roundDecimalPlaces(blocksPerTick * tickRate, decimalPlaces);
+        return format(blocksPerTick * tickRate, decimalPlaces);
     }
 
     /** The client slows down with {@code /tick rate} but never speeds up or freezes with it. */

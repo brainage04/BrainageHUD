@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -24,7 +24,7 @@ public class PositionHudConfig implements ICoreSettingsContainer {
     public boolean showPosition = true;
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = HudNumbers.MAX_DECIMAL_PLACES)
     public int positionDecimalPlaces = 1;
 
     @ConfigEntry.Gui.Tooltip public boolean showChunkPosition = true;
@@ -36,7 +36,7 @@ public class PositionHudConfig implements ICoreSettingsContainer {
     @ConfigEntry.Gui.Tooltip public boolean rotationOnlyWithFarmingTool = false;
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = HudNumbers.MAX_DECIMAL_PLACES)
     public int rotationDecimalPlaces = 2;
 
     @ConfigEntry.Gui.Tooltip public boolean showLight = true;
