@@ -35,7 +35,7 @@ jobs:
       - name: Install client display and capture tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y xauth xvfb xdotool x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libxxf86vm1 libxcursor1 libxrandr2 libflite1 mesa-vulkan-drivers ffmpeg
+          sudo apt-get install --no-install-recommends -y xauth xvfb xdotool x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libxxf86vm1 libxcursor1 libxrandr2 libflite1 mesa-vulkan-drivers ffmpeg python3-pil
       - name: Forge 1.7.10 production client
         working-directory: BrainageHUD/legacy/forge1710
         run: ./gradlew --no-daemon build runClientChecks
@@ -75,3 +75,4 @@ jobs:
             ${{ runner.temp }}/clients/**/*.png
             ${{ runner.temp }}/clients/**/*.tsv
             ${{ runner.temp }}/clients/*.mp4
+            ${{ runner.temp }}/clients/panels.json

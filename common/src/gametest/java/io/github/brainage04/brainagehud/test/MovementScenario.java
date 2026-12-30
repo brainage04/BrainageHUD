@@ -3,8 +3,12 @@ package io.github.brainage04.brainagehud.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.event.ModItemLogEvents;
 import io.github.brainage04.brainagehud.hud.ToggleSprintHud;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
+import io.github.brainage04.brainagehud.util.HudSpace;
+import io.github.brainage04.brainagehud.waypoint.Waypoint;
+import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.hud.core.HudElementEditor;
@@ -18,16 +22,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLScancode;
 
@@ -38,13 +52,22 @@ public final class MovementScenario {
         void run(Consumer<Minecraft> action);
     }
 
+    @FunctionalInterface
+    public interface IServerThread {
+        void run(Consumer<MinecraftServer> action);
+    }
+
     private static final String DIRECTORY = System.getenv("BRAINAGEHUD_MOVEMENT_DIR");
     private static final int SETTLE_TICKS = 10;
+    private static final long DISPLAY_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
+    private static final String START = "tp @a 0.5 -60 0.5 0 12";
     private final IClientThread thread;
+    private final IServerThread serverThread;
     private final BiConsumer<Integer, Integer> resize;
     private final IntConsumer waitTicks;
     private final List<CompletableFuture<Void>> screenshots = new ArrayList<>();
     private final List<String> events = new ArrayList<>();
+    private final List<String> bounds = new ArrayList<>();
     private final Path output;
     private ToggleSprintHud hud;
     private int width;
@@ -61,9 +84,11 @@ public final class MovementScenario {
 
     public MovementScenario(
             final IClientThread thread,
+            final IServerThread serverThread,
             final BiConsumer<Integer, Integer> resize,
             final IntConsumer waitTicks) {
         this.thread = thread;
+        this.serverThread = serverThread;
         this.resize = resize;
         this.waitTicks = waitTicks;
         this.output = capturing() ? Path.of(DIRECTORY.strip()) : null;
@@ -75,16 +100,20 @@ public final class MovementScenario {
     }
 
     public static void prepare(final MinecraftServer server) {
+        commands(
+                server,
+                "gamerule advance_time false",
+                "gamerule advance_weather false",
+                "gamerule spawn_mobs false",
+                "weather clear",
+                "time set noon",
+                "gamemode survival @a",
+                START);
+    }
+
+    private static void commands(final MinecraftServer server, final String... commands) {
         final var source = server.createCommandSourceStack().withSuppressedOutput();
-        for (String command :
-                List.of(
-                        "gamerule advance_time false",
-                        "gamerule advance_weather false",
-                        "gamerule spawn_mobs false",
-                        "weather clear",
-                        "time set noon",
-                        "gamemode survival @a",
-                        "tp @a 0.5 -60 0.5 0 12")) {
+        for (String command : commands) {
             server.getCommands().performPrefixedCommand(source, command);
         }
     }
@@ -107,6 +136,7 @@ public final class MovementScenario {
                 this.play();
                 if (this.output != null) {
                     Files.write(this.output.resolve("events.tsv"), this.events);
+                    Files.write(this.output.resolve("element-bounds.tsv"), this.bounds);
                 }
             } finally {
                 this.resize.accept(this.width, this.height);
@@ -225,10 +255,262 @@ public final class MovementScenario {
             this.screen("settings", SDLScancode.SDL_SCANCODE_KP_MINUS);
             this.screen("editor", SDLScancode.SDL_SCANCODE_KP_PLUS);
             this.screen("waypoints", InputConstants.KEY_U);
+            this.captureElements();
         }
-        CompletableFuture.allOf(this.screenshots.toArray(CompletableFuture[]::new))
-                .orTimeout(10, TimeUnit.SECONDS)
-                .join();
+        final CompletableFuture<Void> saved =
+                CompletableFuture.allOf(this.screenshots.toArray(CompletableFuture[]::new))
+                        .orTimeout(10, TimeUnit.SECONDS);
+        // A final GPU readback needs more frames. Fabric pauses the client between test actions.
+        while (!saved.isDone()) {
+            this.waitTicks.accept(1);
+        }
+        saved.join();
+    }
+
+    private void captureElements() {
+        this.bounds.add("event\tleft\ttop\twidth\theight");
+        final List<CoreSettings> hidden = new ArrayList<>();
+        this.thread.run(
+                _ -> {
+                    for (var element : HudRenderer.REGISTERED_ELEMENTS) {
+                        final CoreSettings settings = element.getElementConfig().getCoreSettings();
+                        if (!settings.enabled) {
+                            hidden.add(settings);
+                            settings.enabled = true;
+                        }
+                    }
+                });
+        try {
+            final ModConfig config = ConfigUtils.getConfig();
+            this.serverThread.run(server -> commands(server, START));
+            this.await("start", client -> client.player.getZ() == 0.5);
+            this.element("position", config.positionHudConfig.coreSettings);
+            this.element("performance", config.performanceHudConfig.coreSettings);
+            this.element("network", config.networkHudConfig.coreSettings);
+            this.element("dateTime", config.dateTimeHudConfig.coreSettings);
+            this.key(InputConstants.KEY_W, true);
+            this.await("walking", client -> client.player.getZ() - client.player.zo > 0.2);
+            this.element("motion", config.motionHudConfig.coreSettings);
+            this.element("entity", config.entityHudConfig.coreSettings);
+            this.element("keystrokes", config.keystrokesHudConfig.coreSettings);
+            this.key(InputConstants.KEY_W, false);
+            this.captureEquipment(config);
+            this.captureTarget(config);
+            this.captureWaypoint(config);
+            this.captureFishing(config);
+        } finally {
+            this.thread.run(_ -> hidden.forEach(settings -> settings.enabled = false));
+        }
+    }
+
+    private void captureEquipment(final ModConfig config) {
+        this.serverThread.run(
+                server ->
+                        commands(
+                                server,
+                                START,
+                                "item replace entity @a inventory.1 with apple 3",
+                                "item replace entity @a inventory.2 with apple 5",
+                                "item replace entity @a armor.feet with iron_boots[damage=60]",
+                                "item replace entity @a hotbar.0 with diamond_pickaxe",
+                                "enchant @a silk_touch",
+                                "item replace entity @a hotbar.1 with fishing_rod",
+                                "effect give @a speed 120 1 true"));
+        this.await(
+                "equipment",
+                client -> {
+                    final var player = client.player;
+                    final var boots = player.getItemBySlot(EquipmentSlot.FEET);
+                    final var speed = player.getEffect(MobEffects.SPEED);
+                    return player.getInventory().countItem(Items.APPLE) == 8
+                            && boots.getItem() == Items.IRON_BOOTS
+                            && boots.getDamageValue() == 60
+                            && player.getMainHandItem().isEnchanted()
+                            && speed != null
+                            && speed.getAmplifier() == 1;
+                });
+        this.element("food", config.foodHudConfig.coreSettings);
+        this.serverThread.run(
+                server ->
+                        commands(
+                                server,
+                                "summon item 0.5 -60 0.5 {Item:{id:\"minecraft:snowball\",count:4}}"));
+        this.await(
+                "snowball pickup",
+                client -> {
+                    final var log = ModItemLogEvents.log();
+                    return client.player.getInventory().countItem(Items.SNOWBALL) == 4
+                            && log.size() > 0
+                            && log.row(0).item() == Items.SNOWBALL
+                            && log.row(0).delta() == 4;
+                });
+        this.element("projectile", config.projectileHudConfig.coreSettings);
+        this.element("armourInfo", config.armourInfoHudConfig.coreSettings);
+        this.element("enchantInfo", config.enchantInfoHudConfig.coreSettings);
+        this.element("statusEffect", config.statusEffectHudConfig.coreSettings);
+        this.element("itemLog", config.itemLogHudConfig.coreSettings);
+    }
+
+    private void captureTarget(final ModConfig config) {
+        this.serverThread.run(server -> commands(server, "setblock 0 -59 3 stone"));
+        this.await(
+                "stone",
+                client ->
+                        client.hitResult instanceof BlockHitResult block
+                                && client.level
+                                        .getBlockState(block.getBlockPos())
+                                        .is(Blocks.STONE));
+        this.element("reach", config.reachHudConfig.coreSettings);
+        this.serverThread.run(server -> commands(server, "setblock 0 -59 3 air"));
+        this.thread.run(client -> client.options.showSubtitles().set(true));
+        this.waitTicks.accept(SETTLE_TICKS);
+        this.serverThread.run(
+                server ->
+                        commands(
+                                server,
+                                "playsound minecraft:entity.cow.ambient neutral @a -3 -60 6"));
+        this.element("subtitles", config.subtitlesHudConfig.coreSettings);
+        this.thread.run(client -> client.options.showSubtitles().set(false));
+    }
+
+    private void captureWaypoint(final ModConfig config) {
+        final var settings = config.waypointConfig;
+        final boolean names = settings.alwaysShowNames;
+        this.thread.run(
+                client -> {
+                    settings.showInWorld = true;
+                    settings.alwaysShowNames = true;
+                    WaypointStore.current()
+                            .orElseThrow()
+                            .add(
+                                    new Waypoint(
+                                            "Base",
+                                            new BlockPos(3, -60, 14),
+                                            client.level.dimension().identifier().toString(),
+                                            0xFF55FF));
+                });
+        try {
+            this.waitTicks.accept(SETTLE_TICKS);
+            this.holdFrame();
+            this.thread.run(
+                    client -> {
+                        this.bounds.add("waypoints-world\t0\t0\t1920\t1080");
+                        this.saveFrame(client, "waypoints-world");
+                    });
+        } finally {
+            this.thread.run(
+                    _ -> {
+                        WaypointStore.current().orElseThrow().removeLast();
+                        settings.showInWorld = false;
+                        settings.alwaysShowNames = names;
+                    });
+        }
+    }
+
+    private void captureFishing(final ModConfig config) {
+        this.serverThread.run(
+                server ->
+                        commands(server, "fill -8 -63 1 8 -61 24 water", "tp @a 0.5 -60 0.5 0 25"));
+        this.tap(InputConstants.KEY_2);
+        this.await(
+                "fishing rod",
+                client ->
+                        client.player.getXRot() == 25
+                                && client.player.getMainHandItem().getItem() == Items.FISHING_ROD
+                                && client.level
+                                        .getFluidState(new BlockPos(0, -61, 6))
+                                        .is(FluidTags.WATER));
+        this.thread.run(client -> KeyMapping.click(client.options.keyUse.getDefaultKey()));
+        this.waitTicks.accept(SETTLE_TICKS);
+        // The bobber can bounce clear of the surface after the initial splash. Hold the full
+        // three-row panel, not the one-row "not in water" report or an in-flight cast.
+        final CoreSettings settings = config.fishingHudConfig.coreSettings;
+        final AtomicLong wetSince = new AtomicLong();
+        this.await(
+                "settled bobber in water",
+                client -> {
+                    final var hook = client.player.fishing;
+                    final var box = HudSpace.corners(settings);
+                    if (hook == null
+                            || !client.level.getFluidState(hook.blockPosition()).is(FluidTags.WATER)
+                            || !visible(settings)
+                            || HudRenderer.linesWithin(client.font, box.bottom - box.top, settings)
+                                    < 3) {
+                        wetSince.set(0);
+                        return false;
+                    }
+                    final long now = System.nanoTime();
+                    wetSince.compareAndSet(0, now);
+                    if (now - wetSince.get() < DISPLAY_NANOS) {
+                        return false;
+                    }
+                    this.saveElement(client, "fishing", settings);
+                    return true;
+                });
+    }
+
+    private void await(final String name, final Predicate<Minecraft> ready) {
+        final AtomicBoolean done = new AtomicBoolean();
+        for (int tick = 0; tick < 100; tick++) {
+            this.waitTicks.accept(1);
+            this.thread.run(client -> done.set(ready.test(client)));
+            if (done.get()) {
+                return;
+            }
+        }
+        throw new AssertionError("Client never received " + name);
+    }
+
+    private void element(final String name, final CoreSettings settings) {
+        this.thread.run(
+                client -> {
+                    client.gui.hud.getChat().clearMessages(false);
+                    client.gui.toastManager().clear();
+                });
+        this.await(name, _ -> visible(settings));
+        this.holdFrame();
+        this.thread.run(client -> this.saveElement(client, name, settings));
+    }
+
+    private void saveElement(
+            final Minecraft client, final String name, final CoreSettings settings) {
+        if (!visible(settings)) {
+            throw new AssertionError(name + " disappeared during capture");
+        }
+        final var box = HudSpace.corners(settings);
+        final int scale = client.getWindow().getGuiScale();
+        this.bounds.add(
+                "%s\t%d\t%d\t%d\t%d"
+                        .formatted(
+                                name,
+                                box.left * scale,
+                                box.top * scale,
+                                (box.right - box.left) * scale,
+                                (box.bottom - box.top) * scale));
+        this.saveFrame(client, name);
+    }
+
+    private static boolean visible(final CoreSettings settings) {
+        final var box = HudSpace.corners(settings);
+        return settings.enabled
+                && !settings.hasNoRoom
+                && box != null
+                && box.left >= 0
+                && box.top >= 0
+                && box.right > box.left
+                && box.bottom > box.top
+                && box.right <= HudRenderer.getScaledWidth()
+                && box.bottom <= HudRenderer.getScaledHeight();
+    }
+
+    private void holdFrame() {
+        // Fabric runs at most one tick per frame. NeoForge's ten-tick wait also requires three
+        // rendered frames. Keep ticking in either case until the recorder has its sample window.
+        final long start = System.nanoTime();
+        this.waitTicks.accept(SETTLE_TICKS);
+        while (System.nanoTime() - start < DISPLAY_NANOS) {
+            this.waitTicks.accept(1);
+        }
     }
 
     private void tap(final int code) {
@@ -311,21 +593,25 @@ public final class MovementScenario {
         this.waitTicks.accept(SETTLE_TICKS);
         this.thread.run(
                 client -> {
-                    if (client.gui.screen() == null)
+                    if (client.gui.screen() == null) {
                         throw new AssertionError("Did not open " + name);
+                    }
                     this.saveFrame(client, name);
                 });
         this.tap(InputConstants.KEY_ESCAPE);
         this.waitTicks.accept(SETTLE_TICKS);
         this.thread.run(
                 client -> {
-                    if (client.gui.screen() != null)
+                    if (client.gui.screen() != null) {
                         throw new AssertionError("Did not close " + name);
+                    }
                 });
     }
 
     private void saveFrame(final Minecraft client, final String name) {
-        if (this.output == null) return;
+        if (this.output == null) {
+            return;
+        }
         this.event(client, name);
         final CompletableFuture<Void> saved = new CompletableFuture<>();
         this.screenshots.add(saved);

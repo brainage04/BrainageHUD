@@ -122,6 +122,10 @@ public final class BrainageHUDNeoForgeClientGameTest {
             waitTicks(10);
             new MovementScenario(
                             action -> onClient(client, () -> action.accept(client)),
+                            action ->
+                                    server.submit(() -> action.accept(server))
+                                            .orTimeout(30, TimeUnit.SECONDS)
+                                            .join(),
                             (width, height) -> resize(client, width, height),
                             BrainageHUDNeoForgeClientGameTest::waitTicks)
                     .run();

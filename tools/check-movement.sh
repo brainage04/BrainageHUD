@@ -21,5 +21,6 @@ for dir in "${clients[@]}"; do
         [[ -s "$output/$dir/$screen.png" ]] || { echo "Missing $dir/$screen.png" >&2; exit 1; }
     done
 done
+python3 tools/panel-film.py "$output"
 python3 tools/movement-film.py "$output" "${clients[@]}"
 java -Djava.awt.headless=true tools/HudParity.java "$output" "${clients[@]}"

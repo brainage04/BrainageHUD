@@ -46,7 +46,6 @@ final class MovementChecks {
         if (scene == SCENES.length) {
             if (elapsed < 4) return false;
             require(!p.isSneaking() && !hud.sneakToggled() && !hud.sprintToggled(), "Toggle release failed");
-            Files.write(new File(mc.mcDataDir, "screenshots/events.tsv").toPath(), timeline.toString().getBytes(StandardCharsets.UTF_8));
             return true;
         }
         if (scene == 3 && elapsed == 1) key("keyup", "w");
@@ -100,7 +99,19 @@ final class MovementChecks {
         matched = elapsed = 0;
     }
 
-    private void key(String action, String symbol) throws IOException, InterruptedException {
+    boolean tickElements(ElementChecks elements) throws IOException {
+        ticks++;
+        if (!elements.tick()) return false;
+        Files.write(new File(mc.mcDataDir, "screenshots/events.tsv").toPath(), timeline.toString().getBytes(StandardCharsets.UTF_8));
+        return true;
+    }
+
+    void capture(String name) throws IOException {
+        shot(name);
+        record(name);
+    }
+
+    void key(String action, String symbol) throws IOException, InterruptedException {
         record(action + " " + symbol);
         keys(action, symbol);
     }

@@ -40,6 +40,7 @@ tasks.assemble { dependsOn(tasks.remapJar) }
 
 // Forge predates GameTest. A separate development mod exercises the real client.
 val clientChecks by sourceSets.creating {
+    java.srcDir("../common/src/checks/java")
     compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
     runtimeClasspath += sourceSets.main.get().output + configurations.runtimeClasspath.get()
 }

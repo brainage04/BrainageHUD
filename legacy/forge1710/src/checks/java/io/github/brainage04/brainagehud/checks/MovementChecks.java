@@ -5,10 +5,15 @@ import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.relauncher.ReflectionHelper;
+import io.github.brainage04.brainagehud.forge1710.Client;
+import io.github.brainage04.brainagehud.legacy.ElementChecks;
+import io.github.brainage04.brainagehud.legacy.LegacyHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldSettings$GameType;
@@ -32,11 +37,20 @@ public final class MovementChecks {
     private final StringBuilder timeline = new StringBuilder("tick\tepoch_ms\tevent\tx\ty\tz\tyaw\tpitch\n");
     private int ticks, scene, matched, elapsed;
     private boolean launched, ready, done;
+    private final boolean capture = System.getenv("BRAINAGEHUD_MOVEMENT_DIR") != null;
+    private volatile ElementChecks elements;
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         if (!Boolean.getBoolean("brainagehud.checks")) throw new IllegalStateException("Launch via runClientChecks only");
         FMLCommonHandler.instance().bus().register(this);
+    }
+
+    @SubscribeEvent
+    public void playerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof EntityPlayerMP && elements != null) {
+            elements.serverTick((EntityPlayerMP) event.player);
+        }
     }
 
     @SubscribeEvent
@@ -80,6 +94,7 @@ public final class MovementChecks {
             record("hold-mode");
             ready = true;
         }
+        if (scene == 6 && elements != null && !elements.tick()) return;
         require(++elapsed <= 120, "Timed out at step " + scene + ", screen=" + mc.currentScreen
                 + ", sprint=" + player.isSprinting() + ", sneak=" + player.isSneaking()
                 + ", forward=" + player.movementInput.moveForward + ", focused=" + mc.inGameHasFocus);
@@ -97,6 +112,13 @@ public final class MovementChecks {
             if (stateMatches(player)) matched++; else matched = 0;
         } else if (scene == 6 && elapsed >= 4) {
             require(!player.isSneaking(), "Toggling sneak off did not release the key");
+            if (capture && elements == null) {
+                Client client = ReflectionHelper.getPrivateValue(Client.class, null, "instance");
+                LegacyHud hud = ReflectionHelper.getPrivateValue(Client.class, client, "hud");
+                elements = new ElementChecks(hud, this::keys, this::save,
+                        (world, x, y, z, block) -> world.setBlock(x, y, z, block));
+                return;
+            }
             command("/waypoints add Check 1 4 14");
             command("/getenchants minecraft:diamond_pickaxe");
             command("/getenchantinfo fortune");
@@ -160,6 +182,7 @@ public final class MovementChecks {
     @SubscribeEvent
     public void frame(TickEvent.RenderTickEvent event) throws IOException, InterruptedException {
         if (event.phase != TickEvent.Phase.END || !ready || done) return;
+        if (scene == 6 && elements != null) elements.rendered();
         if (scene >= 8 && elapsed >= 3 && mc.currentScreen != null) {
             if (scene == 8) save("editor");
             if (scene == 10) save("settings");

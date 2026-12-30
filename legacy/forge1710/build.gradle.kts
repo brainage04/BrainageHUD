@@ -162,7 +162,8 @@ dependencies {
 }
 
 val checks by sourceSets.creating {
-    compileClasspath += configurations.compileClasspath.get()
+    java.srcDir("../common/src/checks/java")
+    compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
 }
 val checkJar by tasks.registering(Jar::class) {
     from(checks.output)

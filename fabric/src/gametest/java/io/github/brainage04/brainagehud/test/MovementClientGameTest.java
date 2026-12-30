@@ -27,6 +27,7 @@ public final class MovementClientGameTest implements FabricClientGameTest {
             final MovementScenario scenario =
                     new MovementScenario(
                             action -> context.runOnClient(action::accept),
+                            action -> world.getServer().runOnServer(action::accept),
                             (width, height) -> {
                                 if (!MovementScenario.capturing()) {
                                     context.getInput().resizeWindow(width, height);

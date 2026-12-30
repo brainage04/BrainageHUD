@@ -7,7 +7,9 @@ import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
@@ -32,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 @Mod(modid = "brainagehud_client_checks", name = "BrainageHUD client checks", version = "test",
         clientSideOnly = true, dependencies = "required-after:brainagehud")
 public final class ClientChecks {
-    private enum Stage { MENU, PARENT, JOIN, CHECKS, DRAIN, UNLOAD, SECOND, MOVEMENT, OPEN, SCREEN, NUDGED, CLOSE, FINISH, DONE }
+    private enum Stage { MENU, PARENT, JOIN, CHECKS, DRAIN, UNLOAD, SECOND, MOVEMENT, ELEMENTS, OPEN, SCREEN, NUDGED, CLOSE, FINISH, DONE }
     private static final String[] SCREENS = {"settings", "editor", "waypoints"};
     private static final String[] KEYS = {"KP_Subtract", "F7", "u"};
     private final boolean capture = System.getenv("BRAINAGEHUD_MOVEMENT_DIR") != null;
@@ -43,6 +45,7 @@ public final class ClientChecks {
     private LegacyHud hud;
     private ClientRegressions regressions;
     private MovementChecks movement;
+    private volatile ElementChecks elements;
     private int ticks, screen, movedX;
     private boolean prepared;
     private boolean savingLayout;
@@ -50,6 +53,13 @@ public final class ClientChecks {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    public void playerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof EntityPlayerMP && elements != null) {
+            elements.serverTick((EntityPlayerMP) event.player);
+        }
     }
 
     @SubscribeEvent
@@ -106,6 +116,14 @@ public final class ClientChecks {
                 case MOVEMENT:
                     if (movement.tick()) {
                         pass("Six physical movement states, live panel labels, bounds and toggle release");
+                        elements = new ElementChecks(hud, movement::key, movement::capture, (world, x, y, z, block) ->
+                                world.setBlockState(new BlockPos(x, y, z), block.getDefaultState()));
+                        enter(Stage.ELEMENTS);
+                    }
+                    break;
+                case ELEMENTS:
+                    if (movement.tickElements(elements)) {
+                        pass("Live element captures and measured bounds");
                         enter(Stage.OPEN);
                     }
                     break;
@@ -178,6 +196,7 @@ public final class ClientChecks {
         if (event.phase != TickEvent.Phase.END) return;
         try {
             if (stage == Stage.MOVEMENT) movement.rendered();
+            if (stage == Stage.ELEMENTS) elements.rendered();
             if (stage == Stage.CHECKS) regressions.rendered();
             if (stage == Stage.SCREEN && ticks >= 6 && mc.currentScreen instanceof ConfigFactory.Editor) {
                 shot(SCREENS[screen]);

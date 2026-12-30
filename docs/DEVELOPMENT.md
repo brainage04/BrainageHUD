@@ -12,9 +12,11 @@ The Forge builds share the renderer, editor, settings and waypoint model in `leg
 
 ## Comparing movement
 
-Use JDK 25, the pinned HudRendererLib from `gradle.properties`, Python 3, Xvfb, `xdotool` and FFmpeg with `libx264rgb` and `drawtext`. Run `tools/check-movement.sh /absolute/path/to/new-output` at the repository root, or dispatch the **Forge and HUD parity** workflow. Each client runs in an isolated 1920×1080 display at GUI scale 3.
+Use JDK 25, the pinned HudRendererLib from `gradle.properties`, Python 3 with Pillow 10.1 or newer, Xvfb, `xdotool` and FFmpeg with `libx264rgb` and `drawtext`. Run `tools/check-movement.sh /absolute/path/to/new-output` at the repository root, or dispatch the **Forge and HUD parity** workflow. Each client runs in an isolated 1920×1080 display at GUI scale 3.
 
 `movement-comparison.mp4` shows real gameplay and the original-size label above it. The review film retimes each interval to one second. `comparison.tsv` measures the native screenshots and three lossless video frames preceding each checkpoint. Missing captures, incorrect text bounds, different letter shapes and colour drift fail the comparison; the raw pixel column includes the underlying terrain. The full settings, layout editor and waypoint images are for visual review, not assertions that the game versions render identical menus.
+
+`panels.mp4` compares the other 16 HUD elements and world waypoints. Each scene shows the 300 ms immediately before the named event at 5× slow motion. All four views use the same crop. `panel-comparison.tsv` includes differences in origin and size at the checkpoint and the raw RGB difference for the still and six video samples. Live counters, timers, textures and names can change, so a difference is a review signal, not a failed test. Missing scenes, invalid bounds or incomplete video samples fail the run.
 
 ## Recordings
 
