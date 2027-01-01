@@ -15,7 +15,7 @@ final class Editor {
     private static final int ROW = 24;
     private static final String[] ANCHORS = {"TOP_LEFT", "TOP", "TOP_RIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOM_LEFT", "BOTTOM", "BOTTOM_RIGHT"};
     private static final String[] SIDES = {"NONE", "ABOVE", "BELOW", "LEFT", "RIGHT"};
-    private static final String[] FIELDS = {"Name", "X", "Y", "Z", "Colour"};
+    private static final String[] FIELDS = {"Name", "X", "Y", "Z", "Color"};
     private static final int WHITE = 0xffffffff, GOLD = 0xffffcc55, MUTED = 0xffbbbbbb;
     private final LegacyHud hud;
     private final List<Entry> entries = new ArrayList<>();
@@ -191,7 +191,7 @@ final class Editor {
 
     private void number(JsonObject object, String key, String label, String kind) {
         int current = object.get(key).getAsInt();
-        if (kind.endsWith("Colour")) {
+        if (kind.toLowerCase(Locale.ROOT).endsWith("colour")) {
             add(label + ": #" + String.format("%06X", current & 0xffffff), d -> {
                 int[] palette = Waypoints.COLOURS;
                 int i = 0;
@@ -274,7 +274,7 @@ final class Editor {
             error = "Coordinates must be 32-bit whole numbers.";
             return;
         }
-        if (!text[4].matches("[0-9a-fA-F]{6}")) { error = "Enter a six-digit RGB colour."; return; }
+        if (!text[4].matches("[0-9a-fA-F]{6}")) { error = "Enter a six-digit RGB color."; return; }
         draft.colour = Integer.parseInt(text[4], 16);
         error = hud.waypoints.store(original, draft);
         if (error == null) show(Page.WAYPOINTS);

@@ -20,7 +20,25 @@ sourceSets.main {
 }
 sourceSets.test { java.srcDir("../common/src/test/java") }
 
-repositories { mavenCentral() }
+repositories {
+    // Essential Loom's Forge Maven lookup can miss the access-transformer libraries on a fresh CI home;
+    // NeoForged mirrors the legacy Forge Maven artifacts. It must come first to supply their metadata too.
+    val forgeMirror = maven("https://maven.neoforged.net/releases/") {
+        metadataSources {
+            mavenPom()
+            artifact()
+            ignoreGradleMetadataRedirection()
+        }
+        content {
+            includeModule("net.minecraftforge", "accesstransformers")
+            includeModule("cpw.mods", "modlauncher")
+            includeModule("cpw.mods", "grossjava9hacks")
+        }
+    }
+    remove(forgeMirror)
+    addFirst(forgeMirror)
+    mavenCentral()
+}
 dependencies {
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("de.oceanlabs.mcp:mcp_stable:22-1.8.9")

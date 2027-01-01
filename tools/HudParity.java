@@ -103,7 +103,7 @@ public final class HudParity {
                         g.setColor(Color.WHITE);
                         g.drawString(frame+" · "+args[1], 8, top+16);
                         g.drawString(args[i], W+8, top+16);
-                        g.drawString("Ink difference · red: shape, amber: colour", 2*W+8, top+16);
+                        g.drawString("Ink difference · red: shape, amber: color", 2*W+8, top+16);
                         g.drawImage(base,0,top+24,null);
                         g.drawImage(actual,W,top+24,null);
                         g.drawImage(diff,2*W,top+24,null);

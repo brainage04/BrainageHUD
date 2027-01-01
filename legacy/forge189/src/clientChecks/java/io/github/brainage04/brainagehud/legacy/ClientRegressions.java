@@ -120,7 +120,7 @@ final class ClientRegressions {
                     press(stats);
                     String output = chat();
                     require(output.contains("Feet: 1 × Diamond Boots") && output.contains("minecraft:diamond_boots")
-                            && output.contains("Damage:12"), "Inventory Stats ignored equipped armour: " + output);
+                            && output.contains("Damage:12"), "Inventory Stats ignored equipped armor: " + output);
                 } finally {
                     stats.setKeyCode(old);
                     KeyBinding.resetKeyBindingArrayAndHash();
@@ -139,7 +139,7 @@ final class ClientRegressions {
                 break;
             case EQUIPMENT:
                 require(movement.visible() && movement.width > 0 && movement.colour == 0xff55ffff, "Imported overlay missing");
-                require(hud.frame.equipment.size() == 2 && panel(hud, "armourInfo").visible(), "Held item or armour missing");
+                require(hud.frame.equipment.size() == 2 && panel(hud, "armourInfo").visible(), "Held item or armor missing");
                 HudFrame.Count apples = hud.frame.inventory.get("Apple");
                 require(apples.food && apples.total == 8 && apples.slots.equals(Arrays.asList(3, 5))
                         && panel(hud, "food").visible() && panel(hud, "projectile").visible(), "Food/projectile tracking");
@@ -150,7 +150,7 @@ final class ClientRegressions {
                         "Status effect level, duration or icon missing");
                 require(hud.frame.enchants.containsKey("minecraft:silk_touch") && hud.frame.available.containsKey("minecraft:efficiency")
                         && !hud.frame.available.containsKey("minecraft:fortune"), "Silk Touch must exclude Fortune, not Efficiency");
-                checks.pass("Live armour-only inventory, food stacks, projectiles, effects, held equipment and enchant conflicts");
+                checks.pass("Live armor-only inventory, food stacks, projectiles, effects, held equipment and enchant conflicts");
                 checkBright();
                 mc.thePlayer.fishEntity = new EntityFishHook(mc.theWorld, mc.thePlayer);
                 BlockPos pool = new BlockPos(mc.thePlayer).add(3, 0, 0);
