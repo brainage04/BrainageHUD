@@ -296,10 +296,6 @@ A small GUI has no room for every element. On the left, the Network HUD is left 
 
 Elements move to the nearest free place when the game's status effects, boss bars or scoreboard come too close, which [HudRendererLib's config editor](https://github.com/brainage04/HudRendererLib#config) can turn off.
 
-## For Minecraft 1.8.9
-
-Sister mod for Minecraft 1.8.9 Forge: [Toggle Sprint](https://github.com/brainage04/ToggleSprint).
-
 ## Credits
 
 The ping measurement is based on [Better Ping Display](https://github.com/vladmarica/better-ping-display-fabric) by vladmarica (MIT license).
