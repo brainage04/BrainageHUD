@@ -3,7 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ReachHudConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.EnumVanillaHudLayer;
 import io.github.brainage04.hudrendererlib.util.LayerInfo;
@@ -77,10 +77,10 @@ public class ReachHud implements IBasicCoreHudElement<ReachHudConfig> {
 
         lines.line("distance")
                 .value(
-                        MathUtils.roundDecimalPlaces(
+                        HudNumbers.format(
                                 player.getEyePosition().distanceTo(hitResult.getLocation()),
                                 config.decimalPlaces),
-                        MathUtils.roundDecimalPlaces(range, config.decimalPlaces))
+                        HudNumbers.format(range, config.decimalPlaces))
                 .text(" blocks");
         return lines.build();
     }

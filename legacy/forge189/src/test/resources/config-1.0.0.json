@@ -1,0 +1,414 @@
+{
+  "toggleMovementKeys": {
+    "toggleSprint": {
+      "isEnabled": false,
+      "defaultState": false
+    },
+    "toggleSneak": {
+      "isEnabled": false,
+      "defaultState": true
+    }
+  },
+  "globalGuiSettings": {
+    "textColour": "0:255:85:255:255",
+    "textShadows": false,
+    "backdropOpacity": 0,
+    "paddingInPixels": 2,
+    "maxElementWidth": 0,
+    "screenMargin": 5
+  },
+  "guiElements": {
+    "toggleSprintElement": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 6.5,
+        "anchorCorner": 2,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showInternalValues": true
+    },
+    "positionTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 6.5,
+        "anchorCorner": 0,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showPosition": false,
+      "positionDecimalPlaces": 4,
+      "showChunkPosition": false,
+      "cCounter": false,
+      "eCounter": false,
+      "showDirection": false,
+      "showRotation": false,
+      "showTrueYaw": true,
+      "rotationOnlyWithFarmingTool": true,
+      "rotationDecimalPlaces": 2,
+      "showLight": false,
+      "showBiome": false
+    },
+    "motionTracker": {
+      "coreSettings": {
+        "isEnabled": true,
+        "x": 6.5,
+        "y": 201.5,
+        "anchorCorner": 1,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "decimalPlaces": 2,
+      "showAxes": false,
+      "showHorizontalSpeed": false,
+      "showBlocksPerTick": true
+    },
+    "realTimeTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 78.5,
+        "y": 6.5,
+        "anchorCorner": 1,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showDate": false,
+      "showTime": false,
+      "twelveHourFormat": false,
+      "showTimezone": false
+    },
+    "networkTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 117.5,
+        "anchorCorner": 0,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showPing": false,
+      "updatePingTickInterval": 10,
+      "pingIntervalsTracked": 3,
+      "showTps": false,
+      "colourValues": false,
+      "tpsIntervalsTracked": 3,
+      "tpsDecimalPlaces": 4
+    },
+    "entityTracker": {
+      "coreSettings": {
+        "isEnabled": true,
+        "x": 6.5,
+        "y": 126.5,
+        "anchorCorner": 1,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showCreatures": false,
+      "showWaterCreatures": false,
+      "showAmbient": false,
+      "showMonsters": false,
+      "showOthers": false
+    }
+  },
+  "inventoryTrackers": {
+    "equipmentTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 151.5,
+        "y": 6.5,
+        "anchorCorner": 3,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "prefixFormat": 1,
+      "showDurabilityBar": false,
+      "durabilityFormat": 0,
+      "durabilityDecimalPlaces": 4,
+      "itemTypes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "projectileTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 6.5,
+        "anchorCorner": 3,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showArrows": false,
+      "showSnowballs": false,
+      "showEggs": false,
+      "showEnderPearls": false,
+      "showSlotCounts": true
+    },
+    "foodTracker": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 71.5,
+        "anchorCorner": 3,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showSlotCounts": true
+    }
+  },
+  "brainageHudParity": {
+    "fishing": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 1.5,
+        "y": -121.5,
+        "anchorCorner": 8,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      }
+    },
+    "performance": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 100.5,
+        "anchorCorner": 0,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showFps": false,
+      "showRamUsage": true,
+      "showCpuUsage": true,
+      "showGpuUsage": true,
+      "showGpuFrameTime": true
+    },
+    "reach": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 1.5,
+        "y": -61.5,
+        "anchorCorner": 8,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "decimalPlaces": 2,
+      "showName": false,
+      "showCoordinates": false,
+      "updateOnAttackClick": true
+    },
+    "keystrokes": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 6.5,
+        "anchorCorner": 1,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "keyBackdropOpacity": 100,
+      "showWasd": false,
+      "showSpace": false,
+      "showMouseButtons": false,
+      "clicksPerSecondFormat": 1
+    },
+    "fullbright": 0.5,
+    "waypoints": {
+      "showInWorld": false,
+      "showWorldCentre": false,
+      "worldCentreColour": "0:255:255:255:255",
+      "showBeams": false,
+      "showMarkers": false,
+      "showLabels": false,
+      "alwaysShowNames": true,
+      "labelScalePercent": 100,
+      "entries": []
+    },
+    "enchantInfoHud": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 151.5,
+        "y": 6.5,
+        "anchorCorner": 0,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showItemName": false,
+      "showEnchantments": false,
+      "showMaxLevels": false,
+      "showMissingEnchantments": false,
+      "showMissingHeader": false
+    },
+    "enchantInfo": {
+      "highlightMaxLevelEnchants": false,
+      "blacklistedEnchantmentIds": "minecraft:blast_protection, minecraft:projectile_protection, minecraft:fire_protection, minecraft:thorns, minecraft:bane_of_arthropods, minecraft:smite, minecraft:knockback"
+    },
+    "statusEffectHud": {
+      "coreSettings": {
+        "isEnabled": false,
+        "x": 6.5,
+        "y": 145.5,
+        "anchorCorner": 0,
+        "elementOverrides": {
+          "overrideTextColour": true,
+          "textColour": "0:255:255:255:255",
+          "overrideTextShadows": true,
+          "textShadows": false,
+          "overrideBackdropOpacity": true,
+          "backdropOpacity": 100,
+          "overridePadding": true,
+          "padding": 2,
+          "overrideMaxWidth": true,
+          "maxWidth": 0
+        }
+      },
+      "showDurations": false,
+      "showIcons": false
+    }
+  },
+  "lastVersion": 5
+}

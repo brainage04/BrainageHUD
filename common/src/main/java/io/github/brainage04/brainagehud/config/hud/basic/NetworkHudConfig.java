@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.config.hud.basic;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
@@ -41,7 +41,7 @@ public class NetworkHudConfig implements ICoreSettingsContainer {
             max = ConfigDefaults.NETWORK_HUD_MAX_TPS_INTERVALS_TRACKED)
     public int tpsIntervalsTracked = ConfigDefaults.NETWORK_HUD_DEFAULT_TPS_INTERVALS_TRACKED;
 
-    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = HudNumbers.MAX_DECIMAL_PLACES)
     public int tpsDecimalPlaces = 1;
 
     public NetworkHudConfig() {

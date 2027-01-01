@@ -1,0 +1,17 @@
+[
+  {
+    "modid": "${modid}",
+    "name": "BrainageHUD",
+    "description": "Adds toggle sprint and sneak, HUD elements, waypoints and enchantment info",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/brainage04/BrainageHUD",
+    "authorList": [
+      "brainage04"
+    ],
+    "credits": "hannibal002, Moulberry, nea89",
+    "logoFile": "assets/brainagehud/icon.png",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

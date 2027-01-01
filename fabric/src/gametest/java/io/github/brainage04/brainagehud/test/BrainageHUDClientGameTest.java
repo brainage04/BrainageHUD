@@ -87,6 +87,9 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             BrainageHudShowcase.film(context);
             return;
         }
+        if (MovementScenario.capturing()) {
+            return;
+        }
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         context.runOnClient(
                 client -> {

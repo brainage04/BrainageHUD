@@ -22,7 +22,7 @@ import io.github.brainage04.brainagehud.config.hud.custom.keystrokes.KeystrokesH
 import io.github.brainage04.brainagehud.config.other.EnchantInfoConfig;
 import io.github.brainage04.brainagehud.config.other.QualityOfLifeConfig;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -147,6 +147,6 @@ public class ModConfig implements ConfigData {
     }
 
     private static int clampDecimalPlaces(final int decimalPlaces) {
-        return Math.clamp(decimalPlaces, 0, MathUtils.MAX_DECIMAL_PLACES);
+        return Math.clamp(decimalPlaces, 0, HudNumbers.MAX_DECIMAL_PLACES);
     }
 }

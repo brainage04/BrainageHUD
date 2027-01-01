@@ -52,7 +52,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        if (GameTestRecorderEnvironment.isFilm()) {
+        if (GameTestRecorderEnvironment.isFilm() || MovementScenario.capturing()) {
             return;
         }
         final String directory = System.getenv(DIRECTORY_ENV);

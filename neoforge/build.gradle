@@ -18,6 +18,9 @@ dependencies {
 }
 
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	if (providers.environmentVariable('BRAINAGEHUD_RECORD').orNull == '1') {
+		useXvfb.set(false)
+	}
 	// without a sound device the game switches sound off, and then it draws no subtitles
 	environment 'ALSOFT_DRIVERS', 'null'
 }

@@ -4,6 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import com.google.common.collect.Ordering;
 import io.github.brainage04.brainagehud.config.hud.basic.StatusEffectHudConfig;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.brainagehud.util.HudSpace;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
@@ -27,6 +28,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import org.jetbrains.annotations.Nullable;
 
 public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
@@ -336,7 +338,12 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         if (effect.isInfiniteDuration()) {
             return "Infinite";
         }
-        return formatDuration(Mth.floor(effect.getDuration() / tickRate));
+        final CaptureInputs capture = CaptureInputs.current;
+        final int ticks =
+                capture != null && effect.getEffect().equals(MobEffects.SPEED)
+                        ? capture.effectTicks
+                        : effect.getDuration();
+        return formatDuration(Mth.floor(ticks / tickRate));
     }
 
     public static String formatDuration(final int totalSeconds) {

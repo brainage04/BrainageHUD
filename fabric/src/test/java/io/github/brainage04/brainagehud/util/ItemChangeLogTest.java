@@ -22,9 +22,9 @@ class ItemChangeLogTest {
         for (int slot = 0; slot < SLOTS; slot++) {
             final int index = slot * 2;
             if (index >= slots.length) {
-                this.log.setSlot(slot, null, 0);
+                this.log.setSlot(slot, null, 0, false);
             } else {
-                this.log.setSlot(slot, (String) slots[index], (Integer) slots[index + 1]);
+                this.log.setSlot(slot, (String) slots[index], (Integer) slots[index + 1], false);
             }
         }
         this.log.commit(context, this.tick++, LIFETIME);

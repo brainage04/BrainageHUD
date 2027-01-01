@@ -1,0 +1,44 @@
+{
+  "toggleMovementKeys": {
+    "toggleSprint": { "isEnabled": true, "defaultState": false },
+    "toggleSneak": { "isEnabled": true, "defaultState": false }
+  },
+  "globalGuiSettings": { "primaryColour": 6, "secondaryColour": 6, "primaryEffect": 0, "secondaryEffect": 2, "paddingInPixels": 3 },
+  "guiElements": {
+    "toggleSprintElement": { "coreSettings": { "isEnabled": true, "x": 5.0, "y": 3.0, "anchorCorner": 2 }, "showInternalValues": false },
+    "positionTracker": {
+      "coreSettings": { "isEnabled": true, "x": 25.0, "y": 10.0, "anchorCorner": 0 },
+      "decimals": 4, "showFacing": true, "showChunkCounter": false, "showEntityCounter": true
+    },
+    "rotationTracker": {
+      "coreSettings": { "isEnabled": false, "x": 10.0, "y": 120.0, "anchorCorner": 0 },
+      "decimals": 2, "compactFormat": false, "showTrueYaw": false, "dependOnFarmingTool": false
+    },
+    "motionTracker": { "coreSettings": { "isEnabled": false, "x": 80.0, "y": 10.0, "anchorCorner": 0 }, "decimals": 2, "showTrueMotion": false },
+    "realTimeTracker": {
+      "coreSettings": { "isEnabled": true, "x": 10.0, "y": 10.0, "anchorCorner": 1 },
+      "timeFormat": 1, "includeDate": false, "includeTimezone": true
+    },
+    "pingTracker": { "coreSettings": { "isEnabled": true, "x": 10.0, "y": 40.0, "anchorCorner": 0 }, "showColor": true },
+    "tpsTracker": { "coreSettings": { "isEnabled": false, "x": 10.0, "y": 100.0, "anchorCorner": 0 }, "showColor": true },
+    "entityTracker": {
+      "coreSettings": { "isEnabled": false, "x": 130.0, "y": 10.0, "anchorCorner": 1 },
+      "showCreatures": true, "showWaterCreatures": true, "showAmbients": true, "showMonsters": true, "showOthers": true
+    }
+  },
+  "inventoryTrackers": {
+    "equipmentTracker": {
+      "coreSettings": { "isEnabled": true, "x": 10.0, "y": 10.0, "anchorCorner": 3 },
+      "prefixFormat": 1, "displayDurabilityBar": true, "durabilityFormat": 0, "decimals": 1, "itemTypes": [4, 0]
+    },
+    "projectileTracker": {
+      "coreSettings": { "isEnabled": true, "x": 10.0, "y": 50.0, "anchorCorner": 1 },
+      "prefixFormat": 1, "includeArrays": true, "itemTypes": [1, 2]
+    },
+    "foodTracker": {
+      "coreSettings": { "isEnabled": true, "x": 10.0, "y": 80.0, "anchorCorner": 3 },
+      "prefixFormat": 1, "includeArrays": false, "itemTypes": [0, 1, 2]
+    }
+  },
+  "lastVersion": 1
+}

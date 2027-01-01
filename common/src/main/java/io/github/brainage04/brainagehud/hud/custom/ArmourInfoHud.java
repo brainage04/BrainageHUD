@@ -5,7 +5,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.ArmourInfoHudConfig;
 import io.github.brainage04.brainagehud.config.hud.custom.armour_info.EnumDurabilityFormat;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.HudRendererLib;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
@@ -93,10 +93,10 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             case BOTH_NUMBERS -> List.of(current, " / ", Integer.toString(maxDurability), "");
             case PERCENTAGE ->
                     List.of(
-                            MathUtils.roundDecimalPlaces(
+                            HudNumbers.format(
                                     (double) currentDurability
                                             / maxDurability
-                                            * MathUtils.PERCENT_SCALE,
+                                            * HudNumbers.PERCENT_SCALE,
                                     settings.durabilityDecimalPlaces),
                             "%");
         };

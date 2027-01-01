@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.hud;
 import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import io.github.brainage04.brainagehud.config.hud.basic.ToggleSprintHudConfig;
+import io.github.brainage04.brainagehud.shared.EnumMovementState;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
@@ -27,37 +28,25 @@ public class ToggleSprintHud implements IBasicCoreHudElement<ToggleSprintHudConf
             return lines.build();
         }
 
+        final Options options = minecraft.options;
         if (this.getElementConfig().showInternalValues) {
-            final Options options = minecraft.options;
             addInternalValues(lines, "Sprint", options.toggleSprint().get(), options.keySprint);
             addInternalValues(lines, "Sneak", options.toggleCrouch().get(), options.keyShift);
         }
 
-        if (player.isSprinting()) {
-            if (Minecraft.getInstance().options.toggleSprint().get()
-                    && Minecraft.getInstance().options.keySprint.isDown()) {
-                lines.line("state").text("[Sprinting (Toggled)]");
-            } else {
-                lines.line("state").text("[Sprinting (Vanilla)]");
-            }
-        }
-
-        if (player.isShiftKeyDown()) {
-            if (Minecraft.getInstance().options.toggleCrouch().get()
-                    && Minecraft.getInstance().options.keyShift.isDown()) {
-                lines.line("state").text("[Sneaking (Toggled)]");
-            } else {
-                lines.line("state").text("[Sneaking (Vanilla)]");
-            }
-        }
-
-        if (lines.size() == 0) {
+        final EnumMovementState state =
+                EnumMovementState.of(
+                        !player.input.getMoveVector().equals(Vec2.ZERO),
+                        player.isSprinting(),
+                        player.isShiftKeyDown(),
+                        options.toggleSprint().get() && options.keySprint.isDown(),
+                        options.toggleCrouch().get() && options.keyShift.isDown());
+        if (state.muted()) {
             lines.line("state")
                     .style(Style.EMPTY.applyFormat(ChatFormatting.GRAY))
-                    .text(
-                            player.input.getMoveVector().equals(Vec2.ZERO)
-                                    ? "[Standing]"
-                                    : "[Walking (Vanilla)]");
+                    .text(state.label());
+        } else {
+            lines.line("state").text(state.label());
         }
 
         return lines.build();

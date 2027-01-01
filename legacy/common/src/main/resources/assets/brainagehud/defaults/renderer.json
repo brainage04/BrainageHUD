@@ -1,0 +1,12 @@
+{
+  "screenMargin": 5,
+  "elementPadding": 2,
+  "maxElementWidth": 0,
+  "textStyle": "BACKDROP",
+  "textColour": 16777215,
+  "backdropOpacity": 40,
+  "numberSpacing": "OFF",
+  "textAlignment": "AUTOMATIC",
+  "showVanillaStatusEffects": true,
+  "avoidVanillaHud": true
+}

@@ -4,7 +4,7 @@ import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import java.util.ArrayList;
 import java.util.List;
 import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
@@ -126,7 +126,7 @@ public final class WaypointLabels {
                 TEXT_SCALE
                         * (float) Math.max(1.0D, distance / GROWTH_START)
                         * config.labelScalePercent
-                        / MathUtils.PERCENT_SCALE
+                        / HudNumbers.PERCENT_SCALE
                         * cameraState.projectionMatrix.m11()
                         / depth
                         * screenHeight

@@ -1,6 +1,8 @@
 package io.github.brainage04.brainagehud.event;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.brainagehud.TestEnchantments;
 import io.github.brainage04.brainagehud.util.ItemChangeLog;
@@ -60,6 +62,24 @@ class ModItemLogEventsTest {
         assertEquals(1, this.log.size());
         assertEquals(3, this.log.row(0).delta());
         assertEquals(Items.APPLE, this.log.row(0).item());
+    }
+
+    @Test
+    void aPlainToolAndAnEnchantedToolDoNotBorrowEachOthersGlint() {
+        final ItemStack plain = new ItemStack(Items.DIAMOND_PICKAXE);
+        final ItemStack enchanted = plain.copy();
+        enchanted.enchant(TestEnchantments.enchantment("unbreaking"), 1);
+        this.settle(PLAYER_SLOTS, ItemStack.EMPTY, plain);
+        this.record(PLAYER, true, PLAYER_SLOTS, ItemStack.EMPTY, plain, enchanted);
+        assertTrue(this.log.row(0).hasFoil());
+        this.record(PLAYER, true, PLAYER_SLOTS, enchanted, plain);
+        assertEquals(1, this.log.row(0).delta());
+        this.record(PLAYER, true, PLAYER_SLOTS, ItemStack.EMPTY, plain);
+        assertEquals(0, this.log.size());
+        this.record(PLAYER, true, PLAYER_SLOTS, ItemStack.EMPTY, enchanted);
+        assertEquals(0, this.log.size());
+        this.record(PLAYER, true, PLAYER_SLOTS, ItemStack.EMPTY, enchanted, plain);
+        assertFalse(this.log.row(0).hasFoil());
     }
 
     @Test

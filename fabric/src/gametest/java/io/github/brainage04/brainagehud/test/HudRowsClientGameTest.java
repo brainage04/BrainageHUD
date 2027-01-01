@@ -94,7 +94,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        if (GameTestRecorderEnvironment.isFilm()) {
+        if (GameTestRecorderEnvironment.isFilm() || MovementScenario.capturing()) {
             return;
         }
         ClientGameTestServers.withDedicatedServer(

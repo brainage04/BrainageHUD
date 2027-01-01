@@ -26,13 +26,28 @@ public final class ItemChangeLog<K> {
     /** A net change of one item type that has not faded yet. */
     public static final class Row<K> {
         private final @NotNull K item;
-        private int delta;
-        private long expiresAtTick;
+        private final int delta;
+        private final long expiresAtTick;
+        private final int foilDelta;
 
         public Row(final @NotNull K item, final int delta, final long expiresAtTick) {
+            this(item, delta, expiresAtTick, 0);
+        }
+
+        private Row(
+                final @NotNull K item,
+                final int delta,
+                final long expiresAtTick,
+                final int foilDelta) {
             this.item = item;
             this.delta = delta;
             this.expiresAtTick = expiresAtTick;
+            this.foilDelta = foilDelta;
+        }
+
+        /** Show glint only for a gain/loss that includes a glinting stack in that direction. */
+        public boolean hasFoil() {
+            return this.delta > 0 ? this.foilDelta > 0 : this.foilDelta < 0;
         }
 
         public @NotNull K item() {
@@ -56,6 +71,8 @@ public final class ItemChangeLog<K> {
     private int[] nextCounts;
     private @Nullable Object[] previousItems;
     private int[] previousCounts;
+    private boolean[] nextFoil;
+    private boolean[] previousFoil;
     private final List<Row<K>> rows = new ArrayList<>();
     private final Object2IntLinkedOpenHashMap<K> before = new Object2IntLinkedOpenHashMap<>();
     private final Object2IntLinkedOpenHashMap<K> after = new Object2IntLinkedOpenHashMap<>();
@@ -75,6 +92,8 @@ public final class ItemChangeLog<K> {
         this.nextCounts = new int[slotCount];
         this.previousItems = new Object[slotCount];
         this.previousCounts = new int[slotCount];
+        this.nextFoil = new boolean[slotCount];
+        this.previousFoil = new boolean[slotCount];
     }
 
     /**
@@ -90,13 +109,17 @@ public final class ItemChangeLog<K> {
         this.nextCounts = Arrays.copyOf(this.nextCounts, count);
         this.previousItems = Arrays.copyOf(this.previousItems, count);
         this.previousCounts = Arrays.copyOf(this.previousCounts, count);
+        this.nextFoil = Arrays.copyOf(this.nextFoil, count);
+        this.previousFoil = Arrays.copyOf(this.previousFoil, count);
         this.slotCount = count;
     }
 
     /** Sets what a slot holds in the snapshot the next {@link #commit} reads, null when empty. */
-    public void setSlot(final int slot, final @Nullable K item, final int count) {
+    public void setSlot(
+            final int slot, final @Nullable K item, final int count, final boolean foil) {
         this.nextItems[slot] = item;
         this.nextCounts[slot] = item == null ? 0 : count;
+        this.nextFoil[slot] = foil;
     }
 
     /**
@@ -123,6 +146,10 @@ public final class ItemChangeLog<K> {
         }
         if (Arrays.equals(this.nextItems, this.previousItems)
                 && Arrays.equals(this.nextCounts, this.previousCounts)) {
+            // Enchanting in place updates the next loss's icon, but isn't a pickup.
+            if (!Arrays.equals(this.nextFoil, this.previousFoil)) {
+                System.arraycopy(this.nextFoil, 0, this.previousFoil, 0, this.slotCount);
+            }
             return;
         }
 
@@ -170,6 +197,7 @@ public final class ItemChangeLog<K> {
     private void takeBaseline() {
         System.arraycopy(this.nextItems, 0, this.previousItems, 0, this.slotCount);
         System.arraycopy(this.nextCounts, 0, this.previousCounts, 0, this.slotCount);
+        System.arraycopy(this.nextFoil, 0, this.previousFoil, 0, this.slotCount);
     }
 
     @SuppressWarnings("unchecked")
@@ -191,9 +219,20 @@ public final class ItemChangeLog<K> {
         }
 
         int net = change;
+        int foilDelta = 0;
+        for (int slot = 0; slot < this.slotCount; slot++) {
+            if (this.nextFoil[slot] && item.equals(this.nextItems[slot])) {
+                foilDelta += this.nextCounts[slot];
+            }
+            if (this.previousFoil[slot] && item.equals(this.previousItems[slot])) {
+                foilDelta -= this.previousCounts[slot];
+            }
+        }
         for (int i = 0; i < this.rows.size(); i++) {
             if (this.rows.get(i).item.equals(item)) {
-                net += this.rows.remove(i).delta;
+                final Row<K> old = this.rows.remove(i);
+                net += old.delta;
+                foilDelta += old.foilDelta;
                 break;
             }
         }
@@ -201,7 +240,7 @@ public final class ItemChangeLog<K> {
             return;
         }
 
-        this.rows.addFirst(new Row<>(item, net, expiresAtTick));
+        this.rows.addFirst(new Row<>(item, net, expiresAtTick, foilDelta));
         if (this.rows.size() > this.maxRows) {
             this.rows.removeLast();
         }

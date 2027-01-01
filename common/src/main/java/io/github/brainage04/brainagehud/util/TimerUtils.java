@@ -1,6 +1,7 @@
 package io.github.brainage04.brainagehud.util;
 
 import io.github.brainage04.brainagehud.mixin.MinecraftMixin;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import java.time.Duration;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
@@ -50,7 +51,7 @@ public class TimerUtils {
             final long elapsedNanos = (now - cpuLastUpdated) * NANOS_PER_MILLISECOND;
             cpuUsage =
                     (currentCpuTimeNanos - cpuTimeNanos)
-                            * MathUtils.PERCENT_SCALE
+                            * HudNumbers.PERCENT_SCALE
                             / (elapsedNanos * Runtime.getRuntime().availableProcessors());
             cpuTimeNanos = currentCpuTimeNanos;
             cpuLastUpdated = now;

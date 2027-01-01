@@ -1,7 +1,7 @@
 package io.github.brainage04.brainagehud.config.hud.custom.armour_info;
 
 import io.github.brainage04.brainagehud.config.ConfigDefaults;
-import io.github.brainage04.brainagehud.util.MathUtils;
+import io.github.brainage04.brainagehud.shared.HudNumbers;
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
@@ -30,7 +30,7 @@ public class ArmourInfoHudConfig implements ICoreSettingsContainer {
     public EnumDurabilityFormat durabilityFormat = EnumDurabilityFormat.FIRST_NUMBER;
 
     @ConfigEntry.Gui.Tooltip
-    @ConfigEntry.BoundedDiscrete(min = 0, max = MathUtils.MAX_DECIMAL_PLACES)
+    @ConfigEntry.BoundedDiscrete(min = 0, max = HudNumbers.MAX_DECIMAL_PLACES)
     public int durabilityDecimalPlaces = 1;
 
     public ArmourInfoHudConfig() {
