@@ -1,0 +1,55 @@
+repositories {
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.shedaniel.me/" } }
+		filter { includeGroup "me.shedaniel.cloth" }
+	}
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.terraformersmc.com/releases/" } }
+		filter { includeGroup "com.terraformersmc" }
+	}
+}
+
+workspaceDependencies {
+	siblingMaven('HudRendererLib') {
+		coordinate.set("io.github.brainage04:hudrendererlib:${rootProject.hudrendererlib_version}")
+		siblingDirectory.set(rootProject.layout.projectDirectory.dir('../HudRendererLib'))
+	}
+}
+
+// Compare the Forge runtime defaults to the actual modern config objects without shipping
+// a second set of settings in the Fabric jar.
+sourceSets.test.resources.srcDir(rootProject.file('legacy/common/src/main/resources'))
+
+tasks.register('exportLegacyDefaults', JavaExec) {
+	group = 'development'
+	description = 'Refresh the legacy HUD settings from modern factory defaults.'
+	dependsOn testClasses
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.brainage04.brainagehud.config.LegacyLayoutParityTest'
+	args rootProject.file('legacy/common/src/main/resources/assets/brainagehud/defaults')
+}
+
+if (providers.environmentVariable('BRAINAGEHUD_RECORD').orNull == '1') {
+	productionGameTests.clientUseXvfb = false
+	// Fabric's resize hook changes the virtual framebuffer, not the launch resolution.
+	tasks.matching { it.name == 'prepareProductionGameTestRuns' }.configureEach {
+		clientOptionsProfile.set('showcase')
+		clientRecorderScreen.set('1920x1080x24')
+	}
+}
+
+clientGameTestRecorder {
+	// the clock, the clicks per second and the frame rate are shown on the screen
+	realPace = true
+}
+
+dependencies {
+	implementation("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
+	productionRuntimeMods("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
+	implementation "io.github.brainage04:hudrendererlib:${project.hudrendererlib_version}"
+	productionRuntimeMods "io.github.brainage04:hudrendererlib:${project.hudrendererlib_version}"
+
+	// ModMenu
+	implementation("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { exclude group: "net.fabricmc.fabric-api" }
+	productionRuntimeMods("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { exclude group: "net.fabricmc.fabric-api" }
+}

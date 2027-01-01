@@ -1,0 +1,95 @@
+package io.github.brainage04.brainagehud.hud;
+
+import static io.github.brainage04.brainagehud.shared.HudNumbers.format;
+import static io.github.brainage04.brainagehud.util.ConfigUtils.getConfig;
+
+import io.github.brainage04.brainagehud.config.hud.basic.MotionHudConfig;
+import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
+import io.github.brainage04.hudrendererlib.util.NumberLines;
+import io.github.brainage04.hudrendererlib.util.TextList;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.TickRateManager;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * How fast the camera entity is moving, from how far it moved over the last tick. Unlike its delta
+ * movement, this is what actually happened after collisions, friction and vehicles.
+ */
+public class MotionHud implements IBasicCoreHudElement<MotionHudConfig> {
+    private static final int WIDEST_METRES_PER_SECOND = -999;
+    private static final int WIDEST_METRES_PER_TICK = -99;
+
+    @Override
+    public TextList getLines() {
+        final Entity entity = Minecraft.getInstance().getCameraEntity();
+        if (entity == null) {
+            return new TextList();
+        }
+
+        final MotionHudConfig config = this.getElementConfig();
+        final NumberLines lines = new NumberLines(config.coreSettings);
+        final double dx = entity.getX() - entity.xo;
+        final double dy = entity.getY() - entity.yo;
+        final double dz = entity.getZ() - entity.zo;
+        final float tickRate = clientTickRate(entity.level().tickRateManager());
+
+        if (config.showAxes) {
+            addSpeed(lines.line("axes"), "Motion X", dx, tickRate, config);
+            addSpeed(lines.line("axes"), "Motion Y", dy, tickRate, config);
+            addSpeed(lines.line("axes"), "Motion Z", dz, tickRate, config);
+        }
+        if (config.showHorizontalSpeed) {
+            addSpeed(lines.line("speed"), "Speed", Math.sqrt(dx * dx + dz * dz), tickRate, config);
+        }
+
+        return lines.build();
+    }
+
+    private static void addSpeed(
+            final NumberLines.Line line,
+            final String label,
+            final double blocksPerTick,
+            final float tickRate,
+            final MotionHudConfig config) {
+        line.label(label + ": ")
+                .value(
+                        metresPerSecond(blocksPerTick, tickRate, config.decimalPlaces),
+                        format(WIDEST_METRES_PER_SECOND, config.decimalPlaces))
+                .text(" m/s");
+        if (config.showBlocksPerTick) {
+            line.text(" (")
+                    .value(
+                            format(blocksPerTick, config.decimalPlaces),
+                            format(WIDEST_METRES_PER_TICK, config.decimalPlaces))
+                    .text(" m/tick)");
+        }
+    }
+
+    static String metresPerSecond(
+            final double blocksPerTick, final float tickRate, final int decimalPlaces) {
+        return format(blocksPerTick * tickRate, decimalPlaces);
+    }
+
+    /** The client slows down with {@code /tick rate} but never speeds up or freezes with it. */
+    static float clientTickRate(final TickRateManager manager) {
+        return manager.runsNormally()
+                ? Math.min(SharedConstants.TICKS_PER_SECOND, manager.tickrate())
+                : SharedConstants.TICKS_PER_SECOND;
+    }
+
+    @Override
+    public boolean listsNamesAndValues() {
+        return true;
+    }
+
+    @Override
+    public int leaveOutOrder() {
+        return 2;
+    }
+
+    @Override
+    public MotionHudConfig getElementConfig() {
+        return getConfig().motionHudConfig;
+    }
+}

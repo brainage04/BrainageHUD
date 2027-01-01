@@ -1,0 +1,836 @@
+{
+  "dateTimeHudConfig": {
+    "coreSettings": {
+      "elementName": "Date/Time HUD",
+      "enabled": true,
+      "x": -5,
+      "y": 5,
+      "elementAnchor": "TOP_RIGHT",
+      "link": {
+        "element": "Keystrokes HUD",
+        "side": "LEFT"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "showDate": true,
+    "showTime": true,
+    "twelveHourFormat": true,
+    "showTimezone": true
+  },
+  "entityHudConfig": {
+    "coreSettings": {
+      "elementName": "Entity HUD",
+      "enabled": false,
+      "x": -5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_RIGHT",
+      "link": {
+        "element": "Food HUD",
+        "side": "ABOVE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "counts": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showCreatures": true,
+    "showWaterCreatures": true,
+    "showAmbient": true,
+    "showMonsters": true,
+    "showOthers": true
+  },
+  "fishingHudConfig": {
+    "coreSettings": {
+      "elementName": "Fishing HUD",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "elementAnchor": "CENTER",
+      "link": {
+        "element": "Reach HUD",
+        "side": "BELOW"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "water": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "treasure": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "chances": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    }
+  },
+  "foodHudConfig": {
+    "coreSettings": {
+      "elementName": "Food HUD",
+      "enabled": true,
+      "x": -5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_RIGHT",
+      "link": {
+        "element": "Projectile HUD",
+        "side": "ABOVE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "counts": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showSlotCounts": false
+  },
+  "motionHudConfig": {
+    "coreSettings": {
+      "elementName": "Motion HUD",
+      "enabled": false,
+      "x": -5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_RIGHT",
+      "link": {
+        "element": "Entity HUD",
+        "side": "ABOVE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "axes": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "speed": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "decimalPlaces": 2,
+    "showAxes": true,
+    "showHorizontalSpeed": true,
+    "showBlocksPerTick": false
+  },
+  "networkHudConfig": {
+    "coreSettings": {
+      "elementName": "Network HUD",
+      "enabled": true,
+      "x": 5,
+      "y": 5,
+      "elementAnchor": "TOP_LEFT",
+      "link": {
+        "element": "Performance HUD",
+        "side": "BELOW"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "ping": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "tps": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showPing": true,
+    "updatePingTickInterval": 10,
+    "pingIntervalsTracked": 3,
+    "showTps": true,
+    "colourValues": true,
+    "tpsIntervalsTracked": 3,
+    "tpsDecimalPlaces": 1
+  },
+  "performanceHudConfig": {
+    "coreSettings": {
+      "elementName": "Performance HUD",
+      "enabled": true,
+      "x": 5,
+      "y": 5,
+      "elementAnchor": "TOP_LEFT",
+      "link": {
+        "element": "Position HUD",
+        "side": "BELOW"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "fps": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "ram": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "gpu": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "gpuTime": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "cpu": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showFps": true,
+    "showRamUsage": false,
+    "showCpuUsage": false,
+    "showGpuUsage": false,
+    "showGpuFrameTime": false
+  },
+  "positionHudConfig": {
+    "coreSettings": {
+      "elementName": "Position HUD",
+      "enabled": true,
+      "x": 5,
+      "y": 5,
+      "elementAnchor": "TOP_LEFT",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "position": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "sections": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            },
+            "facing": {
+              "showName": false,
+              "gap": 0,
+              "size": 100
+            },
+            "rotation": {
+              "showName": false,
+              "gap": 0,
+              "size": 100
+            },
+            "light": {
+              "showName": false,
+              "gap": 0,
+              "size": 100
+            },
+            "biome": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showPosition": true,
+    "positionDecimalPlaces": 1,
+    "showChunkPosition": true,
+    "cCounter": true,
+    "eCounter": true,
+    "showDirection": true,
+    "showRotation": true,
+    "showTrueYaw": false,
+    "rotationOnlyWithFarmingTool": false,
+    "rotationDecimalPlaces": 2,
+    "showLight": true,
+    "showBiome": true
+  },
+  "projectileHudConfig": {
+    "coreSettings": {
+      "elementName": "Projectile HUD",
+      "enabled": true,
+      "x": -5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_RIGHT",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "counts": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showArrows": true,
+    "showSnowballs": true,
+    "showEggs": true,
+    "showEnderPearls": true,
+    "showWindCharges": true,
+    "showSlotCounts": false
+  },
+  "reachHudConfig": {
+    "coreSettings": {
+      "elementName": "Reach HUD",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "elementAnchor": "CENTER",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "decimalPlaces": 2,
+    "showName": true,
+    "showCoordinates": true,
+    "updateOnAttackClick": false
+  },
+  "statusEffectHudConfig": {
+    "coreSettings": {
+      "elementName": "Status Effect HUD",
+      "enabled": true,
+      "x": 5,
+      "y": 5,
+      "elementAnchor": "TOP_LEFT",
+      "link": {
+        "element": "Network HUD",
+        "side": "BELOW"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "effects": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showDurations": true,
+    "showIcons": true,
+    "hideVanillaStatusEffects": true
+  },
+  "subtitlesHudConfig": {
+    "coreSettings": {
+      "elementName": "Subtitles HUD",
+      "enabled": true,
+      "x": -5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_RIGHT",
+      "link": {
+        "element": "Projectile HUD",
+        "side": "LEFT"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "CENTER",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "hasSwitchedSubtitlesOn": false
+  },
+  "toggleSprintHudConfig": {
+    "coreSettings": {
+      "elementName": "Toggle Sprint HUD",
+      "enabled": true,
+      "x": 5,
+      "y": -5,
+      "elementAnchor": "BOTTOM_LEFT",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "internalValues": {
+              "showName": true,
+              "gap": 0,
+              "size": 100
+            }
+          }
+        }
+      }
+    },
+    "showInternalValues": false
+  },
+  "armourInfoHudConfig": {
+    "coreSettings": {
+      "elementName": "Armor Info HUD",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "elementAnchor": "BOTTOM",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "SPACES",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {
+            "numbers": {
+              "showName": true,
+              "gap": 0,
+              "size": 75
+            }
+          }
+        }
+      }
+    },
+    "showArmour": true,
+    "showMainHand": false,
+    "showOffHand": false,
+    "showItemNames": false,
+    "showDurabilityBar": true,
+    "durabilityFormat": "FIRST_NUMBER",
+    "durabilityDecimalPlaces": 1
+  },
+  "enchantInfoHudConfig": {
+    "coreSettings": {
+      "elementName": "Enchant Info HUD",
+      "enabled": true,
+      "x": 5,
+      "y": 5,
+      "elementAnchor": "TOP_LEFT",
+      "link": {
+        "element": "Position HUD",
+        "side": "RIGHT"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": true,
+          "value": 140
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "showItemName": true,
+    "compactMode": true,
+    "showEnchantments": true,
+    "showMaxLevels": true,
+    "showMissingEnchantments": true,
+    "showMissingHeader": true
+  },
+  "keystrokesHudConfig": {
+    "coreSettings": {
+      "elementName": "Keystrokes HUD",
+      "enabled": true,
+      "x": -5,
+      "y": 5,
+      "elementAnchor": "TOP_RIGHT",
+      "link": {
+        "element": "",
+        "side": "NONE"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": true,
+          "value": 3
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "keyBackdropOpacity": 40,
+    "showWasd": true,
+    "showSpace": true,
+    "showMouseButtons": true,
+    "clicksPerSecondFormat": "LEFT_CLICK"
+  },
+  "itemLogHudConfig": {
+    "coreSettings": {
+      "elementName": "Item Log HUD",
+      "enabled": true,
+      "x": -5,
+      "y": 5,
+      "elementAnchor": "TOP_RIGHT",
+      "link": {
+        "element": "Date/Time HUD",
+        "side": "BELOW"
+      },
+      "elementOverrides": {
+        "padding": {
+          "enabled": false,
+          "value": 2
+        },
+        "maxWidth": {
+          "enabled": false,
+          "value": 0
+        },
+        "textColour": {
+          "enabled": false,
+          "value": 16777215
+        },
+        "backdropOpacity": {
+          "enabled": false,
+          "value": 40
+        },
+        "numberSpacing": "GLOBAL",
+        "textAlignment": "GLOBAL",
+        "textStyle": "GLOBAL",
+        "lines": {
+          "lines": {}
+        }
+      }
+    },
+    "scalePercent": 100,
+    "fadeSeconds": 5,
+    "maxEntries": 6
+  }
+}

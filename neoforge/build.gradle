@@ -1,0 +1,26 @@
+repositories {
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.shedaniel.me/" } }
+		filter { includeGroup "me.shedaniel.cloth" }
+	}
+}
+
+workspaceDependencies {
+	siblingMaven('HudRendererLib') {
+		coordinate.set("io.github.brainage04:hudrendererlib-neoforge:${rootProject.hudrendererlib_version}")
+		siblingDirectory.set(rootProject.layout.projectDirectory.dir('../HudRendererLib'))
+	}
+}
+
+dependencies {
+	implementation "me.shedaniel.cloth:cloth-config-neoforge:${rootProject.cloth_config_version}"
+	implementation "io.github.brainage04:hudrendererlib-neoforge:${rootProject.hudrendererlib_version}"
+}
+
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	if (providers.environmentVariable('BRAINAGEHUD_RECORD').orNull == '1') {
+		useXvfb.set(false)
+	}
+	// without a sound device the game switches sound off, and then it draws no subtitles
+	environment 'ALSOFT_DRIVERS', 'null'
+}

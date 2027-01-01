@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/brainagehud/config/hud/basic/DateTimeHudConfig.java b/common/src/main/java/io/github/brainage04/brainagehud/config/hud/basic/DateTimeHudConfig.java
+index 6afc1b1..fae19c0 100644
+--- a/common/src/main/java/io/github/brainage04/brainagehud/config/hud/basic/DateTimeHudConfig.java
++++ b/common/src/main/java/io/github/brainage04/brainagehud/config/hud/basic/DateTimeHudConfig.java
+@@ -17,7 +17,7 @@ public class DateTimeHudConfig implements ICoreSettingsContainer {
+                             ConfigDefaults.RIGHT_STACK_X,
+                             ConfigDefaults.STACK_Y,
+                             EnumElementAnchor.TOP_RIGHT)
+-                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.LEFT);
++                    .linkedTo(ConfigDefaults.KEYSTROKES_HUD, EnumLinkSide.BELOW);
+ 
+     @ConfigEntry.Gui.Tooltip public boolean showDate = true;
+     public boolean showTime = true;

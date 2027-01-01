@@ -1,0 +1,17 @@
+{
+  "enableToggleSprint": true,
+  "enableToggleSneak": true,
+  "sprintOnStartup": true,
+  "sneakOnStartup": false,
+  "fullbright": 0.0,
+  "showInWorld": true,
+  "showWorldCentre": true,
+  "worldCentreColour": 16777215,
+  "showBeams": true,
+  "showMarkers": true,
+  "showLabels": true,
+  "alwaysShowNames": false,
+  "labelScalePercent": 100,
+  "highlightMaxLevelEnchants": true,
+  "blacklistedEnchantmentIds": "minecraft:blast_protection, minecraft:projectile_protection, minecraft:fire_protection, minecraft:thorns, minecraft:bane_of_arthropods, minecraft:smite, minecraft:knockback"
+}

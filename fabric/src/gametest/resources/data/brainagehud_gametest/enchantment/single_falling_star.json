@@ -1,0 +1,18 @@
+{
+	"description": "Falling Star",
+	"supported_items": "minecraft:golden_sword",
+	"weight": 1,
+	"max_level": 3,
+	"min_cost": {
+		"base": 1,
+		"per_level_above_first": 10
+	},
+	"max_cost": {
+		"base": 21,
+		"per_level_above_first": 10
+	},
+	"anvil_cost": 1,
+	"slots": [
+		"mainhand"
+	]
+}

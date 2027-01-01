@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Adds HUD elements, waypoints and enchantment info",
+	"authors": [
+		"brainage04"
+	],
+	"contact": {
+		"homepage": "https://github.com/brainage04/BrainageHUD",
+		"sources": "https://github.com/brainage04/BrainageHUD",
+		"issues": "https://github.com/brainage04/BrainageHUD/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/brainagehud/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.brainage04.brainagehud.fabric.BrainageHUDFabric"
+		],
+		"modmenu": [
+			"io.github.brainage04.brainagehud.modmenu.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"brainagehud.client.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*",
+		"cloth-config": ">=${cloth_config_version}",
+		"hudrendererlib": ">=${hudrendererlib_version} <3.0.0"
+	},
+	"suggests": {
+		"modmenu": "*"
+	},
+	"accessWidener": "brainagehud.accesswidener"
+}
