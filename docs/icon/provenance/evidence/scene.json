@@ -3,7 +3,7 @@
     "display": ":182 (own Xvfb, 3840x2160x24, started for this capture; never touched the primary display)",
     "audio": "own PulseAudio null sink 'round3_ui_mcscreens' (description Round3UIMCScreens); the game's OpenAL device was set to Round3UIMCScreens in options.txt and the running stream was verified on that sink with 'pactl list short sink-inputs' before any interaction",
     "client": "Minecraft 26.2, Fabric Loader 0.19.3, java /nix/store/b7hzgfqk2jfcbncp0vpabf73j0riqgq4-openjdk-25.0.4.1+1/bin/java",
-    "gameDir": "/home/thomas/01_TM/Coding/Websites/brainage04.github.io/.local-icon-variants/round3/captures-ui/runtime",
+    "gameDir": "<local-icon-variants>/round3/captures-ui/runtime",
     "argfile": "captures-ui/client-ui.args (captures-fortnite/client-fortnite-4k.args with --gameDir repointed, mod set swapped, 3840x2160, --quickPlaySingleplayer 'UI Void')",
     "launcher": "captures-ui/launch-ui.sh",
     "mods": [

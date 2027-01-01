@@ -17,21 +17,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nbt
 
-ROUND = Path("/home/thomas/01_TM/Coding/Websites/brainage04.github.io/.local-icon-variants/round3")
+ROUND = Path("<local-icon-variants>/round3")
 ART = ROUND / "captures-ui"
 FORTNITE = ROUND / "captures-fortnite"
 DUNGEON = ROUND / "captures-dungeon"
 CAPTURES = ROUND / "captures"
 
 MODS = [
-    "/home/thomas/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/"
+    "<gradle-home>/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/"
     "0.156.0+26.2/d96e0d9ef8ea3604fac4ca7495d7c6148f3ac816/fabric-api-0.156.0+26.2.jar",
     str(Path.home() / "01_TM/Coding/Minecraft/HudRendererLib/build/libs/hudrendererlib-1.0.7.jar"),
     str(Path.home() / "01_TM/Coding/Minecraft/BrainageHUD/build/libs/brainagehud-1.0.3.jar"),
     str(Path.home() / "01_TM/Coding/Minecraft/SimpleTPA/build/libs/simpletpa-1.2.0.jar"),
     str(Path.home() / "01_TM/Coding/Minecraft/SimpleHomes/build/libs/simplehomes-1.0.0.jar"),
     str(Path.home() / "01_TM/Coding/Minecraft/SpawnCommands/build/libs/spawncommands-1.0.0.jar"),
-    "/home/thomas/.gradle/caches/modules-2/files-2.1/me.shedaniel.cloth/cloth-config-fabric/"
+    "<gradle-home>/caches/modules-2/files-2.1/me.shedaniel.cloth/cloth-config-fabric/"
     "26.2.155/babcf16dbd15e09d326e21ffe85ab3f7d843ef9e/cloth-config-fabric-26.2.155.jar",
     str(Path.home() / "01_TM/Coding/Minecraft/BrainageLib/build/libs/brainagelib-1.0.1.jar"),
 ]
