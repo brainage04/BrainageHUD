@@ -12,7 +12,7 @@ The Forge builds share the renderer, editor, settings and waypoint model in `leg
 
 ## Comparing movement
 
-Use JDK 25, the pinned HudRendererLib from `gradle.properties`, Python 3 with Pillow 10.1 or newer, Xvfb, `xdotool` and FFmpeg with `libx264rgb` and `drawtext`. Run `tools/check-movement.sh /absolute/path/to/new-output` at the repository root, or dispatch the **Forge and HUD parity** workflow. Each client runs in an isolated 1920×1080 display at GUI scale 3.
+Use JDK 25, the pinned HudRendererLib from `gradle.properties`, Python 3 with Pillow 10.1 or newer, a dedicated 1920×1080 graphics-card X display, `xdotool` and FFmpeg with `libx264rgb` and `drawtext`. Name the display with `BRAINAGEHUD_DISPLAY=:1`, `GTR_RECORDING_DISPLAY=:1` or `/etc/gametest-recording-display` (`:1 NVIDIA`); the script rejects display `:0`, missing displays, wrong sizes and software rasterizers — there is no Xvfb fallback outside GitHub Actions CI. Run `tools/check-movement.sh /absolute/path/to/new-output` at the repository root, or dispatch the **Forge and HUD parity** workflow (its GitHub-hosted runner has no GPU and uses Xvfb software OpenGL). Each client renders at 1920×1080 and GUI scale 3.
 
 `movement-comparison.mp4` shows real gameplay and the original-size label above it. The review film retimes each interval to one second. `comparison.tsv` measures the native screenshots and three lossless video frames preceding each checkpoint. Missing captures, incorrect text bounds, different letter shapes and colour drift fail the comparison; the raw pixel column includes the underlying terrain. The full settings, layout editor and waypoint images are for visual review, not assertions that the game versions render identical menus.
 

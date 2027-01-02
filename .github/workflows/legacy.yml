@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 45
     env:
       ALSOFT_DRIVERS: 'null'
+      # GitHub-hosted runners have no graphics card: this CI-only lane renders the HUD comparison under Xvfb in software.
       LIBGL_ALWAYS_SOFTWARE: '1'
       SDL_VIDEO_FORCE_EGL: '1'
     steps:
