@@ -18,6 +18,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -45,9 +46,15 @@ final class Settings {
         if (Files.exists(old) && !Files.exists(file("legacy"))) {
             JsonObject previous = read(old);
             if (previous != null) {
+                JsonObject oldRenderer = GSON.toJsonTree(renderer).getAsJsonObject();
+                JsonObject oldElements = GSON.toJsonTree(elements).getAsJsonObject();
+                JsonObject oldOptions = GSON.toJsonTree(options).getAsJsonObject();
                 try {
                     Migration.importSettings(previous, this);
-                } catch (IllegalArgumentException | IllegalStateException | ClassCastException invalid) {
+                } catch (RuntimeException invalid) {
+                    replace(renderer, oldRenderer);
+                    replace(elements, oldElements);
+                    replace(options, oldOptions);
                     LOG.log(Level.WARNING, "Could not import " + old, invalid);
                 }
             }
@@ -55,6 +62,15 @@ final class Settings {
         load("renderer", renderer);
         load("elements", elements);
         load("legacy", options);
+    }
+
+    private static void replace(JsonObject target, JsonObject source) {
+        ArrayList<String> keys = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : target.entrySet()) keys.add(entry.getKey());
+        for (String key : keys) target.remove(key);
+        for (Map.Entry<String, JsonElement> entry : source.entrySet()) {
+            target.add(entry.getKey(), entry.getValue());
+        }
     }
 
     private boolean aliasesOriginal() {

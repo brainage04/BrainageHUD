@@ -122,12 +122,22 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
         final int gap = HudRendererLib.getPadding(settings) * 2;
         final boolean isBesideHotbar = isBesideHotbar(settings);
         final int free =
-                HudRenderer.getScaledWidth()
-                        - (isBesideHotbar ? screenMargin() + afterHotbar() : gap * 2);
+                freeWidth(
+                        HudRenderer.getScaledWidth(),
+                        gap,
+                        screenMargin(),
+                        isBesideHotbar ? afterHotbar() : 0,
+                        isBesideHotbar);
         final int slotWidth = slotWidth(stacks, config, renderer);
         final int rowWidth = slotWidth * stacks.size() - (HOTBAR_SLOT_WIDTH - ITEM_ICON_SIZE);
         if (config.showItemNames || rowWidth > free) {
-            drawList(drawContext, stacks, config, renderer, gap, free - gap * 2 - screenMargin());
+            drawList(
+                    drawContext,
+                    stacks,
+                    config,
+                    renderer,
+                    gap,
+                    listFreeWidth(free, gap, screenMargin(), isBesideHotbar));
             return;
         }
         final float scale = numberScale(config);
@@ -293,6 +303,25 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
                 y,
                 HudRendererLib.getTextColour(settings),
                 settings);
+    }
+
+    /** The room for the row or listed items after the hotbar, or the screen's box padding. */
+    static int freeWidth(
+            final int screenWidth,
+            final int gap,
+            final int screenMargin,
+            final int afterHotbar,
+            final boolean besideHotbar) {
+        return screenWidth - (besideHotbar ? screenMargin + afterHotbar : gap * 2);
+    }
+
+    /**
+     * The room for listed names. Beside the hotbar the box keeps a screen margin at both ends;
+     * elsewhere the content takes the full free width without the box padding counted twice.
+     */
+    static int listFreeWidth(
+            final int free, final int gap, final int screenMargin, final boolean besideHotbar) {
+        return besideHotbar ? free - gap * 2 - screenMargin : free;
     }
 
     private static boolean isBesideHotbar(final CoreSettings settings) {

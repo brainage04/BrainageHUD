@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /** Measures label/value spans independently so that EDGES needs no fabricated spacing glyphs. */
 final class Panel {
     private static final Pattern CODES = Pattern.compile("\u00a7.");
-    private static final Pattern NUMBER = Pattern.compile("-?[0-9]+(?:[.,][0-9]+)?");
+    private static final Pattern NUMBER = Pattern.compile("[+-]?[0-9]+(?:[.,][0-9]+)?");
     final String id, name;
     final JsonObject options, core, link, overrides, lines;
     private final Settings settings;
@@ -98,7 +98,7 @@ final class Panel {
                 : number("padding", "elementPadding"), 0, 16);
         colour = 0xff000000 | number("textColour", "textColour");
         background = style.equals("BACKDROP") ? HudLayout.backdropAlpha(number("backdropOpacity", "backdropOpacity")) << 24 : 0;
-        scale = options.has("scalePercent") ? HudLayout.clamp(value("scalePercent"), 25, 300) / 100f : 1f;
+        scale = options.has("scalePercent") ? HudLayout.clamp(value("scalePercent"), 50, 300) / 100f : 1f;
         int room = (int) ((screenWidth - settings.margin() * 2 - 4 * padding) / scale) + 1;
         int limit = number("maxWidth", "maxElementWidth");
         maxWidth = Math.max(1, limit > 0 ? Math.min(room, limit) : room);
@@ -243,11 +243,15 @@ final class Panel {
     }
 
     String filled(String value, String widest) {
-        if (!spacing.equals("FILL") || value.length() >= widest.length() || !NUMBER.matcher(value).matches()) return value;
-        int sign = value.charAt(0) == '-' ? 1 : 0;
-        StringBuilder result = new StringBuilder(widest.length());
-        if (sign != 0) result.append('-');
-        for (int i = value.length(); i < widest.length(); i++) result.append('0');
+        return filled(value, widest.length());
+    }
+
+    String filled(String value, int length) {
+        if (!spacing.equals("FILL") || value.length() >= length || !NUMBER.matcher(value).matches()) return value;
+        int sign = value.charAt(0) == '-' || value.charAt(0) == '+' ? 1 : 0;
+        StringBuilder result = new StringBuilder(length);
+        if (sign != 0) result.append(value.charAt(0));
+        for (int i = value.length(); i < length; i++) result.append('0');
         return result.append(value, sign, value.length()).toString();
     }
 
@@ -289,13 +293,25 @@ final class Panel {
             left = HudLayout.linkedX(side, parent.axisX, parent.left, parent.width, width, gap);
             top = HudLayout.linkedY(side, 0, parent.top, parent.height, height, 0);
         } else {
-            left = HudLayout.align(axisX, screenWidth, width) + core.get("x").getAsInt();
-            top = HudLayout.align(axisY, screenHeight, height) + core.get("y").getAsInt();
+            // Limit the displacement before adding it: a hand-edited offset can
+            // overflow both the anchor sum and the far edge of the panel.
+            int dx = HudLayout.clamp((int) core.get("x").getAsDouble(), -screenWidth, screenWidth);
+            int dy = HudLayout.clamp((int) core.get("y").getAsDouble(), -screenHeight, screenHeight);
+            left = HudLayout.align(axisX, screenWidth, width) + dx;
+            top = HudLayout.align(axisY, screenHeight, height) + dy;
             if (axisX == 1 && axisY == 1 && (id.equals("reach") || id.equals("fishing"))) {
-                top = (screenHeight - 15) / 2 + 12 + settings.margin() + core.get("y").getAsInt();
+                top = (screenHeight - 15) / 2 + 12 + settings.margin() + dy;
             }
-            if (besideHotbar() && screenWidth / 2 >= 112 + width - HudLayout.inset(padding)) {
-                left = screenWidth / 2 + 112 - (slotWidth == 0 ? 0 : HudLayout.inset(padding));
+            int hotbarLeft = screenWidth / 2 + 112;
+            if (besideHotbar() && slotWidth == 0) {
+                int candidate = hotbarLeft + settings.margin();
+                if (candidate + width <= screenWidth - settings.margin()) left = candidate;
+                else if (screenWidth / 2 >= 112 + width - HudLayout.inset(padding)) left = hotbarLeft;
+                else if (settings.renderer.get("avoidVanillaHud").getAsBoolean()) {
+                    top = Math.min(top, screenHeight - 49 - height);
+                }
+            } else if (besideHotbar() && screenWidth / 2 >= 112 + width - HudLayout.inset(padding)) {
+                left = hotbarLeft - HudLayout.inset(padding);
             } else if (settings.renderer.get("avoidVanillaHud").getAsBoolean() && axisX == 1 && axisY == 2) {
                 top = Math.min(top, screenHeight - 49 - height);
             }
@@ -364,7 +380,8 @@ final class Panel {
                     drawText(c, row.duration, timeX, y + 9, row.colour);
                 }
             } else {
-                y += Math.max(0, (iconSize - 7) / 2);
+                // Armour item names sit one pixel lower than the icon centre, as in ArmourInfoHud.
+                y += id.equals("armourInfo") ? 5 : Math.max(0, (iconSize - 7) / 2);
             }
             boolean shrink = line > room && room > 0;
             if (shrink) {

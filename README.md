@@ -69,6 +69,8 @@ The other keys are in the BrainageHUD category of the controls screen.
 
 Every setting is in the config editor, grouped by the editor's own categories. Each category with settings of its own is collapsed below.
 
+On Fabric and NeoForge, an invalid setting falls back to its default where possible. If the config or waypoints file can't be read, the next save keeps a copy beside it with the suffix `.unreadable`. On legacy Forge, BrainageHUD leaves unreadable files in place and skips saving them.
+
 Every HUD element has the same Core Settings:
 
 - **Enabled**

@@ -191,8 +191,13 @@ final class Panels {
             case "itemLog":
                 p.iconSize = 16;
                 p.iconGap = 4;
+                int widestDelta = 0;
                 for (History.Change change : history.changes) {
-                    p.text((change.delta > 0 ? "§a+" : "§c") + change.delta + "x §r" + change.name);
+                    widestDelta = Math.max(widestDelta, delta(change.delta).length());
+                }
+                for (History.Change change : history.changes) {
+                    String value = p.filled(delta(change.delta), widestDelta);
+                    p.text((change.delta > 0 ? "§a" : "§c") + value + "x §r" + change.name);
                     p.last().icon = change.stack;
                     p.last().colour = (history.alpha(change, p.value("fadeSeconds")) << 24) | (p.colour & 0xffffff);
                 }
@@ -256,8 +261,17 @@ final class Panels {
         p.pair("position", label, p.filled(decimal(pos, places), widest) + chunk, widest + chunk, 1);
     }
 
+    private static String delta(int delta) {
+        return (delta > 0 ? "+" : "") + delta;
+    }
+
     private static void stats(Panel p, String key, String text) {
-        if (!text.isEmpty()) p.pair(key, text.substring(0, 3), text.substring(3), "9999/9999", 1);
+        if (text.isEmpty()) return;
+        String counts = text.substring(3);
+        int slash = counts.indexOf('/');
+        String value = p.filled(counts.substring(0, slash), "9999") + "/"
+                + p.filled(counts.substring(slash + 1), "9999");
+        p.pair(key, text.substring(0, 3), value, "9999/9999", 1);
     }
 
     private void position(Panel p) {
@@ -280,7 +294,9 @@ final class Panels {
             if (p.on("showRotation") && (!p.on("rotationOnlyWithFarmingTool") || f.farmingTool)) {
                 int places = p.value("rotationDecimalPlaces");
                 String left = p.filled(decimal(yaw, places), decimal(-180, places));
-                if (p.on("showTrueYaw") && f.yaw != yaw) left += " [" + decimal(f.yaw, places) + "]";
+                if (p.on("showTrueYaw") && f.yaw != yaw) {
+                    left += " [" + p.filled(decimal(f.yaw, places), decimal(-9999, places)) + "]";
+                }
                 String pitch = decimal(-90, places);
                 String rotation = p.prefix("rotation", "Rotation:");
                 String end = p.edges() ? " " : " / ";
@@ -309,22 +325,25 @@ final class Panels {
             Runtime vm = Runtime.getRuntime();
             long max = capture == null ? vm.maxMemory() : capture.maxBytes;
             long used = capture == null ? vm.totalMemory() - vm.freeMemory() : capture.usedBytes;
-            String end = "/" + (max >> 20) + "MB)";
-            p.pair("ram", "RAM: ", (used * 100 / max) + "% (" + (used >> 20) + end, "100% (" + (max >> 20) + end);
+            long maxMb = max >> 20;
+            String end = "/" + maxMb + "MB)";
+            String percent = p.filled(Long.toString(used * 100 / max), "100");
+            String mebibytes = p.filled(Long.toString(used >> 20), Long.toString(maxMb));
+            p.pair("ram", "RAM: ", percent + "% (" + mebibytes + end, "100% (" + maxMb + end);
         }
         if (p.on("showGpuUsage")) {
             double usage = capture == null ? f.gpuUsage : capture.gpuPercent;
-            String value = usage < 0 ? "-" : Math.round(usage) + "%";
+            String value = usage < 0 ? "-" : p.filled(Long.toString(Math.round(usage)), "100") + "%";
             p.pair("gpu", "GPU: ", value, "100%");
         }
         if (p.on("showGpuFrameTime")) {
             double millis = capture == null ? f.gpuFrameTime : capture.gpuMillis;
-            String value = millis < 0 ? "-" : decimal(millis, 1) + " ms";
+            String value = millis < 0 ? "-" : p.filled(decimal(millis, 1), decimal(999, 1)) + " ms";
             p.pair("gpuTime", "GPU Time: ", value, decimal(999, 1) + " ms");
         }
         if (p.on("showCpuUsage")) {
             long percent = capture == null ? cpuPercent() : capture.cpuPercent;
-            p.pair("cpu", "CPU: ", percent < 0 ? "-" : percent + "%", "100%");
+            p.pair("cpu", "CPU: ", percent < 0 ? "-" : p.filled(Long.toString(percent), "100") + "%", "100%");
         }
     }
 
@@ -355,10 +374,13 @@ final class Panels {
 
     private static void speed(Panel p, String label, double speed) {
         int places = p.value("decimalPlaces");
-        String suffix = p.on("showBlocksPerTick") ? " (" + decimal(speed, places) + " m/tick)" : "";
+        boolean ticks = p.on("showBlocksPerTick");
+        String blocks = decimal(-99, places);
+        String suffix = ticks ? " (" + p.filled(decimal(speed, places), blocks) + " m/tick)" : "";
+        String widestSuffix = ticks ? " (" + blocks + " m/tick)" : "";
         String widest = decimal(-999, places);
         p.pair(label.equals("Speed") ? "speed" : "axes", label + ": ", p.filled(decimal(20 * speed, places), widest)
-                + " m/s" + suffix, widest + " m/s" + suffix);
+                + " m/s" + suffix, widest + " m/s" + widestSuffix);
     }
 
     private static void count(Panel p, String name, int amount, String slots) {
@@ -411,14 +433,16 @@ final class Panels {
 
     private void armour(Panel p) {
         p.iconSize = 16;
-        p.iconGap = p.padding;
+        p.iconGap = HudLayout.inset(p.padding);
+        String format = p.string("durabilityFormat");
+        boolean showNames = p.on("showItemNames");
         for (HudFrame.Equipment slot : f.equipment) {
             if (!p.on(slot.mainHand ? "showMainHand" : "showArmour")) continue;
             int remaining = slot.maxDamage - slot.damage;
             String value = "", widest = "";
             if (slot.maxDamage > 0) {
                 String max = Integer.toString(slot.maxDamage);
-                switch (p.string("durabilityFormat")) {
+                switch (format) {
                     case "PERCENTAGE":
                         int places = p.value("durabilityDecimalPlaces");
                         widest = decimal(100, places) + "%";
@@ -435,7 +459,9 @@ final class Panels {
                     default: break;
                 }
             }
-            p.pair("items", p.on("showItemNames") ? slot.name + " " : "", value, widest);
+            boolean hasDurability = slot.maxDamage > 0 && !format.equals("NONE");
+            String label = showNames ? slot.name + (hasDurability ? ": " : "") : "";
+            p.pair("items", label, value, widest);
             p.last().icon = slot.stack;
             if (p.on("showDurabilityBar") && slot.damage > 0 && slot.maxDamage > 0) {
                 float fraction = (float) remaining / slot.maxDamage;

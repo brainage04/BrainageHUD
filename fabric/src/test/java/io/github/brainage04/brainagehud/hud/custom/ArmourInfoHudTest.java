@@ -59,4 +59,16 @@ class ArmourInfoHudTest {
 
         assertEquals("Stone", ArmourInfoHud.generateItemInfo(new ItemStack(Items.STONE), config));
     }
+
+    @Test
+    void listRoomCountsTheBoxPaddingOnceOutsideTheHotbar() {
+        final int gap = 4;
+        final int free = ArmourInfoHud.freeWidth(640, gap, 5, 432, false);
+        assertEquals(632, free);
+        assertEquals(632, ArmourInfoHud.listFreeWidth(free, gap, 5, false));
+
+        final int beside = ArmourInfoHud.freeWidth(640, gap, 5, 432, true);
+        assertEquals(203, beside);
+        assertEquals(190, ArmourInfoHud.listFreeWidth(beside, gap, 5, true));
+    }
 }
