@@ -24,8 +24,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
 import net.minecraft.util.Mth;
@@ -273,14 +273,14 @@ public class ArmourInfoHud implements ICoreHudElement<ArmourInfoHudConfig> {
             final int barX = x + 2;
             final int barY = y + DURABILITY_BAR_OFFSET_Y;
             drawContext.fill(
-                    RenderPipelines.GUI,
+                    GuiPipeline.DEFAULT,
                     barX,
                     barY,
                     barX + Item.MAX_BAR_WIDTH,
                     barY + 2,
                     CommonColors.BLACK);
             drawContext.fill(
-                    RenderPipelines.GUI,
+                    GuiPipeline.DEFAULT,
                     barX,
                     barY,
                     barX + stack.getBarWidth(),

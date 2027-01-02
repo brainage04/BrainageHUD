@@ -13,25 +13,34 @@ import io.github.brainage04.brainagehud.command.core.argument.ClientHolderRefere
 import io.github.brainage04.brainagehud.util.ChatFeedback;
 import io.github.brainage04.brainagehud.util.ConfigUtils;
 import java.math.BigDecimal;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
+import org.jetbrains.annotations.Nullable;
 
 public final class ModCommands {
     private ModCommands() {}
 
-    public static <S extends SharedSuggestionProvider> void registerClientCommands(
-            final CommandDispatcher<S> dispatcher, final CommandBuildContext registryAccess) {
+    public static <S> void registerClientCommands(
+            final CommandDispatcher<S> dispatcher, final CommandBuildContext buildContext) {
+        registerClientCommands(dispatcher, ModCommands::clientRegistries);
+    }
+
+    public static <S> void registerClientCommands(
+            final CommandDispatcher<S> dispatcher,
+            final Supplier<HolderLookup.@Nullable Provider> registries) {
         dispatcher.register(
                 LiteralArgumentBuilder.<S>literal("getenchantinfo")
                         .then(
                                 RequiredArgumentBuilder.<S, Holder.Reference<Enchantment>>argument(
                                                 "enchantmentId",
                                                 ClientHolderReferenceArgumentType.registryEntry(
-                                                        registryAccess, Registries.ENCHANTMENT))
+                                                        registries, Registries.ENCHANTMENT))
                                         .executes(
                                                 context ->
                                                         GetEnchantInfoCommand.execute(
@@ -56,7 +65,7 @@ public final class ModCommands {
                                 RequiredArgumentBuilder.<S, Holder.Reference<Item>>argument(
                                                 "item",
                                                 ClientHolderReferenceArgumentType.registryEntry(
-                                                        registryAccess, Registries.ITEM))
+                                                        registries, Registries.ITEM))
                                         .executes(
                                                 context ->
                                                         GetEnchantsCommand.execute(
@@ -75,7 +84,7 @@ public final class ModCommands {
                                                                 "enchantmentId",
                                                                 ClientHolderReferenceArgumentType
                                                                         .registryEntry(
-                                                                                registryAccess,
+                                                                                registries,
                                                                                 Registries
                                                                                         .ENCHANTMENT))
                                                         .executes(
@@ -94,7 +103,7 @@ public final class ModCommands {
                                                                 "enchantmentId",
                                                                 ClientHolderReferenceArgumentType
                                                                         .registryEntry(
-                                                                                registryAccess,
+                                                                                registries,
                                                                                 Registries
                                                                                         .ENCHANTMENT))
                                                         .executes(
@@ -124,6 +133,16 @@ public final class ModCommands {
                                                         setFullbright(
                                                                 FloatArgumentType.getFloat(
                                                                         context, "amount")))));
+    }
+
+    private static HolderLookup.@Nullable Provider clientRegistries() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            return minecraft.level.registryAccess();
+        }
+        return minecraft.getConnection() != null
+                ? minecraft.getConnection().registryAccess()
+                : null;
     }
 
     private static int setFullbright(final float amount) {

@@ -19,9 +19,9 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -120,7 +120,7 @@ public class StatusEffectHud implements ICoreHudElement<StatusEffectHudConfig> {
         for (Entry entry : entries) {
             if (entry.effect() != null) {
                 drawContext.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         Hud.getMobEffectSprite(entry.effect().getEffect()),
                         posX,
                         entryPosY - ICON_RAISE,

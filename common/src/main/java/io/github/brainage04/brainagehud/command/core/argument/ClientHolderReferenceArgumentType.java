@@ -9,8 +9,8 @@ import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.SharedSuggestionProvider;
+import java.util.function.Supplier;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
+import org.jetbrains.annotations.Nullable;
 
 public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder.Reference<T>> {
     public static final Dynamic2CommandExceptionType NOT_FOUND_EXCEPTION =
@@ -33,22 +34,22 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
                                     "argument.resource.invalid_type", element, type, expectedType));
 
     private final ResourceKey<? extends Registry<T>> registryRef;
-    private final HolderLookup.RegistryLookup<T> registryLookup;
+    private final Supplier<HolderLookup.@Nullable Provider> registries;
 
     public ClientHolderReferenceArgumentType(
-            final CommandBuildContext registryAccess,
+            final Supplier<HolderLookup.@Nullable Provider> registries,
             final ResourceKey<? extends Registry<T>> registryRef) {
         this.registryRef = registryRef;
-        this.registryLookup = registryAccess.lookupOrThrow(registryRef);
+        this.registries = registries;
     }
 
     public static <T> ClientHolderReferenceArgumentType<T> registryEntry(
-            final CommandBuildContext registryAccess,
+            final Supplier<HolderLookup.@Nullable Provider> registries,
             final ResourceKey<? extends Registry<T>> registryRef) {
-        return new ClientHolderReferenceArgumentType<>(registryAccess, registryRef);
+        return new ClientHolderReferenceArgumentType<>(registries, registryRef);
     }
 
-    public static <S extends SharedSuggestionProvider, T> Holder.Reference<T> getHolder(
+    public static <S, T> Holder.Reference<T> getHolder(
             final CommandContext<S> context,
             final String name,
             final ResourceKey<Registry<T>> registryRef)
@@ -64,12 +65,12 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
         }
     }
 
-    public static <S extends SharedSuggestionProvider> Holder.Reference<Enchantment> getEnchantment(
+    public static <S> Holder.Reference<Enchantment> getEnchantment(
             final CommandContext<S> context, final String name) throws CommandSyntaxException {
         return getHolder(context, name, Registries.ENCHANTMENT);
     }
 
-    public static <S extends SharedSuggestionProvider> Holder.Reference<Item> getItem(
+    public static <S> Holder.Reference<Item> getItem(
             final CommandContext<S> context, final String name) throws CommandSyntaxException {
         return getHolder(context, name, Registries.ITEM);
     }
@@ -79,8 +80,12 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
             throws CommandSyntaxException {
         final Identifier identifier = Identifier.read(stringReader);
         final ResourceKey<T> registryKey = ResourceKey.create(this.registryRef, identifier);
-        return this.registryLookup
-                .get(registryKey)
+        final HolderLookup.RegistryLookup<T> lookup = this.lookup();
+        if (lookup == null) {
+            throw NOT_FOUND_EXCEPTION.createWithContext(
+                    stringReader, identifier, this.registryRef.identifier());
+        }
+        return lookup.get(registryKey)
                 .orElseThrow(
                         () ->
                                 NOT_FOUND_EXCEPTION.createWithContext(
@@ -90,7 +95,16 @@ public class ClientHolderReferenceArgumentType<T> implements ArgumentType<Holder
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(
             final CommandContext<S> context, final SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggestResource(
-                this.registryLookup.listElementIds().map(ResourceKey::identifier), builder);
+        final HolderLookup.RegistryLookup<T> lookup = this.lookup();
+        if (lookup == null) {
+            return Suggestions.empty();
+        }
+        return SuggestionContext.suggestResource(
+                lookup.listElementIds().map(ResourceKey::identifier), builder);
+    }
+
+    private HolderLookup.@Nullable RegistryLookup<T> lookup() {
+        final HolderLookup.Provider provider = this.registries.get();
+        return provider == null ? null : provider.lookup(this.registryRef).orElse(null);
     }
 }

@@ -146,7 +146,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     final int y = row.getContentYMiddle();
                     final GuiGraphicsExtractor graphics =
                             new GuiGraphicsExtractor(client, state, x, y);
-                    row.extractContent(graphics, x, y, true, 0);
+                    row.extractContent(graphics, true);
                     final List<ScreenRectangle> labels = new ArrayList<>();
                     state.forEachText(
                             text ->
@@ -159,7 +159,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         throw new AssertionError(
                                 "Expected name and subtitle inside row: " + labels);
                     }
-                    graphics.extractDeferredElements(x, y, 0);
+                    graphics.extractDeferredElements();
                     final StringBuilder texts = new StringBuilder();
                     state.forEachText(
                             text ->

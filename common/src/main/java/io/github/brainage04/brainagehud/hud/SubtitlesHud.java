@@ -114,7 +114,10 @@ public class SubtitlesHud implements ICoreHudElement<SubtitlesHudConfig>, SoundE
 
     @Override
     public void onPlaySound(
-            final SoundInstance sound, final WeighedSoundEvents soundEvent, final float range) {
+            final SoundInstance sound,
+            final WeighedSoundEvents soundEvent,
+            final float range,
+            final boolean isMuted) {
         final Component text = soundEvent.getSubtitle();
         if (text == null) {
             return;

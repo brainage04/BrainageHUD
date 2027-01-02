@@ -126,12 +126,8 @@ public class WaypointsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics,
-            final int mouseX,
-            final int mouseY,
-            final float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, WHITE);
 
         if (this.waypoints == null) {
@@ -305,12 +301,7 @@ public class WaypointsScreen extends Screen {
         }
 
         @Override
-        public void extractContent(
-                final GuiGraphicsExtractor graphics,
-                final int mouseX,
-                final int mouseY,
-                final boolean hovered,
-                final float partialTick) {
+        public void extractContent(final GuiGraphicsExtractor graphics, final boolean hovered) {
             final int x = this.getContentX() + TEXT_INSET;
             final int y = this.getContentY() + 1;
             final Font font = WaypointsScreen.this.font;
@@ -321,7 +312,7 @@ public class WaypointsScreen extends Screen {
             }
             graphics.text(font, this.detail, x, y + DETAIL_LINE_OFFSET, GREY);
             if (hovered && this.tooltip != null) {
-                graphics.setTooltipForNextFrame(this.tooltip, mouseX, mouseY);
+                graphics.setTooltipForNextFrame(this.tooltip, graphics.mouseX(), graphics.mouseY());
             }
         }
 

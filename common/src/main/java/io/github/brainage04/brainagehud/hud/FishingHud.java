@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +21,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.FluidState;
 
 /**
@@ -64,7 +64,7 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         }
 
         final BlockPos hookPos = hook.blockPosition();
-        if (!hook.level().getFluidState(hookPos).is(FluidTags.WATER)) {
+        if (!hook.level().getFluidState(hookPos).is(FluidIds.WATER)) {
             lines.line("water").label("Bobber: ").text(NOT_IN_WATER);
             return lines.build();
         }
@@ -210,7 +210,7 @@ public class FishingHud implements IBasicCoreHudElement<FishingHudConfig> {
         }
 
         final FluidState fluid = state.getFluidState();
-        if (fluid.is(FluidTags.WATER)
+        if (fluid.is(FluidIds.WATER)
                 && fluid.isSource()
                 && state.getCollisionShape(level, pos).isEmpty()) {
             return EnumLayer.INSIDE_WATER;

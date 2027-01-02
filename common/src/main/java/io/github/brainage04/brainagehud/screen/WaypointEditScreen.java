@@ -139,12 +139,8 @@ public class WaypointEditScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            final GuiGraphicsExtractor graphics,
-            final int mouseX,
-            final int mouseY,
-            final float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(final GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, TITLE_Y, WHITE);
         graphics.text(
                 this.font, "Name", this.nameBox.getX(), this.nameBox.getY() - LABEL_OFFSET, GREY);
