@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -135,7 +134,7 @@ class WaypointRendererTest {
         // a helper, so the test mirrors its formula.
         for (int chunks = 1; chunks <= 64; chunks++) {
             final float blocks = chunks * (float) SectionPos.SECTION_SIZE;
-            final float fogSpan = Mth.clamp(blocks / 10.0F, 4.0F, 64.0F);
+            final float fogSpan = Math.clamp(blocks / 10.0F, 4.0F, 64.0F);
             final float fogStart = blocks - fogSpan;
             final double projectionDistance =
                     WaypointRenderer.projectionDistance(chunks, OVERWORLD_FOG_END);

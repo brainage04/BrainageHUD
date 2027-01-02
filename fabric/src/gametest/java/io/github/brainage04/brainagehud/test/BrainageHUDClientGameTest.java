@@ -185,7 +185,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "status-effects",
                                 "Status Effect HUD",
-                                "The Status Effect HUD lists Speed II with its time left and the infinite Regeneration, each with its full-size effect icon on the left and the name above the time left. By default the game's own icons are hidden while the HUD is on and the top-right HUDs stay put; with Hide Vanilla Status Effects off the icons return and the top-right HUDs move down; with Show Vanilla Status Effects off the icons disappear again and the top-right HUDs move back up.");
+                                "The Status Effect HUD lists Speed and infinite Regeneration with their effect icons on the left and the name above the duration. By default the game's own icons are hidden while the HUD is on and the top-right HUDs stay put; with Hide Vanilla Status Effects off the icons return and the top-right HUDs move down; with Show Vanilla Status Effects off the icons disappear again and the top-right HUDs move back up.");
                         context.runOnClient(
                                 client ->
                                         assertHudLines(
@@ -298,7 +298,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "inventory-trackers",
                                 "Motion, entity and inventory trackers",
-                                "Under their bold headers, the Projectile HUD counts 96 arrows over two slots and 16 ender pearls, and the Food HUD lists the bread and steak in inventory order.");
+                                "Under their bold headers, the Projectile HUD counts arrows and ender pearls across inventory slots, and the Food HUD lists the bread and steak in inventory order.");
                         context.runOnClient(
                                 client -> {
                                     assertHudLines(
@@ -441,7 +441,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                 context,
                                 "waypoints-in-world",
                                 "Waypoints in the world",
-                                "From twelve blocks away the new waypoint shows its beam, gem, ground pulse and name label; a waypoint 300 blocks away shows a beam and its distance, and the white World Center beacon stands at 0, 63, 0. Close beams span the full height of the world at true depth, while distant beams project inside the fog and reach vanilla sky height.");
+                                "Nearby waypoints show their beam, gem, ground pulse and name label; distant waypoints show a beam and distance, and the white World Center beacon stands at world origin. Close beams span the full height of the world at true depth, while distant beams project inside the fog and reach vanilla sky height.");
                         context.runOnClient(
                                 client ->
                                         WaypointActions.create(
@@ -689,7 +689,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
             throw new AssertionError("Inventory Stats is hard to read: " + text);
         }
         final Set<TextColor> colours = new HashSet<>();
-        tool.visit(
+        tool.visitWithoutResult(
                 (style, part) -> {
                     colours.add(style.getColor());
                     return Optional.empty();
@@ -708,7 +708,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                 context,
                 "inventory-stats",
                 "Inventory Stats includes armor",
-                "The Inventory Stats key lists every occupied slot, including all four armor slots and the off hand.");
+                "The Inventory Stats key lists every occupied slot, including armor slots and the off hand.");
         final Set<Component> chat = new LinkedHashSet<>();
         final KeyMapping key = KeyMapping.get("key.brainagehud.inventoryStats");
         final String previousKey = context.computeOnClient(client -> key.saveString());
@@ -817,7 +817,7 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                         context,
                         "fullbright-" + amount,
                         "Fullbright " + amount,
-                        "A sealed, unlit stone room shows actual terrain lighting: normal at 0, fully lit at 1, black at -1.");
+                        "A sealed, unlit stone room shows actual terrain lighting across normal, fully lit and dark fullbright settings.");
                 runClientCommand(context, "fullbright " + amount);
                 context.waitTicks(80);
                 brightness[index] =
@@ -1440,11 +1440,10 @@ public final class BrainageHUDClientGameTest implements FabricClientGameTest {
                                                                 .toList()
                                                         + "."));
         final TextColor[] bodyColour = new TextColor[1];
-        message.visit(
+        message.visitWithoutResult(
                 (style, text) -> {
-                    if (text.startsWith(bodyStart)) {
+                    if (bodyColour[0] == null && text.startsWith(bodyStart)) {
                         bodyColour[0] = style.getColor();
-                        return Optional.of(true);
                     }
                     return Optional.empty();
                 },

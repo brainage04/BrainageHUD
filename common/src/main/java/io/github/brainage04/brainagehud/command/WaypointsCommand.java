@@ -12,7 +12,7 @@ import io.github.brainage04.brainagehud.waypoint.WaypointActions;
 import io.github.brainage04.brainagehud.waypoint.WaypointStore;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -29,8 +29,7 @@ public final class WaypointsCommand {
 
     private WaypointsCommand() {}
 
-    public static <S extends SharedSuggestionProvider> void register(
-            final CommandDispatcher<S> dispatcher) {
+    public static <S> void register(final CommandDispatcher<S> dispatcher) {
         dispatcher.register(
                 LiteralArgumentBuilder.<S>literal("waypoints")
                         .executes(context -> openScreen())
@@ -71,20 +70,19 @@ public final class WaypointsCommand {
                                                                 "name", StringArgumentType.string())
                                                         .suggests(
                                                                 (context, builder) ->
-                                                                        SharedSuggestionProvider
-                                                                                .suggest(
-                                                                                        WaypointStore
-                                                                                                .current()
-                                                                                                .orElse(
-                                                                                                        List
-                                                                                                                .of())
-                                                                                                .stream()
-                                                                                                .map(
-                                                                                                        waypoint ->
-                                                                                                                StringArgumentType
-                                                                                                                        .escapeIfRequired(
-                                                                                                                                waypoint.name)),
-                                                                                        builder))
+                                                                        SuggestionContext.suggest(
+                                                                                WaypointStore
+                                                                                        .current()
+                                                                                        .orElse(
+                                                                                                List
+                                                                                                        .of())
+                                                                                        .stream()
+                                                                                        .map(
+                                                                                                waypoint ->
+                                                                                                        StringArgumentType
+                                                                                                                .escapeIfRequired(
+                                                                                                                        waypoint.name)),
+                                                                                builder))
                                                         .executes(
                                                                 context ->
                                                                         WaypointActions.remove(

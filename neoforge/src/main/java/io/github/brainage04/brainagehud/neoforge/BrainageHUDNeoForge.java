@@ -16,10 +16,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -32,12 +32,12 @@ public final class BrainageHUDNeoForge {
                 (modContainer, parent) ->
                         AutoConfigClient.getConfigScreen(ModConfig.class, parent).get());
         modBus.addListener(
-                (RegisterGuiLayersEvent event) ->
+                (RegisterHudLayersEvent event) ->
                         event.registerAbove(
-                                VanillaGuiLayers.CAMERA_OVERLAYS,
+                                VanillaHudLayers.CAMERA_OVERLAYS,
                                 Identifier.fromNamespaceAndPath(
                                         BrainageHUD.MOD_ID, "waypoint_labels"),
-                                (graphics, deltaTracker) -> WaypointLabels.extract(graphics)));
+                                WaypointLabels::extract));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> ModTickEvents.onClientTick());
         NeoForge.EVENT_BUS.addListener(
                 (ItemTooltipEvent event) ->

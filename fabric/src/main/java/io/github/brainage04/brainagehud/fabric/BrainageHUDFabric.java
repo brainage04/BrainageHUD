@@ -36,12 +36,12 @@ public final class BrainageHUDFabric implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.MISC_OVERLAYS,
                 Identifier.fromNamespaceAndPath(BrainageHUD.MOD_ID, "waypoint_labels"),
-                (graphics, deltaTracker) -> WaypointLabels.extract(graphics));
+                WaypointLabels::extract);
         // the only layer that the game still draws while F1 hides the HUD (Hud.java:232, 26.3)
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.SLEEP,
                 Identifier.fromNamespaceAndPath(BrainageHUD.MOD_ID, "waypoint_labels_without_hud"),
-                (graphics, deltaTracker) -> {
+                graphics -> {
                     if (Minecraft.getInstance().gui.hud.isHidden()) {
                         WaypointLabels.extract(graphics);
                     }

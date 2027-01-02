@@ -321,7 +321,7 @@ public final class BrainageHudShowcase {
                                 client.options.guiScale().set(GUI_SCALE);
                                 client.resizeGui();
                                 HudElementRegistry.addLast(
-                                        FRAME_COUNTER, (graphics, deltaTracker) -> drawnFrames++);
+                                        FRAME_COUNTER, graphics -> drawnFrames++);
                                 configure();
                             });
                 },

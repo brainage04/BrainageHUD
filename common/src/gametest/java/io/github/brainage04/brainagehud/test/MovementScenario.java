@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -43,7 +44,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -56,6 +56,7 @@ import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.phys.BlockHitResult;
 import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLScancode;
@@ -514,7 +515,7 @@ public final class MovementScenario {
                                 && client.player.getMainHandItem().getItem() == Items.FISHING_ROD
                                 && client.level
                                         .getFluidState(new BlockPos(0, 3, 6))
-                                        .is(FluidTags.WATER));
+                                        .is(FluidIds.WATER));
         this.thread.run(client -> KeyMapping.click(client.options.keyUse.getDefaultKey()));
         this.waitTicks.accept(SETTLE_TICKS);
         // The bobber can bounce clear of the surface after the initial splash. Hold the full
@@ -527,7 +528,7 @@ public final class MovementScenario {
                     final var hook = client.player.fishing;
                     final var box = HudSpace.corners(settings);
                     if (hook == null
-                            || !client.level.getFluidState(hook.blockPosition()).is(FluidTags.WATER)
+                            || !client.level.getFluidState(hook.blockPosition()).is(FluidIds.WATER)
                             || !visible(settings)
                             || HudRenderer.linesWithin(client.font, box.bottom - box.top, settings)
                                     < 3) {
@@ -621,7 +622,7 @@ public final class MovementScenario {
                     client.keyboardHandler.keyPress(
                             client.getWindow().handle(),
                             down ? InputConstants.PRESS : InputConstants.RELEASE,
-                            new KeyEvent(code, symbol, 0));
+                            new KeyEvent(code, symbol, 0, false));
                     this.event(
                             client,
                             InputConstants.Type.KEYBOARD.getOrCreate(code).getName()
@@ -640,11 +641,16 @@ public final class MovementScenario {
         }
         final var settings = this.hud.getElementConfig().coreSettings;
         final int base = HudRendererLib.getTextColour(settings);
-        for (var span : lines.getFirst().toFlatList(Style.EMPTY.withColor(base & 0xffffff))) {
-            if (!span.getString().isBlank() && !colour.equals(span.getStyle().getColor())) {
-                throw new AssertionError(expected + ": expected " + colour + ", got " + span);
-            }
-        }
+        lines.getFirst()
+                .visitWithoutResult(
+                        (style, text) -> {
+                            if (!text.isBlank() && !colour.equals(style.getColor())) {
+                                throw new AssertionError(
+                                        expected + ": expected " + colour + ", got " + text);
+                            }
+                            return Optional.empty();
+                        },
+                        Style.EMPTY.withColor(base & 0xffffff));
     }
 
     private void capture(final String name, final String expected, final TextColor colour) {

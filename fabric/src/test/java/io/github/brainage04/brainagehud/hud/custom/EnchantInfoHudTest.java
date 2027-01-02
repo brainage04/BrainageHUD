@@ -915,15 +915,16 @@ class EnchantInfoHudTest {
     }
 
     private static void assertAllSpansBold(final Component line) {
-        assertTrue(
-                line.visit(
-                                (style, text) ->
-                                        text.isEmpty() || style.isBold()
-                                                ? Optional.empty()
-                                                : Optional.of(text),
-                                Style.EMPTY)
-                        .isEmpty(),
-                "expected bold header styling on: " + line.getString());
+        final boolean[] allBold = {true};
+        line.visitWithoutResult(
+                (style, text) -> {
+                    if (!text.isEmpty() && !style.isBold()) {
+                        allBold[0] = false;
+                    }
+                    return Optional.empty();
+                },
+                Style.EMPTY);
+        assertTrue(allBold[0], "expected bold header styling on: " + line.getString());
     }
 
     private static TextList lines(

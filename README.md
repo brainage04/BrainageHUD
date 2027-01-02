@@ -1,6 +1,6 @@
 # BrainageHUD
 
-BrainageHUD adds configurable HUD elements, waypoints and enchantment information. Choose the client jar for Fabric or NeoForge 26.3, Forge 1.8.9 or Forge 1.7.10.
+BrainageHUD adds configurable HUD elements, waypoints and enchantment information. Choose the client jar for Fabric or NeoForge 26.4.1, Forge 1.8.9 or Forge 1.7.10.
 
 ## Features
 
@@ -35,18 +35,18 @@ Open settings with Numpad Minus, renderer options with Numpad Enter, or the layo
 
 Legacy clients use their own font, buttons and settings controls. They don't have offhand slots or wind charges. Sound names and fishing chances follow the installed game, and GPU timing requires driver support.
 
-### Minecraft 26.3
+### Minecraft 26.4.1
 
-- Minecraft 26.3
+- Minecraft 26.4.1
 - Java 25+
-- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
-- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 2.1.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
-- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.3.159+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
+- [Fabric Loader](https://fabricmc.net/use/) 0.20.0+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.4.0.0-beta+
+- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 1.0.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
+- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.4.173+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional on Fabric, adds a config button in the mods list) ([download the latest release](https://modrinth.com/mod/modmenu/versions))
 
 ## Commands/Keybinds
 
-These are the 26.3 controls. Sprint and sneak toggles on 26.3 use Minecraft's own accessibility options.
+These are the 26.4.1 controls. Sprint and sneak toggles on 26.4.1 use Minecraft's own accessibility options.
 
 - `/waypoints`, `U` (Manage Waypoints) - opens the Manage Waypoints screen (add, edit, hide/show and delete waypoints)
 - `/waypoints add <name> [<x> <y> <z>]`, `B` (Create Waypoint) - adds a waypoint, where you stand when you give no coordinates or press `B` (quote names with spaces, up to 64 characters with no formatting codes, quotes or control characters)

@@ -6,21 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -31,17 +25,6 @@ class FishingHudTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        // a headless test loads no tags and leaves the fluid registry unfrozen; binding the water
-        // tag (and every other requested tag to empty) and then freezing binds each fluid's tags
-        final MappedRegistry<Fluid> fluids = (MappedRegistry<Fluid>) BuiltInRegistries.FLUID;
-        fluids.bindAllTagsToEmpty();
-        fluids.bindTags(
-                Map.of(
-                        FluidTags.WATER,
-                        List.of(
-                                fluids.wrapAsHolder(Fluids.WATER),
-                                fluids.wrapAsHolder(Fluids.FLOWING_WATER))));
-        fluids.freeze();
     }
 
     @Test

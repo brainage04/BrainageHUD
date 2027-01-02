@@ -11,8 +11,6 @@ import io.github.brainage04.hudrendererlib.config.overrides.custom.LineSettings;
 import io.github.brainage04.hudrendererlib.hud.core.IBasicCoreHudElement;
 import io.github.brainage04.hudrendererlib.util.NumberLines;
 import io.github.brainage04.hudrendererlib.util.TextList;
-import java.util.Objects;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -26,7 +24,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.lighting.LightEngine;
-import org.jetbrains.annotations.Nullable;
 
 public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final float FULL_TURN_DEGREES = 360.0F;
@@ -40,11 +37,9 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
     private static final String WIDEST_DIRECTION = "NW ";
     private static final String WIDEST_AXES = "(-X, -Z)";
 
-    // LevelExtractor.java:619-632 and 635-639 (26.3)
+    // Legacy C-counter string format tested for Sodium/vanilla compatibility.
     static final Pattern SECTION_STATISTICS =
             Pattern.compile("C: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+).* ?D: .*");
-    private static final Pattern ENTITY_STATISTICS =
-            Pattern.compile("E: (?<rendered>\\p{Nd}+)/(?<total>\\p{Nd}+), SD: (?<simulation>.*)");
 
     private static final float YAW_SECTOR_DEGREES = 45.0F;
     private static final float YAW_SECTOR_OFFSET_DEGREES = 22.5F;
@@ -108,24 +103,31 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
         }
 
         final var levelExtractor = Minecraft.getInstance().levelExtractor;
+        final ClientLevel level = Minecraft.getInstance().level;
 
         if (config.cCounter) {
-            addSectionStatistics(lines, levelExtractor.sectionStatistics());
+            final long totalSections = Math.round(levelExtractor.totalSections());
+            if (totalSections > 0) {
+                lines.line("sections")
+                        .label("C: ")
+                        .value(
+                                Integer.toString(levelExtractor.countRenderedSections()),
+                                WIDEST_SECTIONS)
+                        .text("/")
+                        .value(Long.toString(totalSections), WIDEST_SECTIONS);
+            }
         }
 
-        if (config.eCounter) {
-            final Matcher counts = ENTITY_STATISTICS.matcher(levelExtractor.entityStatistics());
-            if (counts.matches()) {
-                lines.line("entities")
-                        .label(
-                                "E: %s/%s%s "
-                                        .formatted(
-                                                counts.group("rendered"),
-                                                counts.group("total"),
-                                                this.isAtEdges() ? "" : ","))
-                        .leastGap(1)
-                        .text("SD: " + counts.group("simulation"));
-            }
+        if (config.eCounter && level != null) {
+            lines.line("entities")
+                    .label(
+                            "E: %d/%d%s "
+                                    .formatted(
+                                            levelExtractor.getRenderedEntityCount(),
+                                            levelExtractor.getTotalEntityCount(),
+                                            this.isAtEdges() ? "" : ","))
+                    .leastGap(1)
+                    .text("SD: " + level.getServerSimulationDistance());
         }
 
         if (config.showDirection) {
@@ -136,7 +138,6 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
             this.addDirection(lines, entity, player.getMainHandItem());
         }
 
-        final ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return lines.build();
         }
@@ -216,23 +217,6 @@ public class PositionHud implements IBasicCoreHudElement<PositionHudConfig> {
                                 format(WIDEST_COORDINATE, config.positionDecimalPlaces));
         if (config.showChunkPosition) {
             line.text(" [%02d]".formatted(SectionPos.sectionRelative(blockPosition)));
-        }
-    }
-
-    /**
-     * Mods that replace the terrain renderer, such as Sodium, report their own counts here.
-     * Sodium's total changes while chunks load.
-     */
-    private static void addSectionStatistics(
-            final NumberLines lines, final @Nullable String statistics) {
-        final Matcher counts =
-                SECTION_STATISTICS.matcher(Objects.requireNonNullElse(statistics, ""));
-        if (counts.matches()) {
-            lines.line("sections")
-                    .label("C: ")
-                    .value(counts.group("rendered"), WIDEST_SECTIONS)
-                    .text("/")
-                    .value(counts.group("total"), WIDEST_SECTIONS);
         }
     }
 

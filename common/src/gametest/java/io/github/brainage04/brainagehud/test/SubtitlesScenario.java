@@ -88,7 +88,8 @@ public final class SubtitlesScenario {
                             place.z,
                             false),
                     event,
-                    RANGE);
+                    RANGE,
+                    false);
         }
     }
 

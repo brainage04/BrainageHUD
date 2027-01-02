@@ -9,16 +9,14 @@ import com.mojang.brigadier.ParseResults;
 import io.github.brainage04.brainagehud.TestEnchantments;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.flag.FeatureFlags;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ModCommandsTest {
-    private static CommandDispatcher<SharedSuggestionProvider> dispatcher;
+    private static CommandDispatcher<SuggestionContext> dispatcher;
 
     @BeforeAll
     static void registerCommands() {
@@ -26,8 +24,7 @@ class ModCommandsTest {
                 HolderLookup.Provider.create(
                         Stream.of(TestEnchantments.registry(), BuiltInRegistries.ITEM));
         dispatcher = new CommandDispatcher<>();
-        ModCommands.registerClientCommands(
-                dispatcher, CommandBuildContext.simple(registries, FeatureFlags.VANILLA_SET));
+        ModCommands.registerClientCommands(dispatcher, () -> registries);
     }
 
     @Test
@@ -65,7 +62,7 @@ class ModCommandsTest {
     }
 
     private static boolean isExecutable(final String command) {
-        final ParseResults<SharedSuggestionProvider> parse = dispatcher.parse(command, null);
+        final ParseResults<SuggestionContext> parse = dispatcher.parse(command, null);
         return !parse.getReader().canRead() && parse.getContext().getCommand() != null;
     }
 }

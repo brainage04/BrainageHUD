@@ -1,6 +1,5 @@
 package io.github.brainage04.brainagehud.test;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.brainage04.brainagehud.config.core.ModConfig;
 import io.github.brainage04.brainagehud.config.hud.basic.PositionHudConfig;
 import io.github.brainage04.brainagehud.event.ModItemLogEvents;
@@ -37,6 +36,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
@@ -570,7 +570,7 @@ public final class HudRowsClientGameTest implements FabricClientGameTest {
 
         @Override
         public void blitSprite(
-                final RenderPipeline pipeline,
+                final GuiPipeline pipeline,
                 final Identifier sprite,
                 final int x,
                 final int y,
