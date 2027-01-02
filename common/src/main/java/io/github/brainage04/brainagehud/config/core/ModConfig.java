@@ -23,6 +23,8 @@ import io.github.brainage04.brainagehud.config.other.EnchantInfoConfig;
 import io.github.brainage04.brainagehud.config.other.QualityOfLifeConfig;
 import io.github.brainage04.brainagehud.config.other.WaypointConfig;
 import io.github.brainage04.brainagehud.shared.HudNumbers;
+import java.util.ArrayList;
+import java.util.List;
 import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
@@ -144,6 +146,22 @@ public class ModConfig implements ConfigData {
                         this.keystrokesHudConfig.keyBackdropOpacity,
                         ConfigDefaults.KEYSTROKES_HUD_MIN_KEY_BACKDROP_OPACITY,
                         ConfigDefaults.KEYSTROKES_HUD_MAX_KEY_BACKDROP_OPACITY);
+
+        final List<String> blacklisted = this.enchantInfoConfig.blacklistedEnchantmentIds;
+        if (blacklisted == null) {
+            this.enchantInfoConfig.blacklistedEnchantmentIds =
+                    new EnchantInfoConfig().blacklistedEnchantmentIds;
+        } else if (blacklisted.stream().anyMatch(java.util.Objects::isNull)) {
+            // RepairingSerializer keeps nulls inside lists, and the query command would trip on
+            // one.
+            final List<String> clean = new ArrayList<>(blacklisted.size());
+            for (final String id : blacklisted) {
+                if (id != null) {
+                    clean.add(id);
+                }
+            }
+            this.enchantInfoConfig.blacklistedEnchantmentIds = clean;
+        }
     }
 
     private static int clampDecimalPlaces(final int decimalPlaces) {

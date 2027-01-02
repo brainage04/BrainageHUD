@@ -3,6 +3,10 @@ package io.github.brainage04.brainagehud.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.brainage04.brainagehud.config.core.ModConfig;
+import io.github.brainage04.brainagehud.config.other.EnchantInfoConfig;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ModConfigTest {
@@ -78,5 +82,25 @@ class ModConfigTest {
         assertEquals(12, config.itemLogHudConfig.fadeSeconds);
         assertEquals(10, config.itemLogHudConfig.maxEntries);
         assertEquals(0.5F, config.qualityOfLifeConfig.fullbright);
+    }
+
+    @Test
+    void nullBlacklistEntriesAndNullBlacklistAreRepaired() {
+        final ModConfig config = new ModConfig();
+        config.enchantInfoConfig.blacklistedEnchantmentIds =
+                new ArrayList<>(Arrays.asList("minecraft:fortune", null, "minecraft:smite"));
+
+        config.validatePostLoad();
+
+        assertEquals(
+                List.of("minecraft:fortune", "minecraft:smite"),
+                config.enchantInfoConfig.blacklistedEnchantmentIds);
+
+        config.enchantInfoConfig.blacklistedEnchantmentIds = null;
+        config.validatePostLoad();
+
+        assertEquals(
+                new EnchantInfoConfig().blacklistedEnchantmentIds,
+                config.enchantInfoConfig.blacklistedEnchantmentIds);
     }
 }

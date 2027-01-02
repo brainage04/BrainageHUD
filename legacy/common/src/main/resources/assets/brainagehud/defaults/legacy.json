@@ -13,5 +13,5 @@
   "alwaysShowNames": false,
   "labelScalePercent": 100,
   "highlightMaxLevelEnchants": true,
-  "blacklistedEnchantmentIds": "minecraft:blast_protection, minecraft:projectile_protection, minecraft:fire_protection, minecraft:thorns, minecraft:bane_of_arthropods, minecraft:smite, minecraft:knockback"
+  "blacklistedEnchantmentIds": "minecraft:binding_curse, minecraft:vanishing_curse, minecraft:blast_protection, minecraft:projectile_protection, minecraft:fire_protection, minecraft:thorns, minecraft:bane_of_arthropods, minecraft:smite, minecraft:knockback, minecraft:frost_walker"
 }

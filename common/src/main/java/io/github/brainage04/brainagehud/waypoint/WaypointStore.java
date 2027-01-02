@@ -5,13 +5,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import io.github.brainage04.brainagehud.BrainageHUD;
+import io.github.brainage04.brainagehud.util.JsonFiles;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,6 +33,7 @@ public final class WaypointStore {
     };
 
     private static Map<String, List<Waypoint>> worlds;
+    private static boolean unreadable;
 
     private WaypointStore() {}
 
@@ -64,17 +64,13 @@ public final class WaypointStore {
 
     public static void save() {
         final Path file = file();
+        final Map<String, List<Waypoint>> data = load();
         try {
-            Files.createDirectories(file.getParent());
-            final Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer writer = Files.newBufferedWriter(temporary)) {
-                GSON.toJson(load(), writer);
+            if (unreadable && !Files.notExists(file)) {
+                JsonFiles.preserve(file);
             }
-            Files.move(
-                    temporary,
-                    file,
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE);
+            unreadable = false;
+            JsonFiles.write(file, GSON, data);
         } catch (IOException exception) {
             BrainageHUD.LOGGER.error("Could not save waypoints to {}", file, exception);
         }
@@ -106,23 +102,15 @@ public final class WaypointStore {
 
         worlds = new LinkedHashMap<>();
         final Path file = file();
-        if (!Files.exists(file)) {
+        if (Files.notExists(file)) {
             return worlds;
         }
 
         try (Reader reader = Files.newBufferedReader(file)) {
             worlds.putAll(read(reader));
         } catch (IOException | JsonParseException exception) {
-            // keep the unreadable file rather than overwriting it with an empty list on the next
-            // save
-            final Path backup = file.resolveSibling(file.getFileName() + ".unreadable");
-            BrainageHUD.LOGGER.error(
-                    "Could not read waypoints from {}; moving it to {}", file, backup, exception);
-            try {
-                Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException moveException) {
-                BrainageHUD.LOGGER.error("Could not move {} aside", file, moveException);
-            }
+            unreadable = true;
+            BrainageHUD.LOGGER.error("Could not read waypoints from {}", file, exception);
         }
 
         return worlds;

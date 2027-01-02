@@ -2,7 +2,6 @@ package io.github.brainage04.brainagehud.legacy;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,17 +34,20 @@ final class Waypoints {
         if (!Files.exists(path)) return;
         JsonObject root = settings.read(path);
         if (root == null) return;
+        Map<String, List<Point>> loaded = new LinkedHashMap<>();
         try {
             for (Map.Entry<String, JsonElement> e : root.entrySet()) {
                 if (!e.getValue().isJsonArray()) continue;
                 List<Point> entries = Settings.GSON.fromJson(e.getValue(), new TypeToken<List<Point>>() {}.getType());
                 entries.removeIf(p -> p == null || p.name == null || p.name.trim().isEmpty());
-                worlds.put(e.getKey(), entries);
+                loaded.put(e.getKey(), entries);
             }
-            if (migrate) save();
-        } catch (JsonParseException error) {
+        } catch (RuntimeException error) {
             settings.protect(path, error);
+            return;
         }
+        worlds.putAll(loaded);
+        if (migrate) save();
     }
 
     List<Point> current() {

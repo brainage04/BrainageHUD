@@ -3,6 +3,7 @@ package io.github.brainage04.brainagehud.legacy;
 import static org.junit.Assert.*;
 
 import com.google.gson.JsonObject;
+import io.github.brainage04.brainagehud.shared.CaptureInputs;
 import io.github.brainage04.brainagehud.shared.EnumMovementState;
 import java.awt.Point;
 import java.io.File;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.DecimalFormatSymbols;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -77,6 +79,29 @@ public final class LegacyHudTest {
         assertTrue(settings.save());
         assertTrue(new Settings(temp.getRoot()).on("sprintOnStartup"));
         assertArrayEquals(before, Files.readAllBytes(source));
+    }
+
+    @Test public void extremeOffsetsStayOnTheRequestedEdgeWithoutWrapping() {
+        Settings settings = new Settings(temp.getRoot());
+        Panel panel = new Panel(settings, "toggleSprint");
+        for (String anchor : new String[]{"TOP_LEFT", "CENTER", "BOTTOM_RIGHT"}) {
+            panel.core.addProperty("elementAnchor", anchor);
+            panel.core.addProperty("x", Integer.MAX_VALUE);
+            panel.core.addProperty("y", Integer.MAX_VALUE);
+            panel.begin(640);
+            panel.box(80, 15);
+            panel.place(640, 360);
+            assertEquals(anchor, 640 - 80 - settings.margin(), panel.left);
+            assertEquals(anchor, 360 - 15 - settings.margin(), panel.top);
+
+            panel.core.addProperty("x", Integer.MIN_VALUE);
+            panel.core.addProperty("y", Integer.MIN_VALUE);
+            panel.begin(640);
+            panel.box(80, 15);
+            panel.place(640, 360);
+            assertEquals(anchor, settings.margin(), panel.left);
+            assertEquals(anchor, settings.margin(), panel.top);
+        }
     }
 
     @Test public void migratedBrainageSettingsWinOverOlderToggleSprintCopy() throws IOException {
@@ -333,6 +358,183 @@ public final class LegacyHudTest {
         assertTrue(draw(hud).points.containsKey("8 [3, 5]"));
     }
 
+    @Test public void itemLogScaleIsClampedToTheSameRangeAsTheEditor() {
+        LegacyHud hud = new LegacyHud(temp.getRoot());
+        hud.settings.panel("itemLog").addProperty("scalePercent", 25);
+        Panel low = new Panel(hud.settings, "itemLog");
+        low.begin(640);
+        assertEquals(0.5f, low.scale, 0f);
+        hud.settings.panel("itemLog").addProperty("scalePercent", 1000);
+        Panel high = new Panel(hud.settings, "itemLog");
+        high.begin(640);
+        assertEquals(3.0f, high.scale, 0f);
+    }
+
+    @Test public void armourListMatchesModernLabelAndGapLayout() {
+        LegacyHud hud = panels("armourInfo");
+        hud.settings.panel("armourInfo").addProperty("showItemNames", true);
+        hud.frame.equipment("boots", "Iron Boots", 40, 60, false);
+        Drawing drawing = draw(hud);
+        Point icon = drawing.points.get("boots");
+        Point label = drawing.points.get("Iron Boots: ");
+        Point value = drawing.points.get("20");
+        assertNotNull(icon);
+        assertNotNull(label);
+        assertNotNull(value);
+        Panel panel = null;
+        for (Panel p : hud.panels.all) if (p.id.equals("armourInfo")) panel = p;
+        assertNotNull(panel);
+        assertEquals(16 + 2 * panel.padding, label.x - icon.x);
+        assertEquals(5, label.y - icon.y);
+        assertEquals(panel.left + 4 * panel.padding + 16, label.x);
+        hud.settings.panel("armourInfo").addProperty("durabilityFormat", "NONE");
+        Drawing withoutNumbers = draw(hud);
+        assertTrue(withoutNumbers.points.containsKey("Iron Boots"));
+        assertFalse(withoutNumbers.points.containsKey("Iron Boots: "));
+    }
+
+    @Test public void layoutEditorKeepsAnUnlinkedPanelWhereThePlayerMovedIt() {
+        LegacyHud hud = new LegacyHud(temp.getRoot());
+        Panel network = null, status = null;
+        for (Panel p : hud.panels.all) {
+            p.core.addProperty("enabled", p.id.equals("network") || p.id.equals("statusEffect"));
+            if (p.id.equals("network")) network = p;
+            if (p.id.equals("statusEffect")) status = p;
+        }
+        assertNotNull(network);
+        assertNotNull(status);
+        network.core.addProperty("elementAnchor", "TOP_RIGHT");
+        network.core.addProperty("x", -5);
+        network.core.addProperty("y", 5);
+        status.core.addProperty("elementAnchor", "TOP_RIGHT");
+        status.link.addProperty("element", network.name);
+        status.link.addProperty("side", "BELOW");
+        hud.openEditor();
+        hud.drawEditor(new Drawing(true), 640, 360, 0, 0);
+        assertTrue(network.visible());
+        assertTrue(status.visible());
+        int left = network.left, top = network.top;
+        hud.click(left + 1, top + 1, 0);
+        hud.release();
+        hud.key((char) 0, 203);
+        hud.drawEditor(new Drawing(true), 640, 360, 0, 0);
+        assertEquals(left - 1, network.left);
+        assertEquals(top, network.top);
+    }
+
+    @Test public void numberFillPadsPerformanceAndStatisticsLikeTheModernHud() {
+        LegacyHud hud = panels("performance", "position");
+        hud.settings.renderer.addProperty("numberSpacing", "FILL");
+        JsonObject performance = hud.settings.panel("performance");
+        performance.addProperty("showRamUsage", true);
+        performance.addProperty("showGpuUsage", true);
+        performance.addProperty("showGpuFrameTime", true);
+        performance.addProperty("showCpuUsage", true);
+        JsonObject position = hud.settings.panel("position");
+        position.addProperty("showPosition", false);
+        position.addProperty("showDirection", false);
+        position.addProperty("showLight", false);
+        position.addProperty("showBiome", false);
+        fillSpacing(hud, "position");
+        hud.frame.sectionStats = "C: 4/90. D: 1";
+        hud.frame.entityStats = "E: 15/31, SD: 1";
+        CaptureInputs previous = CaptureInputs.current;
+        CaptureInputs.current = new CaptureInputs();
+        Drawing drawing;
+        try {
+            drawing = draw(hud);
+        } finally {
+            CaptureInputs.current = previous;
+        }
+        String separator = String.valueOf(DecimalFormatSymbols.getInstance().getDecimalSeparator());
+        assertTrue(drawing.points.containsKey("0060"));
+        assertTrue(drawing.points.containsKey("025% (1024/4096MB)"));
+        assertTrue(drawing.points.containsKey("045%"));
+        assertTrue(drawing.points.containsKey("007" + separator + "5 ms"));
+        assertTrue(drawing.points.containsKey("025%"));
+        assertTrue(drawing.points.containsKey("0004/0090"));
+        assertTrue(drawing.points.containsKey("0015/0031"));
+    }
+
+    @Test public void numberFillPadsBothMotionUnits() {
+        LegacyHud hud = panels("motion");
+        hud.settings.renderer.addProperty("numberSpacing", "FILL");
+        fillSpacing(hud, "motion");
+        hud.settings.panel("motion").addProperty("showBlocksPerTick", true);
+        hud.frame.dx = 1.0;
+        Drawing drawing = draw(hud);
+        String separator = String.valueOf(DecimalFormatSymbols.getInstance().getDecimalSeparator());
+        String expected = "0020" + separator + "00 m/s (001" + separator + "00 m/tick)";
+        assertTrue(drawing.points.containsKey(expected));
+    }
+
+    @Test public void numberFillPadsItemLogDeltasToTheWidestRow() {
+        LegacyHud hud = panels("itemLog");
+        hud.settings.renderer.addProperty("numberSpacing", "FILL");
+        hud.tick();
+        hud.frame.clearLists();
+        hud.frame.slot("Apple", 3, true, null, "apple");
+        hud.frame.slot("Bread", 12, true, null, "bread");
+        hud.tick();
+        Drawing drawing = draw(hud);
+        assertTrue(drawing.points.containsKey("§a+03x §rApple"));
+        assertTrue(drawing.points.containsKey("§a+12x §rBread"));
+    }
+
+    @Test public void historyClampsPingSamplingToTheEditorBounds() {
+        LegacyHud hud = panels("network");
+        JsonObject network = hud.settings.panel("network");
+        network.addProperty("updatePingTickInterval", 1000);
+        network.addProperty("pingIntervalsTracked", 1000);
+        hud.frame.ping = -1;
+        hud.tick();
+        hud.frame.ping = 100;
+        for (int i = 0; i < 20; i++) hud.tick();
+        assertEquals(100, hud.history.ping);
+        hud.disconnect();
+        network.addProperty("updatePingTickInterval", 1);
+        for (int i = 0; i < 30; i++) {
+            hud.frame.ping = 0;
+            hud.tick();
+        }
+        hud.frame.ping = 3000;
+        hud.tick();
+        assertEquals(100, hud.history.ping);
+    }
+
+    @Test public void historyClampsItemLogRowsAndLifetimeToTheEditorBounds() {
+        LegacyHud hud = panels("itemLog");
+        JsonObject log = hud.settings.panel("itemLog");
+        log.addProperty("maxEntries", 1000);
+        log.addProperty("fadeSeconds", 1000);
+        hud.tick();
+        hud.frame.clearLists();
+        fillInventory(hud, 25);
+        hud.tick();
+        assertEquals(20, hud.history.changes.size());
+        for (int i = 0; i < 599; i++) {
+            hud.frame.clearLists();
+            fillInventory(hud, 25);
+            hud.tick();
+        }
+        assertFalse(hud.history.changes.isEmpty());
+        hud.frame.clearLists();
+        fillInventory(hud, 25);
+        hud.tick();
+        assertTrue(hud.history.changes.isEmpty());
+    }
+
+    private static void fillSpacing(LegacyHud hud, String id) {
+        hud.settings.panel(id).getAsJsonObject("coreSettings").getAsJsonObject("elementOverrides")
+                .addProperty("numberSpacing", "FILL");
+    }
+
+    private static void fillInventory(LegacyHud hud, int count) {
+        for (int i = 0; i < count; i++) {
+            hud.frame.slot("Item" + i, 1, false, null, "stack" + i);
+        }
+    }
+
     private LegacyHud panels(String... ids) {
         LegacyHud hud = new LegacyHud(temp.getRoot());
         hud.frame.world = "singleplayer/test";
@@ -351,7 +553,11 @@ public final class LegacyHudTest {
     private static final class Drawing implements HudCanvas {
         final Map<String, Point> points = new LinkedHashMap<>();
         final Map<String, Integer> colours = new LinkedHashMap<>();
+        private final boolean buttons;
         private Point origin;
+
+        private Drawing() { this(false); }
+        private Drawing(boolean buttons) { this.buttons = buttons; }
 
         public int width(String text) { return text.replaceAll("§.", "").length() * 6; }
         public int plainWidth(String text) { return width(text); }
@@ -369,7 +575,9 @@ public final class LegacyHudTest {
         public void item(Object stack, int x, int y) { points.put(stack.toString(), new Point(origin.x + x, origin.y + y)); }
         public void effectIcon(int index, int x, int y) { item("effect" + index, x, y); }
         public void fill(int x, int y, int w, int h, int argb) { assertTrue(w > 0 && h > 0); }
-        public void button(String label, int x, int y, int width, boolean enabled, int mouseX, int mouseY) { fail(label); }
+        public void button(String label, int x, int y, int width, boolean enabled, int mouseX, int mouseY) {
+            if (!buttons) fail(label);
+        }
     }
 
     @Test public void invalidFullbrightLeavesPreviousLightChoiceIntact() {

@@ -473,9 +473,28 @@ final class Editor {
         return false;
     }
 
+    /** The width the selected panel has as the root of the stack that stays linked to it. */
+    private int detachedWidth(Panel root) {
+        if (root.ownSize()) return root.ownWidth;
+        int result = root.ownWidth;
+        for (Panel p : hud.panels.all) {
+            if (p == root || !p.visible() || p.ownSize()) continue;
+            Panel cursor = p;
+            while (cursor.parent != null && (cursor.side.equals("ABOVE") || cursor.side.equals("BELOW"))) {
+                cursor = cursor.parent;
+                if (cursor == root) {
+                    result = Math.max(result, p.ownWidth);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
     private void move(int x, int y) {
         Panel p = selected;
-        int start = p.constrain(x, width, p.width), top = p.constrain(y, height, p.height);
+        int movedWidth = detachedWidth(p);
+        int start = p.constrain(x, width, movedWidth), top = p.constrain(y, height, p.height);
         if (p.left == start && p.top == top) return;
         if (p.axisX == 1 && p.axisY != 0) {
             // Detach from the crosshair/hotbar; subsequent offsets are literal pixels.
@@ -484,7 +503,7 @@ final class Editor {
         }
         p.link.addProperty("element", "");
         p.link.addProperty("side", "NONE");
-        p.core.addProperty("x", start - HudLayout.align(p.axisX, width, p.ownWidth));
+        p.core.addProperty("x", start - HudLayout.align(p.axisX, width, movedWidth));
         p.core.addProperty("y", top - HudLayout.align(p.axisY, height, p.height));
         changed = hud.panels.dirty = true;
     }

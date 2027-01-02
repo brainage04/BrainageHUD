@@ -42,10 +42,11 @@ final class History {
         attackPressed = frame.attack && !attackDown;
         attackDown = frame.attack;
         JsonObject network = hud.settings.panel("network");
-        if (frame.ping >= 0 && tick % Math.max(1, network.get("updatePingTickInterval").getAsInt()) == 0) {
+        int every = HudLayout.clamp(network.get("updatePingTickInterval").getAsInt(), 1, 20);
+        if (frame.ping >= 0 && tick % every == 0) {
             pings.addLast(frame.ping);
             pingSum += frame.ping;
-            int intervals = HudLayout.clamp(network.get("pingIntervalsTracked").getAsInt(), 1, 120);
+            int intervals = HudLayout.clamp(network.get("pingIntervalsTracked").getAsInt(), 1, 30);
             while (pings.size() > intervals) pingSum -= pings.removeFirst();
             ping = Math.round((float) pingSum / pings.size());
         }
@@ -61,8 +62,8 @@ final class History {
                 for (Map.Entry<String, HudFrame.Count> e : previous.entrySet()) record(e, -e.getValue().total);
             }
             trackingInventory = true;
-            int max = HudLayout.clamp(log.get("maxEntries").getAsInt(), 1, 100);
-            int life = HudLayout.clamp(log.get("fadeSeconds").getAsInt(), 1, 600) * 20;
+            int max = HudLayout.clamp(log.get("maxEntries").getAsInt(), 1, 20);
+            int life = HudLayout.clamp(log.get("fadeSeconds").getAsInt(), 1, 30) * 20;
             while (changes.size() > max || !changes.isEmpty() && tick - changes.getLast().tick >= life) changes.removeLast();
         } else {
             trackingInventory = false;
@@ -87,13 +88,14 @@ final class History {
     }
 
     int alpha(Change row, int seconds) {
-        return HudLayout.clamp((seconds * 20 + row.tick - tick + 1) * 255 / 20, 4, 255);
+        int life = HudLayout.clamp(seconds, 1, 30);
+        return HudLayout.clamp((life * 20 + row.tick - tick + 1) * 255 / 20, 4, 255);
     }
 
     void timePacket(long gameTime, long now, int intervals) {
         if (!times.isEmpty() && (times.getLast().gameTime > gameTime || times.getLast().nanos >= now)) times.clear();
         times.addLast(new Time(gameTime, now));
-        while (times.size() > 1 + HudLayout.clamp(intervals, 1, 120)) times.removeFirst();
+        while (times.size() > 1 + HudLayout.clamp(intervals, 1, 30)) times.removeFirst();
         Time first = times.getFirst();
         tps = times.size() < 2 ? -1 : Math.min(20, (gameTime - first.gameTime) * (double) SECOND / (now - first.nanos));
     }
