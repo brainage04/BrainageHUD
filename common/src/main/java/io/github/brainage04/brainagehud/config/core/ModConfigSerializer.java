@@ -132,9 +132,15 @@ public final class ModConfigSerializer implements ConfigSerializer<ModConfig> {
     }
 
     private static boolean sameShape(final JsonElement saved, final JsonElement expected) {
-        if (saved.isJsonObject() && expected.isJsonObject()) return true;
-        if (saved.isJsonArray() && expected.isJsonArray()) return true;
-        if (!saved.isJsonPrimitive() || !expected.isJsonPrimitive()) return false;
+        if (saved.isJsonObject() && expected.isJsonObject()) {
+            return true;
+        }
+        if (saved.isJsonArray() && expected.isJsonArray()) {
+            return true;
+        }
+        if (!saved.isJsonPrimitive() || !expected.isJsonPrimitive()) {
+            return false;
+        }
         return compatible(saved.getAsJsonPrimitive(), expected.getAsJsonPrimitive());
     }
 

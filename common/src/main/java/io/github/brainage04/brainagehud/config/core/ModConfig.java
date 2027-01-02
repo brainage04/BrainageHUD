@@ -156,7 +156,9 @@ public class ModConfig implements ConfigData {
             // one.
             final List<String> clean = new ArrayList<>(blacklisted.size());
             for (final String id : blacklisted) {
-                if (id != null) clean.add(id);
+                if (id != null) {
+                    clean.add(id);
+                }
             }
             this.enchantInfoConfig.blacklistedEnchantmentIds = clean;
         }
